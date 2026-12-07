@@ -3143,10 +3143,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_annuaire: { Args: { p_site: string }; Returns: Json }
+      admin_autoriser_invitation: { Args: { p_site: string }; Returns: boolean }
+      admin_enregistrer_invitation: {
+        Args: {
+          p_acteur: string
+          p_email: string
+          p_session: string
+          p_site: string
+          p_type: string
+        }
+        Returns: undefined
+      }
+      admin_modifier_affectation: {
+        Args: {
+          p_ajouter: boolean
+          p_cible: string
+          p_projet: string
+          p_role: string
+          p_site: string
+        }
+        Returns: undefined
+      }
+      admin_modifier_membre: {
+        Args: { p_cible: string; p_site: string; p_statut: string }
+        Returns: undefined
+      }
       autoriser_telechargement: {
         Args: { categorie: string; objet: string }
         Returns: string
       }
+      contexte_nexqual: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never

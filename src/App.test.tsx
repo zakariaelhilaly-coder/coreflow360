@@ -1,18 +1,190 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
-import App from './App'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { AppRoutes } from './App'
 
+const service = vi.hoisted(() => ({
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  reset: vi.fn(),
+  exchange: vi.fn(),
+  update: vi.fn(),
+  profile: vi.fn(),
+  membership: vi.fn(),
+  access: vi.fn(),
+  directory: vi.fn(),
+  changeAssignment: vi.fn(),
+  listener: undefined as undefined | ((event: AuthChangeEvent, session: Session | null) => void),
+  initial: null as Session | null,
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange(listener: NonNullable<typeof service.listener>) {
+        service.listener = listener
+        listener('INITIAL_SESSION', service.initial)
+        return { data: { subscription: { unsubscribe: () => { service.listener = undefined } } } }
+      },
+      signInWithPassword: service.signIn,
+      signOut: service.signOut,
+      resetPasswordForEmail: service.reset,
+      exchangeCodeForSession: service.exchange,
+      updateUser: service.update,
+    },
+    from: (table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: service.profile,
+        limit: service.membership,
+      }
+      if (table !== 'utilisateur' && table !== 'membre_entreprise') throw new Error('Unexpected table')
+      return chain
+    },
+  },
+}))
+
+vi.mock('@/services/permissions/access', async (original) => ({
+  ...await original<typeof import('@/services/permissions/access')>(),
+  loadAccess: service.access,
+  loadDirectory: service.directory,
+  changeAssignment: service.changeAssignment,
+}))
+
+const userSession = { user: { id: 'fixture-user' }, access_token: 'fixture-token' } as Session
+const site = {
+  entreprise_id: 'entreprise-demo', entreprise: 'Q-NEXUS Démo', site_id: 'site-demo', site: 'Atlas',
+  projet_id: null, projet: null, droits: ['comptes:G'],
+}
+
+function open(path: string) {
+  render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>)
+}
+
+beforeEach(async () => {
+  vi.resetAllMocks()
+  sessionStorage.clear()
+  await i18n.changeLanguage('fr')
+  service.initial = null
+  service.profile.mockResolvedValue({ data: { nom: 'Camille Test', statut: 'actif' }, error: null })
+  service.membership.mockResolvedValue({ data: [{ id: 'fixture-membership' }], error: null })
+  service.access.mockResolvedValue({ contexts: [], catalogue: [] })
+  service.signOut.mockImplementation(async () => {
+    service.listener?.('SIGNED_OUT', null)
+    return { error: null }
+  })
+})
 afterEach(cleanup)
 
-test('l’accueil présente les six Core Tools et permet de rejoindre leur liste', () => {
-  render(<App />)
+test('une route privée sans session ouvre la connexion', async () => {
+  open('/espace')
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
+  expect(screen.queryByText('Votre session est active.')).toBeNull()
+})
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('CoreFlow 360')
-  const link = screen.getByRole('link', { name: 'Voir les Core Tools' })
-  const section = screen.getByRole('region', { name: 'Les six Core Tools' })
+test('connexion avec profil et appartenance actifs, puis déconnexion', async () => {
+  service.signIn.mockImplementation(async () => {
+    service.listener?.('SIGNED_IN', userSession)
+    return { error: null }
+  })
+  open('/connexion')
+  fireEvent.change(await screen.findByLabelText('Adresse e-mail'), { target: { value: 'test@example.invalid' } })
+  fireEvent.change(screen.getByLabelText('Mot de passe', { exact: true }), { target: { value: 'mot-de-passe-test' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
+  expect(service.signOut).toHaveBeenCalledWith({ scope: 'local' })
+})
 
-  expect(link.getAttribute('href')).toBe(`#${section.id}`)
-  expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'APQP', 'AMDEC', 'Plan de surveillance', 'MSA', 'SPC', 'PPAP',
-  ])
+test('une session avec profil suspendu ne donne pas accès à l’espace', async () => {
+  service.initial = userSession
+  service.profile.mockResolvedValue({ data: { nom: 'Camille Test', statut: 'suspendu' }, error: null })
+  open('/espace')
+  expect((await screen.findByRole('alert')).textContent).toContain('suspendu')
+  expect(screen.queryByText('Votre session est active.')).toBeNull()
+})
+
+test('une session sans appartenance active ne donne pas accès à l’espace', async () => {
+  service.initial = userSession
+  service.membership.mockResolvedValue({ data: [], error: null })
+  open('/espace')
+  expect((await screen.findByRole('alert')).textContent).toContain('Aucun profil ou accès actif')
+})
+
+test('un refus Supabase affiche une erreur lisible', async () => {
+  service.signIn.mockResolvedValue({ error: { code: 'invalid_credentials' } })
+  open('/connexion')
+  fireEvent.change(await screen.findByLabelText('Adresse e-mail'), { target: { value: 'test@example.invalid' } })
+  fireEvent.change(screen.getByLabelText('Mot de passe', { exact: true }), { target: { value: 'incorrect' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Adresse e-mail ou mot de passe incorrect')
+})
+
+test('la demande de récupération utilise une réponse neutre et un retour PKCE dédié', async () => {
+  service.reset.mockResolvedValue({ error: null })
+  open('/mot-de-passe-oublie')
+  fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'test@example.invalid' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
+  await waitFor(() => expect(service.reset).toHaveBeenCalledWith('test@example.invalid', {
+    redirectTo: new URL('/reinitialiser', window.location.origin).href,
+  }))
+  expect((await screen.findByRole('status')).textContent).toContain('Si un compte correspond')
+})
+
+test('un lien de récupération ouvre la mise à jour et clôture la session après modification', async () => {
+  service.exchange.mockImplementation(async () => {
+    service.listener?.('PASSWORD_RECOVERY', userSession)
+    return { error: null }
+  })
+  service.update.mockResolvedValue({ error: null })
+  open('/reinitialiser?code=fixture-code')
+  fireEvent.change(await screen.findByLabelText('Nouveau mot de passe'), { target: { value: 'nouveau-test' } })
+  fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'nouveau-test' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }))
+  await waitFor(() => expect(service.update).toHaveBeenCalledWith({ password: 'nouveau-test' }))
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
+  expect(service.signOut).toHaveBeenCalledWith({ scope: 'local' })
+})
+
+test('un code de récupération invalide affiche la possibilité de recommencer', async () => {
+  service.exchange.mockResolvedValue({ error: { code: 'flow_state_not_found' } })
+  open('/reinitialiser?code=expired')
+  expect((await screen.findByRole('alert')).textContent).toContain('invalide')
+  expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toBeTruthy()
+})
+
+test('un droit de gestion limité au projet ne donne pas accès à l’administration du site', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValue({
+    contexts: [{ ...site, projet_id: 'projet-demo', projet: 'Projet démo' }],
+    catalogue: [],
+  })
+  open('/administration/utilisateurs')
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.directory).not.toHaveBeenCalled()
+})
+
+test('l’administrateur transmet une affectation au site et au projet actifs', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValue({
+    contexts: [site],
+    catalogue: [{ id: 'operateur', libelle: 'Opérateur / contrôleur', rights: ['spc:C'] }],
+  })
+  service.directory.mockResolvedValue({
+    membres: [{ id: 'cible-demo', nom: 'Alex Démo', email: 'alex@example.invalid', type: 'interne',
+      statut: 'actif', profil_statut: 'actif', modifiable: true, affectations: [] }],
+    projets: [{ id: 'projet-demo', libelle: 'Projet démo' }],
+  })
+  service.changeAssignment.mockResolvedValue(undefined)
+  open('/administration/utilisateurs')
+  fireEvent.click(await screen.findByRole('button', { name: /Alex Démo/ }))
+  fireEvent.change(screen.getByLabelText('Rôle'), { target: { value: 'operateur' } })
+  fireEvent.change(screen.getByLabelText('Projet'), { target: { value: 'projet-demo' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Attribuer le rôle' }))
+  expect(await screen.findByText('Modification enregistrée.')).toBeTruthy()
+  expect(service.changeAssignment).toHaveBeenCalledWith('site-demo', 'cible-demo', 'operateur', 'projet-demo', true)
 })

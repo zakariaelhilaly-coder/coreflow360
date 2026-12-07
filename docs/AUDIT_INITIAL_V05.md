@@ -1,4 +1,4 @@
-# Audit initial CoreFlow 360 — Mission 001
+# Audit initial Q-NEXUS — Mission 001
 
 **6 décembre 2026 · Windows · ENSA Kénitra**
 
@@ -18,7 +18,7 @@ Le contrôle a porté sur l’arborescence, les points d’entrée, les manifest
 | Interface | `src/main.tsx` monte `App.tsx` et la page présente les six outils. CSS du squelette et de la page. Aucun routeur ni dictionnaire FR/EN observé. Le README décrit encore le modèle Vite. |
 | Structure | `src/features/`, `src/services/`, `src/offline/` et les autres dossiers préparatoires contiennent des marqueurs `.gitkeep`. `supabase/migrations/`, `supabase/functions/`, `packages/spc-engine/`, `backend/msa-python/` et `tests/reference-data/` sont préparés de la même façon. |
 | TypeScript et Vite | `tsconfig.json` référence les configurations app et Node. Cible ES2023, résolution bundler dans l’app, NodeNext pour Vite, JSX React et compilation sans émission TypeScript. Le projet Node inclut `vite.config.ts`. Vite active le plugin React et réserve ses outils de développement au mode serveur. Tailwind est installé mais son plugin et son import CSS ne sont pas intégrés. |
-| Capacitor | Application `com.coreflow360.app`, libellé `CoreFlow 360`, ressources `dist`. Le projet Android contient le wrapper Gradle 8.14.3 et utilise AGP 8.13.0, minSdk 24, compileSdk et targetSdk 36. Les fichiers Gradle demandent Java 21. Aucune plateforme iOS ni configuration PWA observée. |
+| Capacitor | Application `com.coreflow360.app`, ressources `dist`. Le projet Android contient le wrapper Gradle 8.14.3 et utilise AGP 8.13.0, minSdk 24, compileSdk et targetSdk 36. Les fichiers Gradle demandent Java 21. Aucune plateforme iOS ni configuration PWA observée. |
 | Git | Git est installé. La racine inspectée ne contient pas de `.git` et `git status` renvoie « not a git repository ». Branches, historique et dépôt distant sont donc inconnus pour cette copie. `.gitignore` couvre notamment `dist` et `node_modules`. |
 | npm | Package privé `coreflow360@0.0.0`, verrou v3, scripts dev/build/lint/preview. L’interface affiche 0.1.0 et Gradle définit 1.0 comme version native. Une convention commune reste à convenir. |
 

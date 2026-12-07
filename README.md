@@ -1,6 +1,8 @@
-# CoreFlow 360
+# Q-NEXUS
 
-CoreFlow 360 est une application web et mobile de digitalisation des six Core Tools développée par une équipe de cinq étudiants en Génie Industriel à l’ENSA Kénitra. Le socle web affiche la page d’accueil et fournit les premiers composants partagés.
+**Six Core Tools. One Connected Platform.**
+
+Q-NEXUS est une application web et mobile de digitalisation des six Core Tools développée par une équipe de cinq étudiants en Génie Industriel à l’ENSA Kénitra. Les identifiants techniques du dépôt, du projet Supabase et de Capacitor conservent leur nom d’origine.
 
 ## Démarrer sur chaque poste
 
@@ -24,7 +26,23 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Le fichier `.env.local` est ignoré par Git. Les variables `VITE_` sont intégrées au code livré au navigateur. Utiliser exclusivement la clé publiable. Redémarrer Vite après toute modification de ce fichier.
 
-Exécuter `npm run supabase:check` pour vérifier la réponse de l’API Auth avec ces paramètres. Cette requête ne nécessite ni compte ni table. Le client dans `src/lib/supabase.ts` vaut `null` tant qu’une des deux valeurs manque. L’accueil reste utilisable dans les deux cas.
+Exécuter `npm run supabase:check` pour vérifier la réponse de l’API Auth avec ces paramètres. Cette requête ne nécessite ni compte ni table. Sans configuration, l’écran de connexion reste visible et indique que le service est indisponible.
+
+## Connexion et récupération du mot de passe
+
+`/connexion` ouvre l’interface FR/EN. L’accès à `/espace` exige une session Supabase, un profil actif et une appartenance active. Les comptes et affectations sont provisionnés par l’administration. Les politiques RLS restent responsables des accès aux données.
+
+Pour recevoir un lien de récupération utilisable, autoriser l’URL exacte de retour `<origine-de-l-application>/reinitialiser` dans **Authentication → URL Configuration → Redirect URLs** sur Supabase. En local, utiliser par exemple `http://localhost:5173/reinitialiser` si Vite est ouvert à cette adresse. Démarrer la demande et ouvrir le lien dans le même navigateur et sur la même origine pour que Supabase puisse terminer l’échange PKCE. La réception du courriel nécessite un compte avec une boîte de recette et un service d’envoi autorisé pour cette adresse.
+
+## Administration des utilisateurs
+
+`/administration/utilisateurs` nécessite le droit de gestion des comptes à l’échelle du site choisi. La migration `20261207000500_administration_nexqual.sql` définit les RPC d’administration et le contexte autorisé. Elle est appliquée à `coreflow360-dev`. Les protections navigateur facilitent la navigation. Les RPC vérifient la session, les droits et les périmètres PostgreSQL à chaque écriture.
+
+L’administrateur peut inviter un membre, activer une appartenance après confirmation du compte, suspendre cette appartenance et attribuer ou retirer un des huit rôles existants sur son site. La suspension d’une appartenance requiert le droit de gestion de tous les sites où le membre a des affectations dans cette entreprise. Elle préserve ses autres entreprises. Pour un membre sans affectation, la modification revient à l’invitant ou à un administrateur de tous les sites de l’entreprise. L’administrateur ne peut pas modifier ses propres affectations.
+
+Pour finaliser l’e-mail d’invitation, configurer `NEXQUAL_APP_URL` côté serveur avec l’origine de l’application accessible à l’invité. La fonction déployée sur `coreflow360-dev` utilise actuellement l’origine locale de recette `http://127.0.0.1:4186`. Autoriser l’URL de retour `/invitation` dans les redirections Auth et configurer le modèle **Invite user** pour diriger vers `{{ .RedirectTo }}?token_hash={{ .TokenHash }}`. Le navigateur échange le jeton d’invitation et ouvre la création du mot de passe. Un compte Auth existant reçoit une appartenance en attente et conserve son identifiant. Ce cas a été vérifié sur le Cloud et ne déclenche pas un second courriel Auth. La réception et l’acceptation du courriel par un nouveau compte restent à valider. Si la création Auth réussit et que le droit d’administration est retiré avant l’enregistrement, PostgreSQL refuse l’appartenance.
+
+Exécuter `supabase/tests/database/mission_004_2.sql` après les migrations et le seed sur une base jetable. Le test couvre l’isolation société/site/projet, l’activation, la suspension avec une session déjà ouverte, les refus d’auto-attribution et l’enregistrement idempotent.
 
 ## Vérifier une modification
 
