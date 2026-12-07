@@ -1,32 +1,57 @@
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { AuthForm, RecoveryPage, SignOut } from '@/features/auth/auth-forms'
+import { AuthLayout } from '@/features/auth/auth-layout'
+import { useAuth, type AuthState } from '@/features/auth/use-auth'
+import { Workspace } from '@/features/admin/workspace'
+import '@/i18n'
 
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+const emailInvitationsEnabled = import.meta.env.VITE_QNEXUS_EMAIL_INVITES === 'true'
 
-const coreTools = ['APQP', 'AMDEC', 'Plan de surveillance', 'MSA', 'SPC', 'PPAP']
-
-function App() {
-  return (
-    <main className="mx-auto max-w-3xl space-y-10 px-5 py-12 sm:py-20">
-      <header className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">CoreFlow 360</h1>
-        <p className="text-lg text-muted-foreground">ENSA Kénitra · Génie Industriel</p>
-        <Button asChild><a href="#core-tools">Voir les Core Tools</a></Button>
-      </header>
-
-      <section id="core-tools" aria-labelledby="core-tools-title">
-        <Card>
-          <CardHeader>
-            <h2 id="core-tools-title" className="text-2xl font-semibold">Les six Core Tools</h2>
-          </CardHeader>
-          <CardContent>
-            <ul className="grid gap-3 text-sm sm:grid-cols-2">
-              {coreTools.map((tool) => <li key={tool}>{tool}</li>)}
-            </ul>
-          </CardContent>
-        </Card>
-      </section>
-    </main>
-  )
+function Login({ auth }: { auth: AuthState }) {
+  const { t } = useTranslation()
+  const { state } = useLocation()
+  if (auth.session === undefined || (auth.session && !auth.recovery && !auth.access)) {
+    return <AuthLayout><p role="status">{t('loading')}</p></AuthLayout>
+  }
+  if (auth.recovery) return <Navigate to="/reinitialiser" replace />
+  if (auth.access?.kind === 'allowed') return <Navigate to="/espace" replace />
+  if (auth.access) {
+    return <AuthLayout>
+      <h1>{t('denied')}</h1>
+      <p className="auth-error" role="alert">{t(auth.access.kind)}</p>
+      {auth.access.kind === 'unavailable' &&
+        <button type="button" className="auth-secondary" onClick={auth.recheck}>{t('retry')}</button>}
+      <SignOut />
+    </AuthLayout>
+  }
+  return <AuthLayout><AuthForm mode="login" updated={state?.passwordUpdated === true} /></AuthLayout>
 }
 
-export default App
+function PrivateHome({ auth }: { auth: AuthState }) {
+  const { t } = useTranslation()
+  if (auth.session === undefined || (auth.session && !auth.recovery && !auth.access)) {
+    return <AuthLayout><p role="status">{t('loading')}</p></AuthLayout>
+  }
+  if (auth.recovery) return <Navigate to="/reinitialiser" replace />
+  if (auth.access?.kind !== 'allowed' || !auth.session) return <Navigate to="/connexion" replace />
+  return <Workspace key={auth.session.user.id} name={auth.access.name} userId={auth.session.user.id}
+    token={auth.session.access_token} />
+}
+
+export function AppRoutes() {
+  const auth = useAuth()
+  return <Routes>
+    <Route path="/connexion" element={<Login auth={auth} />} />
+    <Route path="/mot-de-passe-oublie" element={<AuthLayout><AuthForm mode="forgot" /></AuthLayout>} />
+    <Route path="/reinitialiser" element={<AuthLayout><RecoveryPage auth={auth} /></AuthLayout>} />
+    {emailInvitationsEnabled && <Route path="/invitation" element={<AuthLayout><RecoveryPage auth={auth} invitation /></AuthLayout>} />}
+    <Route path="/espace" element={<PrivateHome auth={auth} />} />
+    <Route path="/administration/utilisateurs" element={<PrivateHome auth={auth} />} />
+    <Route path="*" element={<Navigate to="/espace" replace />} />
+  </Routes>
+}
+
+export default function App() {
+  return <BrowserRouter><AppRoutes /></BrowserRouter>
+}

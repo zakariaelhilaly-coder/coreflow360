@@ -1,8 +1,8 @@
-# CoreFlow 360 — Instructions d’équipe
+# Q-NEXUS — Instructions d’équipe
 
 ## Contexte et références
 
-CoreFlow 360 est un SaaS multi-entreprise web et mobile développé par cinq étudiants en Génie Industriel à l’ENSA Kénitra dans le contexte RAMAQS Consulting. Le projet relie six Core Tools dans un référentiel industriel commun. Le délai initial de deux semaines impose de tracer les arbitrages de périmètre.
+Q-NEXUS est un SaaS multi-entreprise web et mobile développé par cinq étudiants en Génie Industriel à l’ENSA Kénitra dans le contexte RAMAQS Consulting. Le projet relie six Core Tools dans un référentiel industriel commun. Le délai initial de deux semaines impose de tracer les arbitrages de périmètre.
 
 - Le [cahier des charges](docs/CDC-%20Application%20web%20et%20mobile%20de%20digitalisation%20des%20Core%20Tools.pdf) fixe les exigences métier et leurs priorités M, S et V2. Rattacher chaque changement à ses identifiants.
 - Le [dossier de conception V0.5](docs/CoreFlow360_Dossier_conception_V05.pdf) fixe l’architecture cible, la matrice des autorisations, les séquences S01 à S07 et les critères de recette. Consulter les sections pertinentes avant de modifier le code.

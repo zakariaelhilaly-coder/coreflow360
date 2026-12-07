@@ -30,17 +30,17 @@
 
 :root {
   --radius: 0.625rem;
-  --background: #f5f7fb;
-  --foreground: #152238;
+  --background: #eef3ef;
+  --foreground: #1f3a5f;
   --card: #fff;
   --card-foreground: var(--foreground);
-  --primary: #17478b;
+  --primary: #1f3a5f;
   --primary-foreground: #fff;
-  --muted: #e8eef7;
-  --muted-foreground: #4c5e76;
-  --destructive: #ae1c2e;
+  --muted: #a7cdd0;
+  --muted-foreground: #365673;
+  --destructive: #e63946;
   --border: #c8d3e1;
-  --ring: #265dab;
+  --ring: #4f7ea1;
 }
 
 .dark {
