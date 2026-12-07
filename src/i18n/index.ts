@@ -1,6 +1,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { enAdmin, frAdmin } from './administration'
+import { enApqp, frApqp } from './apqp'
 
 const slogan = 'Six Core Tools. One Connected Platform.'
 
@@ -70,7 +71,7 @@ i18n.on('languageChanged', (language) => {
   localStorage.setItem('coreflow-language', language)
 })
 void i18n.use(initReactI18next).init({
-  resources: { fr: { translation: { ...fr, ...frAdmin } }, en: { translation: { ...en, ...enAdmin } } },
+  resources: { fr: { translation: { ...fr, ...frAdmin, ...frApqp } }, en: { translation: { ...en, ...enAdmin, ...enApqp } } },
   lng: stored === 'en' ? 'en' : 'fr',
   fallbackLng: 'fr',
   initAsync: false,

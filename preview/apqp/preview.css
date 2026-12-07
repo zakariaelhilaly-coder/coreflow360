@@ -1,0 +1,13 @@
+.workspace.apqp-preview-root { box-sizing: border-box; width: 100%; min-width: 0; overflow-x: clip; }
+.apqp-preview-root .workspace-header, .apqp-preview-root .workspace-body { box-sizing: border-box; width: 100%; min-width: 0; }
+.apqp-preview-root .workspace-body { padding-top: 22px; }
+.apqp-preview-banner { display: flex; min-width: 0; flex-wrap: wrap; gap: 7px 12px; padding: 9px clamp(18px, 5vw, 65px); color: #365d7c; background: #d9e9e5; font-size: 12px; }
+.apqp-preview-banner strong { font-weight: 760; }
+.apqp-preview-banner span { color: #4e6c80; }
+.apqp-preview-banner span { min-width: 0; flex: 1 1 240px; }
+@media (max-width: 600px) {
+  .apqp-preview-root .workspace-header { display: grid; grid-template-columns: minmax(0,1fr); justify-content: start; gap: 8px; padding: 14px 18px; }
+  .apqp-preview-root .workspace-header .auth-language { justify-self: start; }
+  .apqp-preview-root .workspace-header .auth-language .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .apqp-preview-banner strong, .apqp-preview-banner span { display: block; flex: 1 1 100%; width: 100%; max-width: min(300px,calc(100vw - 50px)); white-space: normal; overflow-wrap: anywhere; }
+}

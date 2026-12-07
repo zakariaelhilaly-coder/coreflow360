@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "preview:apqp": "vite --config vite.apqp-preview.config.ts",
     "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
     "preview": "vite preview"
   },
