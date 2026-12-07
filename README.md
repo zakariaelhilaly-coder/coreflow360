@@ -13,6 +13,19 @@ npm run dev
 
 Ouvrir l’adresse locale indiquée par Vite. `npm ci` installe les versions du fichier `package-lock.json`. Si PowerShell bloque les scripts npm, employer `npm.cmd` et `npx.cmd` à la place de `npm` et `npx`. Cette étape fonctionne sans configuration Supabase.
 
+## Configurer Supabase en local
+
+Dans le tableau de bord Supabase, ouvrir le projet `coreflow360-dev` puis **Connect**. Copier **Project URL** et **Publishable key** dans `.env.local` à la racine du dépôt. Si le fichier est absent, le créer à partir de `.env.example`.
+
+```dotenv
+VITE_SUPABASE_URL=https://<reference-projet>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Le fichier `.env.local` est ignoré par Git. Les variables `VITE_` sont intégrées au code livré au navigateur. Utiliser exclusivement la clé publiable. Redémarrer Vite après toute modification de ce fichier.
+
+Exécuter `npm run supabase:check` pour vérifier la réponse de l’API Auth avec ces paramètres. Cette requête ne nécessite ni compte ni table. Le client dans `src/lib/supabase.ts` vaut `null` tant qu’une des deux valeurs manque. L’accueil reste utilisable dans les deux cas.
+
 ## Vérifier une modification
 
 | Commande | Usage |

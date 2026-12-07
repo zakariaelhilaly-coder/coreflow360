@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
