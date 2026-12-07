@@ -11,6 +11,8 @@ const englishRoles: Record<string, string> = {
   auditeur: 'Auditor / customer', consultant: 'Consultant',
 }
 
+const emailInvitationsEnabled = import.meta.env.VITE_QNEXUS_EMAIL_INVITES === 'true'
+
 export function UserAdministration({ context, catalogue, actor }: {
   context: AccessContext; catalogue: AccessData['catalogue']; actor: string
 }) {
@@ -87,7 +89,7 @@ export function UserAdministration({ context, catalogue, actor }: {
     {error && <p className="auth-error" role="alert">{t(error)}</p>}
     <div className="admin-layout">
       <div className="admin-directory">
-        <form onSubmit={submitInvitation} className="admin-card admin-invite">
+        {emailInvitationsEnabled && <form onSubmit={submitInvitation} className="admin-card admin-invite">
           <h2><MailPlus size={21} aria-hidden="true" />{t('inviteMember')}</h2>
           <div className="admin-form-grid">
             <label>{t('email')}<input name="email" type="email" maxLength={254} placeholder={t('emailPlaceholder')} required /></label>
@@ -97,7 +99,7 @@ export function UserAdministration({ context, catalogue, actor }: {
             </select></label>
           </div>
           <button className="admin-primary" type="submit" disabled={busy}>{t(busy ? 'sending' : 'sendInvitation')}</button>
-        </form>
+        </form>}
         <section className="admin-card admin-members">
           <h2><UserRound size={21} aria-hidden="true" />{t('directory')}</h2>
           {!directory && !error && <p role="status">{t('contextLoading')}</p>}

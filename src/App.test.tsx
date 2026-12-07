@@ -182,9 +182,16 @@ test('l’administrateur transmet une affectation au site et au projet actifs', 
   service.changeAssignment.mockResolvedValue(undefined)
   open('/administration/utilisateurs')
   fireEvent.click(await screen.findByRole('button', { name: /Alex Démo/ }))
+  expect(screen.queryByRole('button', { name: 'Envoyer l’invitation' })).toBeNull()
   fireEvent.change(screen.getByLabelText('Rôle'), { target: { value: 'operateur' } })
   fireEvent.change(screen.getByLabelText('Projet'), { target: { value: 'projet-demo' } })
   fireEvent.click(screen.getByRole('button', { name: 'Attribuer le rôle' }))
   expect(await screen.findByText('Modification enregistrée.')).toBeTruthy()
   expect(service.changeAssignment).toHaveBeenCalledWith('site-demo', 'cible-demo', 'operateur', 'projet-demo', true)
+})
+
+test('la route d’invitation est fermée dans la version commune', async () => {
+  open('/invitation?token_hash=test')
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
+  expect(service.exchange).not.toHaveBeenCalled()
 })

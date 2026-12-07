@@ -12,6 +12,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST') return reply(405, 'method')
+  if (Deno.env.get('QNEXUS_EMAIL_INVITES') !== 'true') return reply(503, 'invitation_disabled')
   const authorization = request.headers.get('authorization')
   const token = authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
   if (!token || !authorization) return reply(401, 'unauthenticated')

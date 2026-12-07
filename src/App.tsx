@@ -6,6 +6,8 @@ import { useAuth, type AuthState } from '@/features/auth/use-auth'
 import { Workspace } from '@/features/admin/workspace'
 import '@/i18n'
 
+const emailInvitationsEnabled = import.meta.env.VITE_QNEXUS_EMAIL_INVITES === 'true'
+
 function Login({ auth }: { auth: AuthState }) {
   const { t } = useTranslation()
   const { state } = useLocation()
@@ -43,7 +45,7 @@ export function AppRoutes() {
     <Route path="/connexion" element={<Login auth={auth} />} />
     <Route path="/mot-de-passe-oublie" element={<AuthLayout><AuthForm mode="forgot" /></AuthLayout>} />
     <Route path="/reinitialiser" element={<AuthLayout><RecoveryPage auth={auth} /></AuthLayout>} />
-    <Route path="/invitation" element={<AuthLayout><RecoveryPage auth={auth} invitation /></AuthLayout>} />
+    {emailInvitationsEnabled && <Route path="/invitation" element={<AuthLayout><RecoveryPage auth={auth} invitation /></AuthLayout>} />}
     <Route path="/espace" element={<PrivateHome auth={auth} />} />
     <Route path="/administration/utilisateurs" element={<PrivateHome auth={auth} />} />
     <Route path="*" element={<Navigate to="/espace" replace />} />

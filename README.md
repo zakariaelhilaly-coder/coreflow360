@@ -6,7 +6,22 @@ Q-NEXUS est une application web et mobile de digitalisation des six Core Tools d
 
 ## Démarrer sur chaque poste
 
-Installer Git et Node.js 26. Les vérifications de la Mission 002 utilisent Node 26.14.0 et npm 11.21.3. Ouvrir un terminal à la racine du projet partagé par l’équipe, où se trouve `package.json`, puis exécuter les commandes suivantes.
+Installer Git et Node.js 26. Le dépôt est privé. Chaque membre doit accepter l’accès GitHub avec son propre compte. Pour la première installation, cloner la branche commune.
+
+```sh
+git clone --branch develop https://github.com/zakariaelhilaly-coder/coreflow360.git
+cd coreflow360
+```
+
+Pour une copie existante, enregistrer ou mettre de côté le travail local sur sa branche avant de synchroniser la branche commune.
+
+```sh
+git fetch origin
+git switch develop
+git pull --ff-only origin develop
+```
+
+Depuis la racine du dépôt, installer les versions du verrou et lancer Vite.
 
 ```sh
 npm ci
@@ -28,6 +43,8 @@ Le fichier `.env.local` est ignoré par Git. Les variables `VITE_` sont intégr�
 
 Exécuter `npm run supabase:check` pour vérifier la réponse de l’API Auth avec ces paramètres. Cette requête ne nécessite ni compte ni table. Sans configuration, l’écran de connexion reste visible et indique que le service est indisponible.
 
+La migration du schéma partagé est déjà appliquée sur `coreflow360-dev`. Chaque personne utilise son propre compte applicatif et doit obtenir un profil et une appartenance actifs. L’accès au dépôt GitHub et l’accès à l’espace Q-NEXUS sont attribués séparément.
+
 ## Connexion et récupération du mot de passe
 
 `/connexion` ouvre l’interface FR/EN. L’accès à `/espace` exige une session Supabase, un profil actif et une appartenance active. Les comptes et affectations sont provisionnés par l’administration. Les politiques RLS restent responsables des accès aux données.
@@ -38,7 +55,9 @@ Pour recevoir un lien de récupération utilisable, autoriser l’URL exacte de 
 
 `/administration/utilisateurs` nécessite le droit de gestion des comptes à l’échelle du site choisi. La migration `20261207000500_administration_nexqual.sql` définit les RPC d’administration et le contexte autorisé. Elle est appliquée à `coreflow360-dev`. Les protections navigateur facilitent la navigation. Les RPC vérifient la session, les droits et les périmètres PostgreSQL à chaque écriture.
 
-L’administrateur peut inviter un membre, activer une appartenance après confirmation du compte, suspendre cette appartenance et attribuer ou retirer un des huit rôles existants sur son site. La suspension d’une appartenance requiert le droit de gestion de tous les sites où le membre a des affectations dans cette entreprise. Elle préserve ses autres entreprises. Pour un membre sans affectation, la modification revient à l’invitant ou à un administrateur de tous les sites de l’entreprise. L’administrateur ne peut pas modifier ses propres affectations.
+L’administrateur peut activer une appartenance après confirmation du compte, suspendre cette appartenance et attribuer ou retirer un des huit rôles existants sur son site. La suspension d’une appartenance requiert le droit de gestion de tous les sites où le membre a des affectations dans cette entreprise. Elle préserve ses autres entreprises. Pour un membre sans affectation, la modification revient à l’invitant ou à un administrateur de tous les sites de l’entreprise. L’administrateur ne peut pas modifier ses propres affectations.
+
+La version commune laisse l’invitation par courriel désactivée dans l’interface et sur le serveur en attendant la validation de la réception et de l’acceptation du lien. L’activation après recette nécessite `VITE_QNEXUS_EMAIL_INVITES=true` au build et `QNEXUS_EMAIL_INVITES=true` côté Edge. Ces indicateurs ne confèrent aucun droit d’administration.
 
 Pour finaliser l’e-mail d’invitation, configurer `NEXQUAL_APP_URL` côté serveur avec l’origine de l’application accessible à l’invité. La fonction déployée sur `coreflow360-dev` utilise actuellement l’origine locale de recette `http://127.0.0.1:4186`. Autoriser l’URL de retour `/invitation` dans les redirections Auth et configurer le modèle **Invite user** pour diriger vers `{{ .RedirectTo }}?token_hash={{ .TokenHash }}`. Le navigateur échange le jeton d’invitation et ouvre la création du mot de passe. Un compte Auth existant reçoit une appartenance en attente et conserve son identifiant. Ce cas a été vérifié sur le Cloud et ne déclenche pas un second courriel Auth. La réception et l’acceptation du courriel par un nouveau compte restent à valider. Si la création Auth réussit et que le droit d’administration est retiré avant l’enregistrement, PostgreSQL refuse l’appartenance.
 
