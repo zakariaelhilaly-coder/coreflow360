@@ -59,12 +59,46 @@ select pg_temp.refuse($q$ select public.amdec_enregistrer(current_setting('amdec
 select pg_temp.acteur('qualite-a');
 select pg_temp.exige((select count(*)=1 from public.amdec_journal(current_setting('amdec.version')::uuid,md5('005:action')::uuid)));
 select set_config('amdec.proof',public.amdec_preuve_reserver(current_setting('amdec.version')::uuid,md5('005:action')::uuid,'preuve.pdf',100)::text,true);
-select pg_temp.exige(coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path','{"size":100}'));
-select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path','{"size":101}'));
+-- Supabase Storage v1.100.1: preflight payload from Uploader.prepareUpload.
+select pg_temp.exige(coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path',
+  '{"contentLength":100,"mimetype":"application/octet-stream"}'));
+select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path',
+  '{"contentLength":280,"mimetype":"application/octet-stream"}'));
+select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path',
+  '{"mimetype":"application/octet-stream"}'));
+select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path',
+  '{"contentLength":100,"mimetype":"application/octet-stream","contentEncoding":"gzip"}'));
+select pg_temp.exige(coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path','{"size":100,"contentLength":100,"mimetype":"application/octet-stream"}'));
+select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.proof')::jsonb->>'path','{"size":101,"contentLength":100,"mimetype":"application/octet-stream"}'));
 select pg_temp.refuse($q$select public.amdec_preuve_confirmer((current_setting('amdec.proof')::jsonb->>'id')::uuid)$q$,'23514');
+select set_config('amdec.expired',public.amdec_preuve_reserver(current_setting('amdec.version')::uuid,md5('005:action')::uuid,'expired.pdf',100)::text,true);
+reset role;
+update public.amdec_preuve set cree_le=now()-interval '2 hours'
+  where id=(current_setting('amdec.expired')::jsonb->>'id')::uuid;
+insert into storage.objects(bucket_id,name,metadata)
+  values('coreflow-documents-prives',current_setting('amdec.expired')::jsonb->>'path',
+    '{"size":100,"contentLength":100,"mimetype":"application/octet-stream"}');
+set local role service_role;
+select pg_temp.exige(exists (select 1 from public.amdec_preuves_a_purger() where id=(current_setting('amdec.expired')::jsonb->>'id')::uuid));
+reset role;
+set local role authenticated;
+select pg_temp.exige(not coreflow_private.amdec_preuve_upload(current_setting('amdec.expired')::jsonb->>'path',
+  '{"contentLength":100,"mimetype":"application/octet-stream"}'));
+select pg_temp.refuse($q$select public.amdec_preuve_confirmer((current_setting('amdec.expired')::jsonb->>'id')::uuid)$q$,'23514');
+select pg_temp.refuse($q$select * from public.amdec_preuves_a_purger()$q$,'42501');
 reset role;
 insert into storage.objects(bucket_id,name,metadata)
-  values('coreflow-documents-prives',current_setting('amdec.proof')::jsonb->>'path','{"size":100}');
+  values('coreflow-documents-prives',current_setting('amdec.proof')::jsonb->>'path','{"contentLength":100,"mimetype":"application/octet-stream"}');
+set local role authenticated;
+select pg_temp.refuse($q$select public.amdec_preuve_confirmer((current_setting('amdec.proof')::jsonb->>'id')::uuid)$q$,'23514');
+reset role;
+update storage.objects set metadata='{"size":99,"contentLength":100,"mimetype":"application/octet-stream"}'
+  where name=current_setting('amdec.proof')::jsonb->>'path';
+set local role authenticated;
+select pg_temp.refuse($q$select public.amdec_preuve_confirmer((current_setting('amdec.proof')::jsonb->>'id')::uuid)$q$,'23514');
+reset role;
+update storage.objects set metadata='{"size":100,"contentLength":100,"mimetype":"application/octet-stream"}'
+  where name=current_setting('amdec.proof')::jsonb->>'path';
 set local role authenticated;
 select pg_temp.acteur('qualite-a');
 select public.amdec_preuve_confirmer((current_setting('amdec.proof')::jsonb->>'id')::uuid);

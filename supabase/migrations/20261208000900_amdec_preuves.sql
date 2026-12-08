@@ -30,7 +30,7 @@ begin
     select 1 from jsonb_array_elements(v.instantane->'amdec'->'actions') x where x->>'id'=p_action::text
   ) then raise exception 'Action indisponible' using errcode='23514'; end if;
   nom_saisi := btrim(p_nom);
-  if coalesce(length(nom_saisi),0) not between 1 and 180 or nom_saisi ~ '[[:cntrl:]/]'
+  if coalesce(length(nom_saisi),0) not between 1 and 180 or nom_saisi ~ '[[:cntrl:]/]' or position(chr(92) in nom_saisi)>0
     or p_taille is null or p_taille not between 1 and 10485760 then
     raise exception 'Preuve invalide' using errcode='22023';
   end if;
@@ -49,8 +49,19 @@ returns boolean language sql volatile security definer set search_path='' as $$
     select 1 from public.amdec_preuve a join public.version_document v on v.id=a.version_id
     join public.projet p on p.id=v.projet_id
     where a.chemin=p_path and not a.disponible and a.auteur=auth.uid()
-      and v.statut='brouillon' and a.cree_le>now()-interval '15 min'
-      and p_metadata->>'size'=a.taille::text
+      and v.statut='brouillon' and a.cree_le>clock_timestamp()-interval '15 min'
+      -- Storage v1.100.1 probes with the binary Content-Length before transfer.
+      -- The final probe uses object metadata from Storage. Never accept an
+      -- unknown size or let a preliminary length override the recorded size.
+      and jsonb_typeof(p_metadata)='object'
+      and p_metadata->>'mimetype'='application/octet-stream'
+      and p_metadata->>'contentEncoding' is null
+      and case when p_metadata ? 'size'
+        then jsonb_typeof(p_metadata->'size')='number' and p_metadata->>'size'=a.taille::text
+          and (p_metadata->>'contentLength' is null
+            or (jsonb_typeof(p_metadata->'contentLength')='number' and p_metadata->>'contentLength'=a.taille::text))
+        else jsonb_typeof(p_metadata->'contentLength')='number' and p_metadata->>'contentLength'=a.taille::text
+      end
       and coreflow_private.session_document_active()
       and coreflow_private.autorise(p.entreprise_id,p.site_id,p.id,'amdec','U')
       and exists (select 1 from jsonb_array_elements(v.instantane->'amdec'->'actions') x
@@ -64,6 +75,28 @@ create policy amdec_preuve_depot on storage.objects for insert to authenticated 
   bucket_id='coreflow-documents-prives' and coreflow_private.amdec_preuve_upload(name,metadata)
 );
 
+-- Prevent a future permissive policy on the shared bucket from bypassing
+-- the AMDEC reservation or enabling upsert, move or removal by clients.
+create policy amdec_preuve_depot_restriction on storage.objects as restrictive
+for insert to authenticated with check (
+  bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'amdec'
+  or coreflow_private.amdec_preuve_upload(name,metadata)
+);
+create policy amdec_preuve_depot_anonyme_interdit on storage.objects as restrictive
+for insert to anon with check (
+  bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'amdec'
+);
+create policy amdec_preuve_modification_interdite on storage.objects as restrictive
+for update to anon, authenticated using (
+  bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'amdec'
+) with check (
+  bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'amdec'
+);
+create policy amdec_preuve_suppression_interdite on storage.objects as restrictive
+for delete to anon, authenticated using (
+  bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'amdec'
+);
+
 create function public.amdec_preuve_confirmer(p_preuve uuid)
 returns void language plpgsql security definer set search_path='' as $$
 declare r public.amdec_preuve; v public.version_document;
@@ -74,8 +107,15 @@ begin
     select 1 from jsonb_array_elements(v.instantane->'amdec'->'actions') x where x->>'id'=r.action_cle::text
   ) then raise exception 'Action indisponible' using errcode='23514'; end if;
   if r.disponible then return; end if;
+  if r.cree_le<=clock_timestamp()-interval '15 min' then
+    raise exception 'Réservation expirée' using errcode='23514';
+  end if;
   if not exists (select 1 from storage.objects o where o.bucket_id='coreflow-documents-prives'
-    and o.name=r.chemin and o.metadata->>'size'=r.taille::text) then
+    and o.name=r.chemin and jsonb_typeof(o.metadata->'size')='number'
+    and o.metadata->>'size'=r.taille::text and o.metadata->>'mimetype'='application/octet-stream'
+    and o.metadata->>'contentEncoding' is null
+    and (o.metadata->>'contentLength' is null
+      or (jsonb_typeof(o.metadata->'contentLength')='number' and o.metadata->>'contentLength'=r.taille::text))) then
     raise exception 'Dépôt introuvable' using errcode='23514';
   end if;
   update public.amdec_preuve set disponible=true where id=r.id and not disponible;
@@ -96,3 +136,16 @@ revoke all on function public.amdec_preuve_reserver(uuid,uuid,text,integer),
   public.amdec_preuve_confirmer(uuid),public.amdec_preuve_lecture(uuid) from public,anon,authenticated;
 grant execute on function public.amdec_preuve_reserver(uuid,uuid,text,integer),
   public.amdec_preuve_confirmer(uuid),public.amdec_preuve_lecture(uuid) to authenticated;
+
+-- An expired reservation cannot confirm or accept another upload. The service
+-- inventory is deliberately read-only. Remove bytes via the Storage API.
+create function public.amdec_preuves_a_purger()
+returns table(id uuid,chemin text)
+language sql stable security definer set search_path='' as $$
+  select a.id,a.chemin from public.amdec_preuve a
+    join storage.objects o on o.bucket_id='coreflow-documents-prives' and o.name=a.chemin
+  where not a.disponible and a.cree_le<now()-interval '1 hour'
+  order by a.cree_le,a.id limit 100;
+$$;
+revoke all on function public.amdec_preuves_a_purger() from public,anon,authenticated;
+grant execute on function public.amdec_preuves_a_purger() to service_role;

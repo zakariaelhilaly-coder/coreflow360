@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import type { ActionFiles } from './action-evidence'
+import { proofSizeLimit, putProof } from './upload-proof'
 
 const reservation = z.object({ id: z.guid(), path: z.string().regex(/^amdec\/[0-9a-f-]+\/[0-9a-f-]+$/i) })
-const bucket = 'coreflow-documents-prives'
 
 export const cloudFiles: ActionFiles = {
   async list(version, action, signal) {
@@ -19,12 +19,12 @@ export const cloudFiles: ActionFiles = {
     }
   },
   async upload(version, action, file) {
+    if (file.size < 1 || file.size > proofSizeLimit) throw new Error('Invalid proof size')
     const db = supabase!
     const reserved = await db.rpc('amdec_preuve_reserver', { p_version: version, p_action: action, p_nom: file.name, p_taille: file.size })
     if (reserved.error) throw reserved.error
     const { id, path } = reservation.parse(reserved.data)
-    const uploaded = await db.storage.from(bucket).upload(path, file, { contentType: 'application/octet-stream', upsert: false })
-    if (uploaded.error) throw uploaded.error
+    await putProof(db.storage, path, file)
     const confirmed = await db.rpc('amdec_preuve_confirmer', { p_preuve: id })
     if (confirmed.error) throw confirmed.error
   },
