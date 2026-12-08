@@ -1,0 +1,46 @@
+.ppap-submission-view { display: grid; gap: 14px; min-width: 0; }
+.ppap-submission-view[hidden], .ppap-psw-print { display: none; }
+.ppap-submission-heading h2, .ppap-psw-paper h2 { font-size: clamp(18px, 2.5vw, 25px); font-weight: 740; }
+.ppap-submission-heading p { margin-top: 5px; font-size: 13px; }
+.ppap-submission-section-title { margin-bottom: 10px; font-size: 16px; font-weight: 730; }
+.ppap-submission-fields { margin-top: 10px; }
+.ppap-submission-version { justify-self: start; max-width: 100%; }
+.ppap-submission-view .ppap-panel p { margin-block: 8px; font-size: 13px; }
+.ppap-submission-view .ppap-form-grid label { font-size: 12px; }
+.ppap-submission-view .ppap-form-grid :is(input, select, textarea) { font-size: 14px; }
+.ppap-psw-draft-mark { color: #714810; font-weight: 750; }
+.ppap-psw-evidence, .ppap-psw-actions { display: grid; gap: 8px; }
+.ppap-psw-evidence > li, .ppap-psw-actions > li { padding: 10px; border: 1px solid #d8e3e1; border-radius: 8px; overflow-wrap: anywhere; }
+.ppap-psw-evidence span { display: block; margin-top: 3px; }
+.ppap-psw-evidence ul { margin-top: 3px; padding-inline-start: 18px; list-style: disc; }
+.ppap-psw-actions, .ppap-psw-workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ppap-psw-actions button { max-width: 100%; white-space: normal; }
+.ppap-psw-workflow { display: grid; gap: 6px 34px; padding-inline-start: 24px; list-style: decimal; }
+.ppap-psw-print-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ppap-psw-paper { max-width: 850px; padding: clamp(14px, 3vw, 28px); border: 1px solid #cbd9dc; border-radius: 8px; background: #fff; color: #233e52; }
+.ppap-psw-paper h3 { margin-block: 12px 4px; font-size: 15px; font-weight: 710; }
+.ppap-psw-paper p { margin-block: 5px; }
+.ppap-psw-paper dd { white-space: pre-wrap; }
+.ppap-fai-rows { display: grid; gap: 12px; margin-bottom: 12px; }
+.ppap-fai-row { min-width: 0; padding: 12px; border: 1px solid #cbd9dc; border-radius: 8px; }
+.ppap-fai-row legend { padding-inline: 4px; font-size: 13px; font-weight: 700; }
+.ppap-fai-remove { margin-top: 10px; }
+.ppap-document-links, .ppap-document-links ul { display: grid; gap: 8px; min-width: 0; }
+.ppap-document-links > li { padding: 12px; border: 1px solid #cbd9dc; border-radius: 8px; }
+.ppap-document-links header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 8px; }
+.ppap-document-links h4 { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.ppap-submission-view button { max-width: 100%; white-space: normal; }
+.ppap-version-history button[aria-pressed="true"] { border-color: #4f7ea1; background: #e0edf6; }
+
+@media (max-width: 600px) {
+  .ppap-psw-actions { grid-template-columns: minmax(0, 1fr); }
+  .ppap-submission-view .ppap-definition-list > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+
+@media print {
+  body:has(> .ppap-psw-print) > :not(.ppap-psw-print) { display: none !important; }
+  body > .ppap-psw-print { display: block; max-width: none; padding: 0; border: 0; color: #000; }
+  .ppap-psw-print .ppap-psw-draft-mark { color: #000; }
+  .ppap-psw-print :is(h2, h3) { break-after: avoid; }
+  .ppap-psw-print .ppap-definition-list > div { display: block; }
+}

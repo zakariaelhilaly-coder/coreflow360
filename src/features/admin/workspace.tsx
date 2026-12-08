@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Building2, UsersRound } from 'lucide-react'
+import { ArrowLeft, Building2, FileCheck2, FolderKanban, UsersRound } from 'lucide-react'
 import { SignOut } from '@/features/auth/auth-forms'
 import { Brand, LanguageControl } from '@/features/auth/auth-layout'
-import { canAdministerSite, contextKey, loadAccess, type AccessData } from '@/services/permissions/access'
+import { can, canAdministerSite, contextKey, loadAccess, type AccessData } from '@/services/permissions/access'
 import { UserAdministration } from './user-administration'
+import { APQPWorkspace } from '@/features/apqp/apqp-workspace'
+import { PPAPWorkspace } from '@/features/ppap/ppap-workspace'
 import './workspace.css'
 
 export function Workspace({ name, userId, token }: { name: string; userId: string; token: string }) {
@@ -16,6 +18,8 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const [loaded, setLoaded] = useState<{ token: string; data: AccessData | null }>()
   const [revision, setRevision] = useState(0)
   const admin = pathname === '/administration/utilisateurs'
+  const apqp = pathname === '/espace/apqp'
+  const ppap = pathname === '/espace/ppap'
 
   useEffect(() => {
     let live = true
@@ -43,6 +47,9 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const current = contexts.find(context => contextKey(context) === selected) ?? contexts[0]
   const canAdminister = canAdministerSite(contexts, current)
   if (admin && access && !canAdminister) return <Navigate to="/espace" replace />
+  if ((apqp || ppap) && access && !current) return <Navigate to="/espace" replace />
+  if (apqp && access && current && !can(current, 'apqp', 'R') && !can(current, 'apqp', 'C')) return <Navigate to="/espace" replace />
+  if (ppap && access && current && !can(current, 'ppap', 'R') && !can(current, 'ppap', 'C')) return <Navigate to="/espace" replace />
 
   return <main className="workspace">
     <header className="workspace-header"><Brand /><LanguageControl /></header>
@@ -66,15 +73,25 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
           setRevision(value => value + 1)
         }}>{t('retry')}</button></div>}
       {admin && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
+      {apqp && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
+      {ppap && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {admin && current && canAdminister && access &&
         <UserAdministration key={current.site_id} context={current} catalogue={access.catalogue} actor={userId} />}
-      {!admin && <section className="workspace-home">
+      {apqp && current && access && <APQPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
+      {ppap && current && access && <PPAPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
+      {!admin && !apqp && !ppap && <section className="workspace-home">
         <p>{t('workspace')}</p>
         <h1>{t('welcome', { name })}</h1>
         <p>{t('connected')}</p>
         {access && !current && <p>{t('noContext')}</p>}
         {canAdminister && <Link className="workspace-link" to="/administration/utilisateurs">
           <UsersRound size={18} />{t('users')}
+        </Link>}
+        {current && (can(current, 'apqp', 'R') || can(current, 'apqp', 'C')) && <Link className="workspace-link" to="/espace/apqp">
+          <FolderKanban size={18} />{t('apqpTitle')}
+        </Link>}
+        {current && (can(current, 'ppap', 'R') || can(current, 'ppap', 'C')) && <Link className="workspace-link" to="/espace/ppap">
+          <FileCheck2 size={18} />{t('ppapTitle')}
         </Link>}
         <SignOut />
       </section>}
