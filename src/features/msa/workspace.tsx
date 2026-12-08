@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { can, type AccessContext } from '@/services/permissions/access'
 import { MetrologyCenter } from './metrology-center'
+import { DigitalThread } from './digital-thread'
 import { StudyEditor, type StudyOperations, type StudySelection } from './study-editor'
 import { gateSchema, instrumentSchema, studySchema, type GateInput, type Instrument, type NewInstrument } from './model'
 
 export function MsaWorkspace({ context }: { context: AccessContext }) {
   const { i18n, t } = useTranslation()
-  const [data, setData] = useState<{ instruments: Instrument[]; studies: StudySelection[] }>()
+  const [data, setData] = useState<{ instruments: Instrument[]; studies: StudySelection[]; characteristics: {id:string;designation:string;numero:number}[] }>()
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
   const site = context.site_id
@@ -20,15 +21,17 @@ export function MsaWorkspace({ context }: { context: AccessContext }) {
     const client = supabase
     async function load() {
       if (!client) throw new Error('Supabase unavailable')
-      const [instruments, studies] = await Promise.all([
+      const [instruments, studies, characteristics] = await Promise.all([
         client.rpc('msa_registre', { p_site:site, p_projet:project }),
-        project ? client.from('etude_msa').select('id,instrument_id,revision_caracteristique_id,methode,decision,restrictions,pourcentage_rr,ndc,echeance,revision_msa,analyse_msa,version_document(statut)')
+        project ? client.from('etude_msa').select('id,instrument_id,revision_caracteristique_id,version_id,methode,decision,restrictions,pourcentage_rr,ndc,echeance,revision_msa,analyse_msa,version_document(statut)')
           .eq('site_id', site).eq('projet_id', project).order('date_effet', { ascending: false }).limit(200)
           : Promise.resolve({ data: [], error: null }),
+        project ? client.from('revision_caracteristique').select('id,designation,numero')
+          .eq('projet_id',project).order('designation').limit(200) : Promise.resolve({data:[]}),
       ])
       if (instruments.error || studies.error) throw new Error('MSA read failed')
       if (active) {
-        setData({ instruments: instrumentSchema.array().parse(instruments.data), studies: studySchema.passthrough().array().parse(studies.data) as StudySelection[] })
+        setData({ instruments: instrumentSchema.array().parse(instruments.data), studies: studySchema.passthrough().array().parse(studies.data) as StudySelection[], characteristics: characteristics.data ?? [] })
         setError(false)
       }
     }
@@ -52,6 +55,12 @@ export function MsaWorkspace({ context }: { context: AccessContext }) {
     setRevision(value => value + 1)
   }
 
+  async function updateStatus(id:string, status:Instrument['statut_operationnel'], reason:string) {
+    if (!supabase) throw new Error('Session required')
+    const {error}=await supabase.rpc('msa_statut_instrument',{p_instrument:id,p_statut:status,p_motif:reason})
+    if (error) throw error
+    setRevision(value=>value+1)
+  }
   async function certificate(id: string) {
     const token = (await supabase?.auth.getSession())?.data.session?.access_token
     const base = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -114,7 +123,10 @@ export function MsaWorkspace({ context }: { context: AccessContext }) {
   if (!data) return <p role="status">{t('loading')}</p>
   return <MetrologyCenter {...data} site={context.site} project={context.projet ?? undefined}
     qualify={project ? qualify : undefined} certificate={certificate}
-    editor={project && <StudyEditor en={en} instruments={data.instruments} studies={data.studies} operations={operations}
+    thread={project ? equipment => <DigitalThread key={equipment.id} project={project} instrument={equipment.id}
+      studies={data.studies.filter(study=>study.instrument_id===equipment.id)} /> : undefined}
+    editor={project && <StudyEditor en={en} instruments={data.instruments} studies={data.studies} characteristics={data.characteristics} operations={operations}
       writable={can(context, 'msa', 'U')} reviewer={can(context, 'msa', 'V')} />}
+    updateStatus={project === null && can(context, 'msa', 'U') ? updateStatus : undefined}
     create={project === null && can(context, 'msa', 'C') ? create : undefined} />
 }

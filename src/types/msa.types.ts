@@ -1,6 +1,7 @@
 import type { Json } from './database.types'
 
 export type MsaFunctions = {
+  msa_statut_instrument: { Args: { p_instrument:string; p_statut:string; p_motif:string }; Returns:undefined }
   msa_registre: { Args: { p_site:string; p_projet:string|null }; Returns:Json }
   msa_creer_instrument: {
     Args: { p_site: string; p_code: string; p_type: string; p_fabricant: string; p_unite: string;

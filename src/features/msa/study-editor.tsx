@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { z } from 'zod'
 import type { Instrument, Study } from './model'
 import { drawPlan, readMeasurements } from './collection'
 import { exportReport } from './report'
-import { Interpretation } from './interpretation'
+import { StudyCharts } from './study-charts'
 
 const uuid = z.uuid()
 export type StudyDraft = { title: string; instrument: string; characteristic: string; method: string; measurement: string; domain: string; tolerance: number | null }
@@ -15,12 +15,13 @@ export type StudyOperations = {
   analyze: (id:string) => Promise<unknown>
   transition: (id:string, revision:number, action:string, fields?: { decision:string; restrictions:string; expiration:string|null; criteria:{ reference:string; version:string; rule:string } }) => Promise<void>
 }
-export type StudySelection = Study & { revision_msa?:number; version_document?:{ statut:string }|null; analyse_msa?:unknown }
-const methods = ['anova','moyenne_etendue','kappa']
+export type StudySelection = Study & { version_id?:string; revision_msa?:number; version_document?:{ statut:string }|null; analyse_msa?:unknown }
+const methods = ['anova','moyenne_etendue','kappa','biais','linearite','stabilite']
 
-export function StudyEditor({ en, instruments, studies, operations, writable, reviewer }:
-  { en?:boolean; instruments:Instrument[]; studies:StudySelection[]; operations:StudyOperations; writable:boolean; reviewer:boolean }) {
+export function StudyEditor({ en, instruments, studies, characteristics, operations, writable, reviewer }:
+  { en?:boolean; instruments:Instrument[]; studies:StudySelection[]; characteristics:{id:string;designation:string;numero:number}[]; operations:StudyOperations; writable:boolean; reviewer:boolean }) {
   const l = (fr:string, eng:string) => en ? eng : fr
+  const listId=useId()
   const [id,setId] = useState('')
   const [progress,setProgress] = useState('')
   const [busy,setBusy] = useState(false)
@@ -31,6 +32,7 @@ export function StudyEditor({ en, instruments, studies, operations, writable, re
   const state = active?.version_document?.statut
   const ready = active && state === 'brouillon' && writable
   const displayed = analysis ?? active?.analyse_msa
+  const chartData=typeof displayed==='object' && displayed!==null && 'result' in displayed ? displayed.result : undefined
   const next = plan[0]
 
   function run(action: () => Promise<void>) {
@@ -86,7 +88,7 @@ export function StudyEditor({ en, instruments, studies, operations, writable, re
       <form className="msa-form" onSubmit={handleCreate}>
         <label>{l('Titre','Title')}<input name="title" required maxLength={160} /></label>
         <label>{l('Instrument','Instrument')}<select name="instrument" required>{instruments.map(item => <option key={item.id} value={item.id}>{item.code}</option>)}</select></label>
-        <label>{l('UUID de révision de caractéristique','Characteristic revision UUID')}<input name="characteristic" required /></label>
+        <label>{l('UUID de révision de caractéristique','Characteristic revision UUID')}<input name="characteristic" list={listId} required /><datalist id={listId}>{characteristics.map(item=><option key={item.id} value={item.id} label={item.designation + " · " + item.numero} />)}</datalist></label>
         <label>{l('Méthode statistique','Statistical method')}<select name="method">{methods.map(method => <option key={method}>{method}</option>)}</select></label>
         <label>{l('Méthode de mesure','Measurement method')}<input name="measurement" required /></label>
         <label>{l('Domaine de validité','Validity domain')}<input name="domain" required /></label>
@@ -126,6 +128,8 @@ export function StudyEditor({ en, instruments, studies, operations, writable, re
       </details>
       {next && <p role="status">{l('Collecte guidée','Guided collection')} · {next.part} · {next.operator} · {l('Essai','Trial')} {next.trial} · {plan.length} {l('restants','remaining')}</p>}
       <h3>{l('Collecte manuelle','Manual data collection')}</h3>
+      {['biais','stabilite'].includes(active.methode) && <p>{l('Utilisez une seule pièce et un seul opérateur. Numérotez les mesures sans saut dans leur ordre de collecte. Pour le biais, renseignez la même référence numérique à chaque mesure.', 'Use one part and one operator. Number the observations consecutively in collection order. For bias, provide the same numeric reference for each observation.')}</p>}
+      {active.methode === 'linearite' && <p>{l('Utilisez un seul opérateur, au moins trois niveaux de référence et au moins six observations.', 'Use one operator, at least three reference levels and at least six observations.')}</p>}
       <form className="msa-form" onSubmit={handleMeasure} key={active.id}>
         <label hidden={Boolean(next)}>{l('Pièce','Part')}<input name="part" maxLength={120} required={!next} /></label>
         <label hidden={Boolean(next)}>{l('UUID opérateur','Operator UUID')}<input name="operator" required={!next} /></label>
@@ -148,11 +152,11 @@ export function StudyEditor({ en, instruments, studies, operations, writable, re
         <button className="msa-primary" disabled={busy}>{l('Soumettre','Submit')}</button>
       </form>}
     </>}
-    {typeof displayed === 'object' && displayed !== null && 'result' in displayed && <Interpretation data={displayed.result} en={en} />}
+    {typeof displayed === 'object' && displayed !== null && 'result' in displayed && <StudyCharts data={chartData} en={en} />}
     {Boolean(displayed) && <details><summary>{l('Résultat du moteur','Engine output')}</summary><pre className="msa-table">{JSON.stringify(displayed,null,2)}</pre></details>}
     {active && <div className="msa-toolbar">
-      <button type="button" disabled={busy} onClick={() => run(() => exportReport('xlsx',active,en))}>XLSX</button>
-      <button type="button" disabled={busy} onClick={() => run(() => exportReport('pdf',active,en))}>PDF</button>
+      <button type="button" disabled={busy} onClick={() => run(() => exportReport('xlsx',active,en,chartData))}>XLSX</button>
+      <button type="button" disabled={busy} onClick={() => run(() => exportReport('pdf',active,en,chartData))}>PDF</button>
       {reviewer && state === 'verification' && <><button disabled={busy} type="button" onClick={() => run(() => operations.transition(active.id,revision,'verify'))}>{l('Vérifier','Verify')}</button>
         <button disabled={busy} type="button" onClick={() => run(() => operations.transition(active.id,revision,'approve'))}>{l('Approuver','Approve')}</button></>}
       {reviewer && state === 'approuve' && <button disabled={busy} type="button" onClick={() => run(() => operations.transition(active.id,revision,'publish'))}>{l('Publier','Publish')}</button>}

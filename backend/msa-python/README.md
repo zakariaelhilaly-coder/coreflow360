@@ -9,7 +9,7 @@ python -m venv .venv
 .venv/Scripts/python -B backend/msa-python/demo.py
 ```
 
-Définir `MSA_ENGINE_TOKEN` pour le processus avant de lancer `server.py`. Le service écoute sur `127.0.0.1:8181` par défaut. `MSA_ENGINE_PORT` permet de choisir un autre port. Pour un service partagé, utiliser une machine d’équipe et un proxy TLS géré qui transmet uniquement cette route au processus local. Configurer un token aléatoire hors Git, limiter les requêtes simultanées au proxy et garder les valeurs industrielles hors des journaux. L’Edge Function Supabase prend exclusivement la requête statistique normalisée de la base et demande une URL HTTPS et un token dans ses secrets serveur. Le code 503 est attendu en l’absence de ce service.
+Définir `MSA_ENGINE_TOKEN` pour le processus avant de lancer `server.py`. Le service écoute sur `127.0.0.1:8181`. Pour un service partagé, utiliser une machine d’équipe et un proxy TLS géré qui transmet uniquement cette route au processus local. Configurer un token aléatoire hors Git, limiter les requêtes simultanées au proxy et garder les valeurs industrielles hors des journaux. L’Edge Function Supabase prend exclusivement la requête statistique normalisée de la base et demande une URL HTTPS et un token dans ses secrets serveur. Le code 503 est attendu en l’absence de ce service.
 
 | Route | Corps et réponse |
 |---|---|
@@ -22,7 +22,7 @@ La contribution est calculée sur les **variances**. La variation d’étude com
 
 Pour `kappa`, remplacer `value` par une catégorie `result`. La `reference` par pièce est facultative et doit être cohérente. Avec une référence présente, `positive` identifie la classe positive. Les accords par paire sont calculés selon Cohen. Le calcul de Fleiss agrège par couple pièce–essai et conserve la dépendance des répétitions dans les données. Le coefficient est descriptif. Les matrices de confusion sont fournies dans le même ordre que leurs étiquettes.
 
-Pour `biais`, fournir `values` et une `reference` constante, avec un intervalle Student sur le biais moyen si la variance est estimable. Pour `linearite`, fournir `rows` de couples `reference` et `value` couvrant au moins trois niveaux. La régression du biais et son intervalle supposent notamment l’indépendance et une variance résiduelle homogène. Pour `stabilite`, fournir `values` en ordre temporel. Les limites individuelles descriptives emploient l’étendue mobile. L’API connectée stocke actuellement ANOVA, moyenne–étendue et attributs. Les méthodes complémentaires s’exécutent via l’API Python indépendante.
+Pour `biais`, fournir `values` et une `reference` constante, avec un intervalle Student sur le biais moyen si la variance est estimable. Pour `linearite`, fournir `rows` de couples `reference` et `value` couvrant au moins trois niveaux. La régression du biais et son intervalle supposent notamment l’indépendance et une variance résiduelle homogène. Pour `stabilite`, fournir `values` en ordre temporel. Les limites individuelles descriptives emploient l’étendue mobile. L’API connectée stocke également les trois analyses complémentaires avec leur ordre et leur référence. La [procédure Quick Tunnel](../../docs/msa-quick-tunnel.md) décrit la recette temporaire avec des études fictives.
 
 ## Comparaisons externes
 

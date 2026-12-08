@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { latestCalibration, simulate, type Gate, type GateInput, type Instrument, type NewInstrument, type Study } from './model'
 import { PassportLabel, PassportScan } from './smart-scan'
 import { exportReport } from './report'
-import { Interpretation } from './interpretation'
+import { StudyCharts } from './study-charts'
 import './msa.css'
 
 const tabs = { register: Gauge, studies: ChartNoAxesCombined, calendar: CalendarDays, gate: ShieldCheck, lab: FlaskConical, thread: GitBranch }
@@ -13,7 +13,8 @@ type Tab = keyof typeof tabs
 type Demo = { revision: string; raw:unknown; components: { name: string; value: number }[]; ndc: number | null; study: number; tolerance: number }
 type Props = {
   instruments: Instrument[]; studies: Study[]; site: string; project?: string; demo?: Demo;
-  now?: number; editor?: ReactNode; qualify?: (input: GateInput) => Promise<Gate>;
+  now?: number; editor?: ReactNode; thread?: (instrument: Instrument) => ReactNode; qualify?: (input: GateInput) => Promise<Gate>;
+  updateStatus?: (instrument: string, status: Instrument['statut_operationnel'], reason: string) => Promise<void>;
   create?: (input: NewInstrument) => Promise<void>; certificate?: (id: string) => Promise<void>;
 }
 const placeholders: Record<string, [string, string]> = {
@@ -37,7 +38,7 @@ const placeholders: Record<string, [string, string]> = {
   derogation_documentee: ['Dérogation documentée', 'Documented exemption'],
 }
 
-export function MetrologyCenter({ instruments, studies, site, project, demo, now: suppliedNow, editor, qualify, create, certificate }: Props) {
+export function MetrologyCenter({ instruments, studies, site, project, demo, now: suppliedNow, editor, qualify, create, certificate, updateStatus, thread }: Props) {
   const [mountedAt] = useState(Date.now)
   const now = suppliedNow ?? mountedAt
   const { i18n } = useTranslation()
@@ -156,6 +157,26 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
             <dt>{l('Plage', 'Range')}</dt><dd>{fmt(equipment.plage_min, 12)} → {fmt(equipment.plage_max, 12)} {equipment.unite}</dd>
             <dt>{l('Étalonnage actuel', 'Current calibration')}</dt><dd>{calibration ? label(calibration.decision) : '—'}</dd>
             <dt>{l('Prochaine échéance', 'Next due date')}</dt><dd>{date(calibration?.echeance)}</dd></dl>
+          {updateStatus && <details key={equipment.id}><summary>{l('Modifier la disponibilité','Change availability')}</summary>
+            <form className="msa-form" onSubmit={event => {
+              event.preventDefault()
+              const fields=new FormData(event.currentTarget)
+              void operation(() => updateStatus(equipment.id, String(fields.get('status')) as Instrument['statut_operationnel'], String(fields.get('reason'))))
+            }}>
+              <label>{l('Statut physique','Physical status')}<select name="status" defaultValue={equipment.statut_operationnel}>
+                {['inconnu','disponible','maintenance','hors_service'].map(key => <option key={key} value={key}>{label(key)}</option>)}
+              </select></label>
+              <label>{l('Motif','Reason')}<input name="reason" required maxLength={400}/></label>
+              <button className="msa-primary" disabled={busy}>{l('Appliquer','Apply')}</button>
+            </form>
+          </details>}
+          {associated.length>0 && <details><summary>{l('Études et restrictions','Studies and restrictions')}</summary>
+            <ul>{associated.map(study=><li key={study.id}>
+              {study.methode} · {label(study.decision)} · {date(study.echeance)}
+              <small> · {l('Révision','Revision')} {study.revision_caracteristique_id}</small>
+              {study.restrictions && <p>{study.restrictions}</p>}
+            </li>)}</ul>
+          </details>}
           <PassportLabel id={equipment.id} code={equipment.code} en={english} />
           <h3>{l('Historique', 'History')}</h3>
           {!equipment.etalonnage.length && <p>{l('Aucun étalonnage enregistré.', 'No recorded calibration.')}</p>}
@@ -177,12 +198,12 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
           <td>{fmt(study.pourcentage_rr)}</td><td>{fmt(study.ndc)}</td><td>{date(study.echeance)}</td></tr>)}</tbody></table></div>
       {editor}
       {!studies.length && <p>{l('Aucune étude visible dans le périmètre courant.', 'No visible studies in the current scope.')}</p>}
-      {demo && <><div className="msa-toolbar">{studies[0] && (['xlsx','pdf'] as const).map(format => <button key={format} disabled={busy} type="button" onClick={() => void operation(() => exportReport(format,studies[0],english))}>{format.toUpperCase()}</button>)}</div><h3>{l('ANOVA · Composantes de variation', 'ANOVA · Variance components')}</h3>
+      {demo && <><div className="msa-toolbar">{studies[0] && (['xlsx','pdf'] as const).map(format => <button key={format} disabled={busy} type="button" onClick={() => void operation(() => exportReport(format,studies[0],english,demo.raw))}>{format.toUpperCase()}</button>)}</div><h3>{l('ANOVA · Composantes de variation', 'ANOVA · Variance components')}</h3>
         <div className="msa-chart"><ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 230 }}>
           <BarChart data={demo.components}><CartesianGrid vertical={false} stroke="#e4ecea" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Bar dataKey="value" fill="#4F7EA1" /></BarChart>
         </ResponsiveContainer></div>
         <p>{l('Variation d’étude', 'Study variation')} {fmt(demo.study)} % · {l('Tolérance', 'Tolerance')} {fmt(demo.tolerance)} % · ndc {fmt(demo.ndc)}</p>
-        <Interpretation data={demo.raw} en={english} /></>}
+        <StudyCharts data={demo.raw} en={english} /></>}
     </article>}
     {tab === 'gate' && <article className="msa-panel"><h2>Smart Gate</h2>
       {qualify && equipment ? <form className="msa-form" onSubmit={check} onChange={() => setGate(undefined)}>
@@ -207,11 +228,21 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
       <div className="msa-table"><table><thead><tr><th>{l('Indicateur','Metric')}</th><th>{l('Initial','Baseline')}</th><th>{l('Simulé','Simulated')}</th></tr></thead>
         <tbody>{[['Gage R&R','gage'],[l('% variation d’étude','% study variation'),'study'],[l('% tolérance','% tolerance'),'tolerance'],['ndc','ndc']].map(([name,key]) =>
           <tr key={key}><th scope="row">{name}</th><td>{fmt(origin[key as keyof typeof origin], key === 'gage' ? 6 : 2)}</td><td>{fmt(simulated[key as keyof typeof simulated], key === 'gage' ? 6 : 2)}</td></tr>)}</tbody></table></div>
+      <h3>{l('Sensibilité à une réduction de 10 %','Sensitivity to a 10% reduction')}</h3>
+      <p>{l('Chaque scénario réduit une composante à la fois, à partir des paramètres simulés.', 'Each scenario reduces one component at a time using the simulated settings.')}</p>
+      <div className="msa-chart"><ResponsiveContainer initialDimension={{ width:550,height:240 }}>
+        <BarChart data={[
+          {name:l('Simulé','Simulated'),value:simulated.study},
+          {name:l('Répétabilité −10 %','Repeatability −10%'),value:simulate(factors[0]*.9,factors[1],factors[2],factors[3]).study},
+          {name:l('Reproductibilité −10 %','Reproducibility −10%'),value:simulate(factors[0],factors[1]*.9,factors[2],factors[3]).study},
+        ]}><CartesianGrid vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip/><Bar dataKey="value" name="% R&R" fill="#4F7EA1"/></BarChart>
+      </ResponsiveContainer></div>
     </article>}
     {tab === 'thread' && <article className="msa-panel"><h2>Digital Thread</h2>
       {equipment && <ol className="msa-thread"><li>{equipment.code}</li><li>{l('Étalonnage','Calibration')} · {date(calibration?.date_effet)}</li>
         {associated.map(study => <li key={study.id}>{study.methode} → {l('Révision','Revision')} {study.revision_caracteristique_id}</li>)}
-        <li>{l('Contrôle, SPC et PPAP · références aval indisponibles dans cette vue', 'Control, SPC and PPAP · downstream references unavailable in this view')}</li></ol>}
+      </ol>}
+      {equipment && thread?.(equipment)}
     </article>}
   </section>
 }

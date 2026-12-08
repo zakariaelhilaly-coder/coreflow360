@@ -53,6 +53,10 @@ Deno.serve(async request => {
   try {
     const endpoint = new URL(address)
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) return json(503, { error: 'engine_unavailable' })
+    if (endpoint.hostname.endsWith('.trycloudflare.com')) {
+      const allowlist = (Deno.env.get('MSA_ENGINE_DEMO_STUDIES') ?? '').split(',').map(value => value.trim())
+      if (!allowlist.includes(id)) return json(403, { error: 'demo_scope_required' })
+    }
     const response = await fetch(new URL('/v1/analyze', endpoint), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
