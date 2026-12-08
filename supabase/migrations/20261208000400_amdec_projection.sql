@@ -38,13 +38,13 @@ begin
 
     insert into public.mode_defaillance(id,version_id,projet_id,entreprise_id,fonction_id,description,entree_source_id)
       values(coreflow_private.amdec_id(v.id,'mode:' || (ligne->>'id')),v.id,v.projet_id,entreprise,
-        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'mode',(ligne->>'source')::uuid);
-    insert into public.effet(id,version_id,projet_id,entreprise_id,fonction_id,description)
+        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'mode',coalesce((ligne->'articles'->>'mode')::uuid,(ligne->>'source')::uuid));
+    insert into public.effet(id,version_id,projet_id,entreprise_id,fonction_id,description,entree_source_id)
       values(coreflow_private.amdec_id(v.id,'effet:' || (ligne->>'id')),v.id,v.projet_id,entreprise,
-        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'effect');
-    insert into public.cause(id,version_id,projet_id,entreprise_id,fonction_id,description)
+        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'effect',(ligne->'articles'->>'effect')::uuid);
+    insert into public.cause(id,version_id,projet_id,entreprise_id,fonction_id,description,entree_source_id)
       values(coreflow_private.amdec_id(v.id,'cause:' || (ligne->>'id')),v.id,v.projet_id,entreprise,
-        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'cause');
+        coreflow_private.amdec_id(v.id,ligne->>'fn'),ligne->>'cause',(ligne->'articles'->>'cause')::uuid);
     insert into public.risque(id,version_id,projet_id,entreprise_id,mode_id,effet_id,cause_id,s,o,d,ap,grille_version_id)
       values(risque_id,v.id,v.projet_id,entreprise,coreflow_private.amdec_id(v.id,'mode:' || (ligne->>'id')),
         coreflow_private.amdec_id(v.id,'effet:' || (ligne->>'id')),coreflow_private.amdec_id(v.id,'cause:' || (ligne->>'id')),
@@ -52,8 +52,8 @@ begin
     insert into public.risque_caracteristique(risque_id,revision_caracteristique_id,projet_id)
       select risque_id,(x->>'characteristic')::uuid,v.projet_id from jsonb_array_elements(c->'functions') x
         where x->>'id'=ligne->>'fn' and x->>'characteristic' is not null;
-    insert into public.controle_amdec(risque_id,projet_id,entreprise_id,type,description)
-      select risque_id,v.projet_id,entreprise,ctrl,ligne->>ctrl
+    insert into public.controle_amdec(risque_id,projet_id,entreprise_id,type,description,entree_source_id)
+      select risque_id,v.projet_id,entreprise,ctrl,ligne->>ctrl,(ligne->'articles'->>ctrl)::uuid
       from unnest(array['prevention','detection']) ctrl where btrim(ligne->>ctrl)<>'';
   end loop;
 
@@ -67,10 +67,10 @@ begin
         cross join lateral jsonb_array_elements(g.contenu->'data'->'entries') x
       where r.id=risque_id and x->>'s'=cote->>'s' and x->>'o'=cote->>'o' and x->>'d'=cote->>'d';
     end if;
-    insert into public.action_amdec(id,risque_id,projet_id,entreprise_id,responsable_id,echeance,preuve,etat,recotation,description,type,responsable_libelle)
+    insert into public.action_amdec(id,risque_id,projet_id,entreprise_id,responsable_id,echeance,preuve,etat,recotation,description,type,responsable_libelle,entree_source_id)
       values(coreflow_private.amdec_id(v.id,ligne->>'id'),risque_id,v.projet_id,entreprise,(ligne->>'owner')::uuid,(ligne->>'due')::date,
         nullif(ligne->>'evidence',''),ligne->>'state',cote || jsonb_build_object('ap',priorite_residuelle),
-        ligne->>'description',ligne->>'kind',(select u.nom from public.amdec_responsables(v.projet_id) u where u.id=(ligne->>'owner')::uuid));
+        ligne->>'description',ligne->>'kind',(select u.nom from public.amdec_responsables(v.projet_id) u where u.id=(ligne->>'owner')::uuid),(ligne->>'source')::uuid);
   end loop;
 end $$;
 

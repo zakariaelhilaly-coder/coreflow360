@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/types/database.types'
 import { can, type AccessContext } from '@/services/permissions/access'
+import { Nonconformity } from './nonconformity'
+import { cloudFiles } from './cloud-files'
 import { AmdecEditor } from './editor'
 import { contentSchema, emptyContent, gridSchema, riskSchema, type Library, type References, type StudyDetails } from './model'
 
@@ -31,6 +33,13 @@ async function loadEditor(studyId: string, context: AccessContext, signal: Abort
   const stored = studySchema.parse(studyResult.data)
   const rows = stored.document.version_document.sort((a, b) => a.numero - b.numero)
   if (!rows.length) throw new Error('No visible versions')
+  const archives: Record<string, Record<string, unknown[]>> = {}
+  await Promise.all(rows.filter(row => !row.instantane?.amdec).map(async row => {
+    const result = await db.rpc('amdec_lire_normalise', { p_version: row.id }).abortSignal(signal)
+    if (result.error) throw result.error
+    const archive = z.record(z.string(), z.array(z.unknown())).parse(result.data)
+    if (Object.values(archive).some(items => items.length)) archives[row.id] = archive
+  }))
   const process = rows.at(-1)?.instantane?.processus_id
   const references: References = {
     operations: [], edges: [],
@@ -83,7 +92,9 @@ async function loadEditor(studyId: string, context: AccessContext, signal: Abort
   const findings = await db.from('non_conformite').select('id,description,risque!inner(version_id)')
     .eq('projet_id',context.projet_id).in('risque.version_id',rows.map(row => row.id)).limit(100).abortSignal(signal)
   if (findings.error) throw findings.error
-  return { study, grids, references, rows, library, findings: (findings.data ?? []).map(row => ({ id: row.id, label: row.description })), owners: (owners.data ?? []).map(row => ({ id: row.id, label: row.nom })) }
+  const articles = await db.rpc('amdec_entrees', { p_projet: context.projet_id, p_type: study.type }).abortSignal(signal)
+  if (articles.error) throw articles.error
+  return { study, grids, references, rows, library, archives, articles: articles.data ?? [], findings: (findings.data ?? []).map(row => ({ id: row.id, label: row.description })), owners: (owners.data ?? []).map(row => ({ id: row.id, label: row.nom })) }
 }
 
 export function CloudEditor({ studyId, context, close }: { studyId: string; context: AccessContext; close: () => void }) {
@@ -109,8 +120,9 @@ export function CloudEditor({ studyId, context, close }: { studyId: string; cont
     <button className="auth-secondary" onClick={close}>{en ? 'Back to studies' : 'Retour aux études'}</button>
     {data === undefined && <p role="status">{en ? 'Loading study…' : 'Chargement de l’étude…'}</p>}
     {data === null && <p role="alert">{en ? 'Study unavailable' : 'Étude indisponible'}</p>}
-    {data && <AmdecEditor study={data.study} references={data.references} grids={data.grids} library={data.library} owners={data.owners} findings={data.findings} actor={actor}
+    {data && <AmdecEditor study={data.study} references={data.references} grids={data.grids} library={data.library} owners={data.owners} findings={data.findings} actor={actor} files={cloudFiles} archives={data.archives} articles={data.articles}
       canEdit={can(context,'amdec','U')} canValidate={can(context,'amdec','V')} canManage={can(context,'modeles','G')}
+      renderFinding={can(context,'ecart','C') ? version => <Nonconformity key={version} version={version} refresh={reload} /> : undefined}
       onSave={async (version, content) => {
         const revision = data.rows.find(row => row.id === version)!.amdec_revision
         const result = await supabase!.rpc('amdec_enregistrer', { p_version: version, p_revision: revision, p_contenu: content })
@@ -123,6 +135,12 @@ export function CloudEditor({ studyId, context, close }: { studyId: string; cont
         }
         const result = await supabase!.rpc('amdec_workflow', { p_version: version,
           p_revision: data.rows.find(row => row.id === version)!.amdec_revision, p_action: action })
+        if (result.error) throw result.error
+        await reload()
+      }}
+      onArticle={async entry => {
+        const result = await supabase!.rpc('amdec_entree_publier', { p_projet: context.projet_id!, p_type: data.study.type,
+          p_titre: entry.titre, p_genre: entry.genre, p_texte: entry.texte })
         if (result.error) throw result.error
         await reload()
       }}

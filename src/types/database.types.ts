@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      amdec_preuve: {
+        Row: { id: string; version_id: string; action_cle: string; nom: string; taille: number; cree_le: string; disponible: boolean }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       action_amdec: {
         Row: {
           echeance: string | null
@@ -3149,6 +3155,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      amdec_lire_normalise: { Args: { p_version: string }; Returns: Json }
+      amdec_entrees: { Args: { p_projet: string; p_type: string }; Returns: { id: string; genre: 'mode' | 'effet' | 'cause' | 'controle' | 'action'; titre: string; revision: number; texte: string }[] }
+      amdec_entree_publier: { Args: { p_projet: string; p_type: string; p_genre: string; p_titre: string; p_texte: string }; Returns: string }
+      amdec_ecart_options: { Args: { p_version: string }; Returns: Json }
+      amdec_ecart_creer: { Args: { p_version: string; p_risque: string; p_poste: string; p_description: string }; Returns: string }
+      amdec_journal: { Args: { p_version: string; p_action: string }; Returns: { id: number; date_evenement: string; acteur: string | null; motif: string; avant: Json; apres: Json }[] }
+      amdec_preuve_reserver: { Args: { p_version: string; p_action: string; p_nom: string; p_taille: number }; Returns: Json }
+      amdec_preuve_confirmer: { Args: { p_preuve: string }; Returns: undefined }
       amdec_enregistrer: { Args: { p_version: string; p_revision: number; p_contenu: Json }; Returns: undefined }
       amdec_responsables: { Args: { p_projet: string }; Returns: { id: string; nom: string }[] }
       amdec_workflow: { Args: { p_version: string; p_revision: number; p_action: string }; Returns: string }

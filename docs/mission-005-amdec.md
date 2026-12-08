@@ -1,5 +1,7 @@
 # Mission 005 · AMDEC
 
+Voir la [recette consolidée et le plan Cloud](mission-005-amdec-recette.md) après finalisation.
+
 La branche `feature/amdec` part de `develop` au commit `41e0f8d`. Références : CDC §3.2, p. 3, V0.5 §5.2 (bibliothèque), §6.1–6.2 (MLD), cas de recette p. 37.
 
 | CDC | Priorité | Réalisation et limites |

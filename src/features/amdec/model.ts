@@ -22,12 +22,13 @@ export const riskSchema = z.object({
   id, fn: id, mode: label, effect: label, cause: label,
   prevention: body, detection: body, ratings: ratingsSchema,
   grid: id.nullable(), source: id.nullable(),
+  articles: z.partialRecord(z.enum(['mode','effect','cause','prevention','detection']), id).optional(),
 })
 export const actionSchema = z.object({
   id, risk: id, description: label, kind: z.enum(['prevention','detection']),
   owner: label, due: date, evidence: body,
   state: z.enum(['open','progress','closed']),
-  residual: ratingsSchema.nullable(),
+  residual: ratingsSchema.nullable(), source: id.optional(),
 }).refine(action => action.state !== 'closed' || Boolean(action.evidence && action.residual))
 
 export const contentSchema = z.object({

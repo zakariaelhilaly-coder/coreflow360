@@ -4,7 +4,10 @@ import {
   actionSchema, contentSchema, functionSchema, gridSchema, labels, ratingFor, riskSchema, structureSchema,
   type Content, type Decision, type Grid, type Library, type References, type Risk, type StudyDetails,
 } from './model'
-import { downloadExcel, reportRows } from './exports'
+import { Articles, type Article, type NewArticle } from './articles'
+import { ActionEvidence, type ActionFiles } from './action-evidence'
+import { downloadReport } from './report-files'
+import { reportRows } from './exports'
 import './amdec.css'
 
 const OperationFlow = lazy(() => import('./operation-flow').then(module => ({ default: module.OperationFlow })))
@@ -18,14 +21,19 @@ type Props = {
   study: StudyDetails
   references: References
   owners?: References['characteristics']
+  renderFinding?: (version: string) => ReactNode
   findings?: References['characteristics']
   grids: Grid[]
   library: Library[]
+  articles?: Article[]
+  onArticle?: (entry: NewArticle) => Promise<void>
   actor: string
   canEdit: boolean
   canValidate: boolean
   canManage: boolean
   preview?: boolean
+  files?: ActionFiles
+  archives?: Record<string, Record<string, unknown[]>>
   onSave: (version: string, content: Content) => Promise<void>
   onWorkflow: (version: string, action: Decision) => Promise<void>
   onGrid?: (grid: Grid) => Promise<void>
@@ -70,8 +78,9 @@ export function AmdecEditor(props: Props) {
   const [failed, setFailed] = useState(false)
   const version = study.versions.find(item => item.id === versionId) ?? study.versions.at(-1)!
   const c = version.content
+  const archive = props.archives?.[version.id]
   const isLatest = version.id === study.versions.at(-1)?.id
-  const edit = props.canEdit && version.status === 'brouillon' && isLatest && !busy
+  const edit = !archive && props.canEdit && version.status === 'brouillon' && isLatest && !busy
   const gridOf = (id: string | null) => grids.find(grid => grid.id === id)
   const pending = t('AP non déterminée', 'AP pending')
   const riskLabel = (risk: Risk) => risk.mode + ' · ' + risk.cause
@@ -115,15 +124,15 @@ export function AmdecEditor(props: Props) {
       && (!priority || (score.ap ?? 'pending') === priority)
   })
   const workflowActions: [Decision, string][] = []
-  if (isLatest && props.canEdit && version.status === 'brouillon' && c.scope.trim() && c.risks.length
+  if (!archive && isLatest && props.canEdit && version.status === 'brouillon' && c.scope.trim() && c.risks.length
     && (props.preview || c.risks.every(row => gridOf(row.grid)?.status === 'validated')))
     workflowActions.push(['submit', t('Soumettre', 'Submit')])
-  if (isLatest && props.canValidate && version.status === 'verification' && actor !== version.author) {
+  if (!archive && isLatest && props.canValidate && version.status === 'verification' && actor !== version.author) {
     if (!version.verifier) workflowActions.push(['verify', t('Vérifier', 'Verify')])
     else if (actor !== version.verifier) workflowActions.push(['approve', t('Approuver', 'Approve')])
   }
-  if (isLatest && props.canValidate && version.status === 'approuve') workflowActions.push(['publish', t('Publier', 'Publish')])
-  if (isLatest && props.canEdit && ['approuve','publie'].includes(version.status)) workflowActions.push(['revise', t('Nouvelle révision', 'New revision')])
+  if (!archive && isLatest && props.canValidate && version.status === 'approuve') workflowActions.push(['publish', t('Publier', 'Publish')])
+  if (!archive && isLatest && props.canEdit && ['approuve','publie'].includes(version.status)) workflowActions.push(['revise', t('Nouvelle révision', 'New revision')])
   const report = step === 6 ? reportRows(study, version, grids, en, props.owners) : []
 
   return <div className="am-workspace">
@@ -134,6 +143,13 @@ export function AmdecEditor(props: Props) {
           v{item.number} · {statuses[item.status][Number(en)]}</option>)}
       </select></Field>
     </header>
+    {archive && <section className="am-panel am-rule">
+      <h2>{t('Version historique normalisée', 'Historical normalized version')}</h2>
+      <p>{t('Données conservées en lecture seule.', 'Preserved read-only data.')}</p>
+      {Object.entries(archive).map(([name, rows]) => <details key={name}>
+        <summary>{name} ({rows.length})</summary><pre className="overflow-auto">{JSON.stringify(rows, null, 2)}</pre>
+      </details>)}
+    </section>}
     <nav className="am-tabs" aria-label={t('Étapes AMDEC', 'FMEA steps')}>
       {(en ? english : french).map((label, index) =>
         <button key={label} aria-current={index === step ? 'step' : undefined} onClick={() => { setStep(index); selectRow(''); setNotice('') }}>
@@ -208,6 +224,10 @@ export function AmdecEditor(props: Props) {
             id: rowId || crypto.randomUUID(), fn: data.get('fn'), mode: data.get('mode'), effect: data.get('effect'),
             cause: data.get('cause'), prevention: data.get('prevention'), detection: data.get('detection'),
             ratings: ratings(data), grid: data.get('grid') || null, source: sourceId || selectedRisk?.source || null,
+            articles: Object.fromEntries(['mode','effect','cause','prevention','detection'].flatMap(field => {
+              const value = data.get('article-' + field)
+              return value ? [[field, value]] : []
+            })),
           })),
         }))}>
           <div className="am-grid">
@@ -215,7 +235,16 @@ export function AmdecEditor(props: Props) {
               {c.functions.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
             {(['mode','effect','cause','prevention','detection'] as const).map((key, index) =>
               <Field key={key} label={(en ? ['Mode','Effect','Cause','Prevention','Detection'] : ['Mode','Effet','Cause','Prévention','Détection'])[index]}>
-                <input name={key} defaultValue={riskInput?.[key]} required={index < 3} /></Field>)}
+                <input name={key} defaultValue={riskInput?.[key]} required={index < 3} />
+                {!!props.articles?.length && <select aria-label={t('Réutiliser un article', 'Reuse an article') + ' · ' + key}
+                  name={'article-' + key} defaultValue={riskInput?.articles?.[key] ?? ''} onChange={event => {
+                    const entry = props.articles?.find(item => item.id === event.target.value)
+                    const field = event.currentTarget.form?.elements.namedItem(key)
+                    if (entry && field instanceof HTMLInputElement) field.value = entry.texte
+                  }}><option value="">—</option>
+                  {props.articles.filter(item => item.genre === (['mode','effet','cause','controle','controle'] as const)[index])
+                    .map(item => <option key={item.id} value={item.id}>{item.titre} · v{item.revision}</option>)}</select>}
+              </Field>)}
           </div><ScoreFields value={riskInput?.ratings} />
           <Field label={t('Grille AP', 'AP grid')}><select name="grid" defaultValue={selectedRisk?.grid ?? ''}>
             <option value="">{pending}</option>{grids.filter(grid => grid.status === 'validated').map(grid =>
@@ -223,6 +252,7 @@ export function AmdecEditor(props: Props) {
           <div className="am-actions"><button className="am-primary">{t('Enregistrer le risque','Save risk')}</button>
             {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouveau risque','New risk')}</button>}</div>
         </form>}
+        {step === 3 && props.articles && <Articles rows={props.articles} publish={props.canManage ? props.onArticle : undefined} />}
         {step === 3 && library.some(entry => entry.kind === 'risk') && <div className="am-rule"><h3>{t('Bibliothèque', 'Library')}</h3>
           {library.filter(entry => entry.kind === 'risk').map(entry => <button key={entry.id} disabled={!edit}
             onClick={() => { setRowId(''); setSourceId(entry.id) }}>{t('Copier', 'Copy')} · {entry.title} v{entry.revision}</button>)}</div>}
@@ -252,19 +282,26 @@ export function AmdecEditor(props: Props) {
             const risk = c.risks.find(item => item.id === row.risk)!
             const before = ratingFor(risk.ratings, gridOf(risk.grid))
             const after = row.residual && ratingFor(row.residual, gridOf(risk.grid))
-            return <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.description}</button></td>
+            return <tr key={row.id}><td><button disabled={!edit && !props.files} onClick={() => selectRow(row.id)}>{row.description}</button></td>
               <td>{props.owners?.find(owner => owner.id === row.owner)?.label ?? row.owner}</td><td>{row.due}</td><td>{row.state}</td><td>{row.evidence || '—'}</td>
               <td>{before.rpn} → {after?.rpn ?? '—'}</td><td>{before.ap ?? '—'} → {after?.ap ?? '—'}</td></tr>
           })}</tbody></table></div>
         {edit && c.risks.length > 0 && <form className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
           ...c, actions: upsert(c.actions, actionSchema.parse({ id: rowId || crypto.randomUUID(), risk: data.get('risk'),
             description: data.get('description'), kind: data.get('kind'), owner: data.get('owner'), due: data.get('due'),
-            state: data.get('state'), evidence: data.get('evidence'), residual: data.get('rescore') ? ratings(data, 'new-') : null })),
+            state: data.get('state'), evidence: data.get('evidence'), source: data.get('action-source') || undefined, residual: data.get('rescore') ? ratings(data, 'new-') : null })),
         }))}><div className="am-grid">
           <Field label={t('Risque', 'Risk')}><select name="risk" defaultValue={selectedAction?.risk}>
             {c.risks.map(item => <option key={item.id} value={item.id}>{riskLabel(item)}</option>)}</select></Field>
           <Field label={t('Action', 'Action')}><input name="description" required defaultValue={selectedAction?.description} /></Field>
-          <Field label={t('Responsable', 'Owner')}>{props.owners ? <select name="owner" defaultValue={selectedAction?.owner ?? ''} required>
+                    {!!props.articles?.some(row => row.genre === 'action') && <Field label={t('Action de bibliothèque', 'Library action')}>
+            <select name="action-source" defaultValue={selectedAction?.source ?? ''} onChange={event => {
+              const item = props.articles?.find(row => row.id === event.target.value)
+              const input = event.currentTarget.form?.elements.namedItem('description')
+              if (item && input instanceof HTMLInputElement) input.value = item.texte
+            }}><option value="">—</option>{props.articles.filter(row => row.genre === 'action').map(row =>
+              <option key={row.id} value={row.id}>{row.titre} · v{row.revision}</option>)}</select></Field>}
+<Field label={t('Responsable', 'Owner')}>{props.owners ? <select name="owner" defaultValue={selectedAction?.owner ?? ''} required>
             <option value="">—</option>{props.owners.map(owner => <option key={owner.id} value={owner.id}>{owner.label}</option>)}
           </select> : <input name="owner" required defaultValue={selectedAction?.owner} />}</Field>
           <Field label={t('Échéance', 'Due date')}><input name="due" type="date" required defaultValue={selectedAction?.due} /></Field>
@@ -282,6 +319,8 @@ export function AmdecEditor(props: Props) {
             {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouvelle action', 'New action')}</button>}</div>
         </form>}
       </>}
+      {step === 5 && selectedAction && props.files && <ActionEvidence key={version.id + selectedAction.id}
+        editable={edit} version={version.id} action={selectedAction.id} adapter={props.files} />}
       {step === 6 && <>
         <p>{c.risks.length} {t('risque(s)', 'risk(s)')} · {c.actions.filter(row => row.state !== 'closed').length} {t('action(s) à traiter', 'remaining action(s)')}</p>
         <p>{t('Auteur', 'Author')} · {version.author} {version.verifier && ' / ' + version.verifier} {version.approver && ' / ' + version.approver}</p>
@@ -290,8 +329,8 @@ export function AmdecEditor(props: Props) {
             await props.onWorkflow(version.id, action)
             if (action === 'revise') setVersionId('')
           })}>{text}</button>)}
-          <button onClick={() => downloadExcel(report)}>Excel XML</button>
-          <button onClick={() => window.print()}>{t('Imprimer / PDF', 'Print / PDF')}</button>
+          <button disabled={busy} onClick={() => void run(() => downloadReport('xlsx', report))}>Excel XLSX</button>
+          <button disabled={busy} onClick={() => void run(() => downloadReport('pdf', report))}>PDF</button>
           {props.canManage && props.onLibrary && <button disabled={busy} onClick={() => void run(() =>
             props.onLibrary!({ id: crypto.randomUUID(), kind: 'template', title: study.title, revision: 1, content: c }))}>
             {t('Sauver comme modèle', 'Save as template')}</button>}
@@ -311,6 +350,7 @@ export function AmdecEditor(props: Props) {
         }} disabled={!!(c.structure.length || c.functions.length || c.risks.length || c.actions.length)}>{t('Appliquer le modèle', 'Apply template')} · {entry.title}</button>)}
         {!props.preview && version.status === 'brouillon' && c.risks.some(row => !row.grid) &&
           <p>{t('Associez une grille AP validée à chaque risque avant la soumission.', 'Assign a validated AP grid to every risk before submission.')}</p>}
+        {['approuve','publie'].includes(version.status) && props.renderFinding?.(version.id)}
         {!!props.findings?.length && <section className="am-rule">
           <h3>{t('Révisions proposées à partir des écarts', 'Suggested revisions from nonconformities')}</h3>
           <ul>{props.findings.map(finding => <li key={finding.id}>{finding.label}</li>)}</ul>

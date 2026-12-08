@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { gridSchema, type Grid } from './model'
 import { priorityGridSchema } from './risk-rating'
+import { LibraryAdmin } from './library-admin'
 import './amdec.css'
 
 async function fetchGrids(project: string, signal: AbortSignal) {
@@ -43,7 +44,7 @@ export function GridAdmin({ project }: { project: string }) {
     finally { setBusy(false) }
   }
 
-  return <div className="am-workspace"><section className="am-panel">
+  return <><div className="am-workspace"><section className="am-panel">
     <h2>{en ? 'AP grid administration' : 'Administration des grilles AP'}</h2>
     {error && <p role="alert">{en ? 'Grid operation failed.' : 'L’opération sur la grille a échoué.'}</p>}
     <div className="am-actions"><label>{en ? 'Grid file' : 'Fichier JSON'}
@@ -53,5 +54,5 @@ export function GridAdmin({ project }: { project: string }) {
       ? (en ? 'Validated' : 'Validée') : (en ? 'Pending' : 'En attente')}
       {grid.status === 'pending' && <button disabled={busy} onClick={() => void mutate(grid.id)}>
         {en ? 'Validate a new version' : 'Valider une nouvelle version'}</button>}</li>)}</ul>
-  </section></div>
+  </section></div><LibraryAdmin project={project} /></>
 }

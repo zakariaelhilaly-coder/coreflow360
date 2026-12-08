@@ -76,6 +76,15 @@ begin
           raise exception 'Structure ou caractéristique invalide' using errcode='23514';
         end if;
       elsif champ='risks' then
+        if ligne ? 'articles' and (jsonb_typeof(ligne->'articles')<>'object' or exists (
+          select 1 from jsonb_each_text(ligne->'articles') src
+          where not exists (
+            select 1 from public.entree_generique g join public.projet p on p.entreprise_id=g.entreprise_id
+            where p.id=p_version.projet_id and g.id=src.value::uuid and g.statut='publie'
+              and g.type=case src.key when 'mode' then 'mode' when 'effect' then 'effet'
+                when 'cause' then 'cause' when 'prevention' then 'controle' when 'detection' then 'controle' end
+          )
+        )) then raise exception 'Article AMDEC incompatible' using errcode='23514'; end if;
         if not exists (select 1 from jsonb_array_elements(p_contenu->'functions') x where x->>'id'=ligne->>'fn')
           or (ligne->>'source' is not null and not exists (
             select 1 from public.entree_generique g join public.projet p on p.entreprise_id=g.entreprise_id
@@ -90,6 +99,10 @@ begin
         if not exists (select 1 from jsonb_array_elements(p_contenu->'risks') x where x->>'id'=ligne->>'risk')
           or ligne->>'state' not in ('open','progress','closed') or ligne->>'kind' not in ('prevention','detection')
           or (ligne->>'state'='closed' and (coalesce(btrim(ligne->>'evidence'),'')='' or ligne->>'residual' is null))
+          or (ligne->>'source' is not null and not exists (
+            select 1 from public.entree_generique e join public.projet p on p.entreprise_id=e.entreprise_id
+            where p.id=p_version.projet_id and e.id=(ligne->>'source')::uuid and e.type='action' and e.statut='publie'
+          ))
           or not exists (select 1 from public.amdec_responsables(p_version.projet_id) u where u.id=(ligne->>'owner')::uuid)
           or (ligne->>'due')::date is null then
           raise exception 'Action ou preuve invalide' using errcode='23514';
