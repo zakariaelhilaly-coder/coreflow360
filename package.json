@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preview:amdec": "vite --config vite.amdec-preview.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

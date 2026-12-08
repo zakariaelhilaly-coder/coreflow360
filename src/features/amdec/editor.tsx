@@ -1,0 +1,324 @@
+import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  actionSchema, contentSchema, functionSchema, gridSchema, labels, ratingFor, riskSchema, structureSchema,
+  type Content, type Decision, type Grid, type Library, type References, type Risk, type StudyDetails,
+} from './model'
+import { downloadExcel, reportRows } from './exports'
+import './amdec.css'
+
+const OperationFlow = lazy(() => import('./operation-flow').then(module => ({ default: module.OperationFlow })))
+
+const french = ['Préparation', 'Structure et 4M', 'Fonctions', 'Défaillances', 'Cotation', 'Optimisation', 'Résultats']
+const english = ['Preparation', 'Structure and 4M', 'Functions', 'Failures', 'Risk analysis', 'Optimization', 'Results']
+const statuses = { brouillon: ['Brouillon', 'Draft'], verification: ['Vérification', 'Under review'],
+  approuve: ['Approuvée', 'Approved'], publie: ['Publiée', 'Published'] }
+
+type Props = {
+  study: StudyDetails
+  references: References
+  owners?: References['characteristics']
+  findings?: References['characteristics']
+  grids: Grid[]
+  library: Library[]
+  actor: string
+  canEdit: boolean
+  canValidate: boolean
+  canManage: boolean
+  preview?: boolean
+  onSave: (version: string, content: Content) => Promise<void>
+  onWorkflow: (version: string, action: Decision) => Promise<void>
+  onGrid?: (grid: Grid) => Promise<void>
+  onLibrary?: (entry: Library) => Promise<void>
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label><span>{label}</span>{children}</label>
+}
+
+const ratings = (data: FormData, prefix = '') => ({
+  s: Number(data.get(prefix + 's')), o: Number(data.get(prefix + 'o')), d: Number(data.get(prefix + 'd')),
+})
+
+function ScoreFields({ value, prefix = '' }: { value?: Risk['ratings']; prefix?: string }) {
+  return <div className="am-grid">{(['s', 'o', 'd'] as const).map(key =>
+    <Field label={key.toUpperCase()} key={key}><input aria-label={prefix + key.toUpperCase()} type="number"
+      name={prefix + key} min={1} max={10} required defaultValue={value?.[key] ?? 1} /></Field>)}</div>
+}
+
+function upsert<T extends { id: string }>(rows: T[], value: T): T[] {
+  return rows.some(row => row.id === value.id)
+    ? rows.map(row => row.id === value.id ? value : row)
+    : [...rows, value]
+}
+
+export function AmdecEditor(props: Props) {
+  const { study, references, grids, library, actor } = props
+  const { i18n } = useTranslation()
+  const en = i18n.language.startsWith('en')
+  const t = (fr: string, eng: string) => en ? eng : fr
+  const [step, setStep] = useState(0)
+  const [versionId, setVersionId] = useState('')
+  const [rowId, setRowId] = useState('')
+  const [search, setSearch] = useState('')
+  const [priority, setPriority] = useState('')
+  const [gridFile, setGridFile] = useState<File>()
+  const [sourceId, setSourceId] = useState('')
+  const [operationId, setOperationId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [failed, setFailed] = useState(false)
+  const version = study.versions.find(item => item.id === versionId) ?? study.versions.at(-1)!
+  const c = version.content
+  const isLatest = version.id === study.versions.at(-1)?.id
+  const edit = props.canEdit && version.status === 'brouillon' && isLatest && !busy
+  const gridOf = (id: string | null) => grids.find(grid => grid.id === id)
+  const pending = t('AP non déterminée', 'AP pending')
+  const riskLabel = (risk: Risk) => risk.mode + ' · ' + risk.cause
+  const selectRow = (id: string) => { setRowId(id); setSourceId('') }
+
+  async function run(operation: () => Promise<void>) {
+    if (busy) return
+    setBusy(true); setFailed(false); setNotice('')
+    try { await operation(); setNotice(t('Enregistré', 'Saved')) }
+    catch { setFailed(true); setNotice(t('Opération refusée ou données invalides.', 'Operation denied or invalid data.')) }
+    finally { setBusy(false) }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>, change: (data: FormData) => Content) {
+    event.preventDefault()
+    if (!edit) return
+    const data = new FormData(event.currentTarget)
+    void run(async () => {
+      await props.onSave(version.id, contentSchema.parse(change(data)))
+      selectRow('')
+    })
+  }
+
+  function tree(parent: string | null): ReactNode {
+    return <ul>{c.structure.filter(row => row.parent === parent).map(row => <li key={row.id}>
+      <button type="button" disabled={!edit} onClick={() => selectRow(row.id)}>{row.title}</button>
+      {row.category && <span> · {en ? ['Equipment','Method','Material','People'][labels.indexOf(row.category)] : row.category}</span>}
+      {tree(row.id)}
+    </li>)}</ul>
+  }
+
+  const selectedStructure = c.structure.find(row => row.id === rowId)
+  const selectedFunction = c.functions.find(row => row.id === rowId)
+  const selectedRisk = c.risks.find(row => row.id === rowId)
+  const source = library.find(row => row.kind === 'risk' && row.id === sourceId)
+  const riskInput = selectedRisk ?? (source?.kind === 'risk' ? source.content as Risk : undefined)
+  const selectedAction = c.actions.find(row => row.id === rowId)
+  const filteredRisks = c.risks.filter(risk => {
+    const score = ratingFor(risk.ratings, gridOf(risk.grid))
+    return [risk.mode, risk.effect, risk.cause].join(' ').toLowerCase().includes(search.toLowerCase())
+      && (!priority || (score.ap ?? 'pending') === priority)
+  })
+  const workflowActions: [Decision, string][] = []
+  if (isLatest && props.canEdit && version.status === 'brouillon' && c.scope.trim() && c.risks.length
+    && (props.preview || c.risks.every(row => gridOf(row.grid)?.status === 'validated')))
+    workflowActions.push(['submit', t('Soumettre', 'Submit')])
+  if (isLatest && props.canValidate && version.status === 'verification' && actor !== version.author) {
+    if (!version.verifier) workflowActions.push(['verify', t('Vérifier', 'Verify')])
+    else if (actor !== version.verifier) workflowActions.push(['approve', t('Approuver', 'Approve')])
+  }
+  if (isLatest && props.canValidate && version.status === 'approuve') workflowActions.push(['publish', t('Publier', 'Publish')])
+  if (isLatest && props.canEdit && ['approuve','publie'].includes(version.status)) workflowActions.push(['revise', t('Nouvelle révision', 'New revision')])
+  const report = step === 6 ? reportRows(study, version, grids, en, props.owners) : []
+
+  return <div className="am-workspace">
+    <header className="am-header"><div><small>Q-NEXUS / {t('INGÉNIERIE QUALITÉ', 'QUALITY ENGINEERING')}</small>
+      <h1>{study.title}</h1><p>{study.type} · {t('Analyse des modes de défaillance', 'Failure mode and effects analysis')}</p></div>
+      <Field label={t('Version', 'Version')}><select value={version.id} onChange={event => { setVersionId(event.target.value); selectRow('') }}>
+        {[...study.versions].reverse().map(item => <option value={item.id} key={item.id}>
+          v{item.number} · {statuses[item.status][Number(en)]}</option>)}
+      </select></Field>
+    </header>
+    <nav className="am-tabs" aria-label={t('Étapes AMDEC', 'FMEA steps')}>
+      {(en ? english : french).map((label, index) =>
+        <button key={label} aria-current={index === step ? 'step' : undefined} onClick={() => { setStep(index); selectRow(''); setNotice('') }}>
+          {index + 1}. {label}</button>)}
+    </nav>
+    <section className="am-panel" aria-labelledby="am-step">
+      <h2 id="am-step">{(en ? english : french)[step]}</h2>
+      {notice && <p role={failed ? 'alert' : 'status'}>{notice}</p>}
+      {step === 0 && <form key={version.id} onSubmit={event => save(event, data => ({
+        ...c, scope: String(data.get('scope')), objective: String(data.get('objective')), team: String(data.get('team')),
+      }))}>
+        <fieldset disabled={!edit} className="am-grid">
+          <Field label={t('Périmètre', 'Scope')}><textarea name="scope" defaultValue={c.scope} maxLength={4000} required /></Field>
+          <Field label={t('Objectifs', 'Objectives')}><textarea name="objective" defaultValue={c.objective} maxLength={4000} /></Field>
+          <Field label={t('Équipe', 'Team')}><textarea name="team" defaultValue={c.team} maxLength={4000} /></Field>
+        </fieldset>
+        {edit && <div className="am-actions"><button className="am-primary">{t('Enregistrer', 'Save')}</button></div>}
+      </form>}
+      {step === 1 && <>
+        <div className="am-grid"><div><h3>{t('Arborescence', 'Structure tree')}</h3><div className="am-tree">{tree(null)}</div></div>
+          {references.operations.length > 0 && <div><h3>{t('Logigramme des opérations', 'Operation flowchart')}</h3>
+            <Suspense fallback={<p role="status">{t('Chargement du logigramme…', 'Loading flowchart…')}</p>}><OperationFlow references={references} onSelect={setOperationId} /></Suspense></div>}</div>
+        {edit && <form className="am-rule" key={rowId || operationId} onSubmit={event => save(event, data => ({
+          ...c, structure: upsert(c.structure, structureSchema.parse({ id: rowId || crypto.randomUUID(),
+            title: data.get('title'), parent: data.get('parent') || null, operation: data.get('operation') || null,
+            category: data.get('category') })),
+        }))}><div className="am-grid">
+          <Field label={t('Élément de structure', 'Structure item')}><input name="title" defaultValue={selectedStructure?.title} required /></Field>
+          <Field label={t('Parent', 'Parent')}><select name="parent" defaultValue={selectedStructure?.parent ?? ''}>
+            <option value="">—</option>{c.structure.filter(row => row.id !== rowId).map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
+          <Field label="4M"><select name="category" defaultValue={selectedStructure?.category ?? ''}>
+            <option value="">—</option>{labels.map((label, index) => <option key={label} value={label}>{en ? ['Equipment','Method','Material','People'][index] : label}</option>)}</select></Field>
+          <Field label={t('Opération', 'Operation')}><select name="operation" defaultValue={operationId || selectedStructure?.operation || ''}>
+            <option value="">—</option>{references.operations.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></Field>
+        </div><div className="am-actions"><button className="am-primary">{rowId ? t('Enregistrer', 'Save') : t('Ajouter l’élément', 'Add item')}</button>
+          {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouvel élément', 'New item')}</button>}</div></form>}
+      </>}
+      {step === 2 && <>
+        <div className="am-table"><table><thead><tr>{[t('Fonction','Function'),t('Structure','Structure'),t('Exigence','Requirement'),t('Caractéristique','Characteristic')].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{c.functions.map(row => <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.title}</button></td>
+            <td>{c.structure.find(node => node.id === row.structure)?.title}</td><td>{row.requirement}</td>
+            <td>{references.characteristics.find(item => item.id === row.characteristic)?.label}</td></tr>)}</tbody></table></div>
+        {edit && c.structure.length > 0 && <form className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
+          ...c, functions: upsert(c.functions, functionSchema.parse({ id: rowId || crypto.randomUUID(), title: data.get('title'),
+            structure: data.get('structure'), requirement: data.get('requirement'), characteristic: data.get('characteristic') || null })),
+        }))}><div className="am-grid">
+          <Field label={t('Fonction', 'Function')}><input required name="title" defaultValue={selectedFunction?.title} /></Field>
+          <Field label={t('Structure', 'Structure')}><select name="structure" defaultValue={selectedFunction?.structure}>
+            {c.structure.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
+          <Field label={t('Exigence', 'Requirement')}><input name="requirement" defaultValue={selectedFunction?.requirement} /></Field>
+          <Field label={t('Caractéristique', 'Characteristic')}><select name="characteristic" defaultValue={selectedFunction?.characteristic ?? ''}>
+            <option value="">—</option>{references.characteristics.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></Field>
+        </div><div className="am-actions"><button className="am-primary">{t('Enregistrer la fonction', 'Save function')}</button>
+          {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouvelle fonction', 'New function')}</button>}</div></form>}
+      </>}
+      {(step === 3 || step === 4) && <>
+        <div className="am-grid"><Field label={t('Filtrer les risques', 'Filter risks')}>
+          <input value={search} onChange={event => setSearch(event.target.value)} /></Field>
+          <Field label={t('Priorité d’action', 'Action priority')}><select value={priority} onChange={event => setPriority(event.target.value)}>
+            <option value="">{t('Toutes', 'All')}</option><option value="pending">{pending}</option>
+            {['H','M','L'].map(value => <option key={value}>{value}</option>)}</select></Field></div>
+        <div className="am-table"><table><thead><tr>{[t('Mode', 'Mode'),t('Effet','Effect'),t('Cause','Cause'),
+          t('Prévention','Prevention'),t('Détection','Detection'),'S/O/D','NPR','AP'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{filteredRisks.map(row => {
+            const score = ratingFor(row.ratings, gridOf(row.grid))
+            return <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.mode}</button></td>
+              <td>{row.effect}</td><td>{row.cause}</td><td>{row.prevention}</td><td>{row.detection}</td>
+              <td>{row.ratings.s}/{row.ratings.o}/{row.ratings.d}</td><td>{score.rpn}</td><td>{score.ap ?? pending}</td></tr>
+          })}</tbody></table></div>
+        {edit && c.functions.length > 0 && <form className="am-rule" key={rowId + sourceId} onSubmit={event => save(event, data => ({
+          ...c, risks: upsert(c.risks, riskSchema.parse({
+            id: rowId || crypto.randomUUID(), fn: data.get('fn'), mode: data.get('mode'), effect: data.get('effect'),
+            cause: data.get('cause'), prevention: data.get('prevention'), detection: data.get('detection'),
+            ratings: ratings(data), grid: data.get('grid') || null, source: sourceId || selectedRisk?.source || null,
+          })),
+        }))}>
+          <div className="am-grid">
+            <Field label={t('Fonction liée', 'Linked function')}><select name="fn" defaultValue={selectedRisk?.fn}>
+              {c.functions.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
+            {(['mode','effect','cause','prevention','detection'] as const).map((key, index) =>
+              <Field key={key} label={(en ? ['Mode','Effect','Cause','Prevention','Detection'] : ['Mode','Effet','Cause','Prévention','Détection'])[index]}>
+                <input name={key} defaultValue={riskInput?.[key]} required={index < 3} /></Field>)}
+          </div><ScoreFields value={riskInput?.ratings} />
+          <Field label={t('Grille AP', 'AP grid')}><select name="grid" defaultValue={selectedRisk?.grid ?? ''}>
+            <option value="">{pending}</option>{grids.filter(grid => grid.status === 'validated').map(grid =>
+              <option key={grid.id} value={grid.id}>{grid.data.source} · v{grid.version}</option>)}</select></Field>
+          <div className="am-actions"><button className="am-primary">{t('Enregistrer le risque','Save risk')}</button>
+            {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouveau risque','New risk')}</button>}</div>
+        </form>}
+        {step === 3 && library.some(entry => entry.kind === 'risk') && <div className="am-rule"><h3>{t('Bibliothèque', 'Library')}</h3>
+          {library.filter(entry => entry.kind === 'risk').map(entry => <button key={entry.id} disabled={!edit}
+            onClick={() => { setRowId(''); setSourceId(entry.id) }}>{t('Copier', 'Copy')} · {entry.title} v{entry.revision}</button>)}</div>}
+        {step === 3 && selectedRisk && props.canManage && props.onLibrary && <div className="am-actions"><button disabled={busy}
+          onClick={() => void run(() => props.onLibrary!({ id: crypto.randomUUID(), kind: 'risk', title: selectedRisk.mode,
+            revision: 1, content: selectedRisk }))}>{t('Conserver dans la bibliothèque', 'Save to library')}</button></div>}
+        {step === 4 && <div className="am-rule"><h3>{t('Grilles de cotation', 'Rating grids')}</h3>
+          <p>{t('Sans grille validée, le NPR reste indicatif et aucune AP définitive n’est calculée.',
+            'Without a validated grid, RPN is indicative and no definitive AP is calculated.')}</p>
+          {grids.map(grid => <p key={grid.id}>{grid.data.source} · v{grid.version} · {grid.status === 'validated'
+            ? (props.preview ? t('Validation simulée', 'Simulated validation') : t('Validée', 'Validated')) : t('En attente', 'Pending')}
+            {grid.status === 'pending' && props.canManage && props.onGrid && <button disabled={busy}
+              onClick={() => void run(() => props.onGrid!({ ...grid, status: 'validated' }))}>{props.preview ? t('Simuler la validation', 'Simulate validation') : t('Valider la grille', 'Validate grid')}</button>}</p>)}
+          {props.canManage && props.onGrid && <div className="am-actions"><Field label={t('Grille JSON', 'JSON grid')}>
+            <input type="file" accept=".json,application/json" onChange={event => setGridFile(event.target.files?.[0])} /></Field>
+            <button disabled={!gridFile || busy} onClick={() => void run(async () => {
+              const data = JSON.parse(await gridFile!.text()) as Grid['data']
+              const version = Math.max(0, ...grids.filter(grid => grid.data.source === data.source).map(grid => grid.version)) + 1
+              await props.onGrid!(gridSchema.parse({ id: crypto.randomUUID(), version, status: 'pending', data }))
+            })}>{t('Importer une version', 'Import a version')}</button></div>}
+        </div>}
+      </>}
+      {step === 5 && <>
+        <div className="am-table"><table><thead><tr>{[t('Action','Action'), t('Responsable','Owner'), t('Échéance','Due'), t('État','Status'), t('Preuve','Evidence'),
+          t('NPR avant → après','RPN before → after'), t('AP avant → après','AP before → after')].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{c.actions.map(row => {
+            const risk = c.risks.find(item => item.id === row.risk)!
+            const before = ratingFor(risk.ratings, gridOf(risk.grid))
+            const after = row.residual && ratingFor(row.residual, gridOf(risk.grid))
+            return <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.description}</button></td>
+              <td>{props.owners?.find(owner => owner.id === row.owner)?.label ?? row.owner}</td><td>{row.due}</td><td>{row.state}</td><td>{row.evidence || '—'}</td>
+              <td>{before.rpn} → {after?.rpn ?? '—'}</td><td>{before.ap ?? '—'} → {after?.ap ?? '—'}</td></tr>
+          })}</tbody></table></div>
+        {edit && c.risks.length > 0 && <form className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
+          ...c, actions: upsert(c.actions, actionSchema.parse({ id: rowId || crypto.randomUUID(), risk: data.get('risk'),
+            description: data.get('description'), kind: data.get('kind'), owner: data.get('owner'), due: data.get('due'),
+            state: data.get('state'), evidence: data.get('evidence'), residual: data.get('rescore') ? ratings(data, 'new-') : null })),
+        }))}><div className="am-grid">
+          <Field label={t('Risque', 'Risk')}><select name="risk" defaultValue={selectedAction?.risk}>
+            {c.risks.map(item => <option key={item.id} value={item.id}>{riskLabel(item)}</option>)}</select></Field>
+          <Field label={t('Action', 'Action')}><input name="description" required defaultValue={selectedAction?.description} /></Field>
+          <Field label={t('Responsable', 'Owner')}>{props.owners ? <select name="owner" defaultValue={selectedAction?.owner ?? ''} required>
+            <option value="">—</option>{props.owners.map(owner => <option key={owner.id} value={owner.id}>{owner.label}</option>)}
+          </select> : <input name="owner" required defaultValue={selectedAction?.owner} />}</Field>
+          <Field label={t('Échéance', 'Due date')}><input name="due" type="date" required defaultValue={selectedAction?.due} /></Field>
+          <Field label={t('Type', 'Type')}><select name="kind" defaultValue={selectedAction?.kind}>
+            <option value="prevention">{t('Prévention', 'Prevention')}</option><option value="detection">{t('Détection', 'Detection')}</option>
+          </select></Field>
+          <Field label={t('État', 'Status')}><select name="state" defaultValue={selectedAction?.state}>
+            <option value="open">{t('Ouverte', 'Open')}</option><option value="progress">{t('En cours', 'In progress')}</option>
+            <option value="closed">{t('Clôturée', 'Closed')}</option></select></Field>
+          <Field label={t('Preuve', 'Evidence')}><input name="evidence" defaultValue={selectedAction?.evidence} /></Field>
+        </div><div className="am-rule"><label><span>{t('Enregistrer la recotation', 'Record residual ratings')}</span>
+          <input name="rescore" type="checkbox" defaultChecked={!!selectedAction?.residual} /></label>
+          <ScoreFields value={selectedAction?.residual ?? undefined} prefix="new-" /></div>
+          <div className="am-actions"><button className="am-primary">{t('Enregistrer l’action', 'Save action')}</button>
+            {rowId && <button type="button" onClick={() => selectRow('')}>{t('Nouvelle action', 'New action')}</button>}</div>
+        </form>}
+      </>}
+      {step === 6 && <>
+        <p>{c.risks.length} {t('risque(s)', 'risk(s)')} · {c.actions.filter(row => row.state !== 'closed').length} {t('action(s) à traiter', 'remaining action(s)')}</p>
+        <p>{t('Auteur', 'Author')} · {version.author} {version.verifier && ' / ' + version.verifier} {version.approver && ' / ' + version.approver}</p>
+        <div className="am-actions">
+          {workflowActions.map(([action, text]) => <button key={action} className="am-primary" disabled={busy} onClick={() => void run(async () => {
+            await props.onWorkflow(version.id, action)
+            if (action === 'revise') setVersionId('')
+          })}>{text}</button>)}
+          <button onClick={() => downloadExcel(report)}>Excel XML</button>
+          <button onClick={() => window.print()}>{t('Imprimer / PDF', 'Print / PDF')}</button>
+          {props.canManage && props.onLibrary && <button disabled={busy} onClick={() => void run(() =>
+            props.onLibrary!({ id: crypto.randomUUID(), kind: 'template', title: study.title, revision: 1, content: c }))}>
+            {t('Sauver comme modèle', 'Save as template')}</button>}
+        </div>
+        {edit && library.filter(entry => entry.kind === 'template').map(entry => <button key={entry.id} onClick={() => {
+          if (c.structure.length || c.functions.length || c.risks.length || c.actions.length) return
+          void run(() => {
+            const template = contentSchema.parse(entry.content)
+            return props.onSave(version.id, { ...template, template: entry.id,
+              structure: template.structure.map(row => ({ ...row, operation: null })),
+              functions: template.functions.map(row => ({ ...row, characteristic: null })),
+              risks: template.risks.map(row => ({ ...row, grid: null })),
+              actions: template.actions.filter(row => !props.owners || props.owners.some(owner => owner.id === row.owner))
+                .map(row => ({ ...row, state: 'open', evidence: '', residual: null })),
+            })
+          })
+        }} disabled={!!(c.structure.length || c.functions.length || c.risks.length || c.actions.length)}>{t('Appliquer le modèle', 'Apply template')} · {entry.title}</button>)}
+        {!props.preview && version.status === 'brouillon' && c.risks.some(row => !row.grid) &&
+          <p>{t('Associez une grille AP validée à chaque risque avant la soumission.', 'Assign a validated AP grid to every risk before submission.')}</p>}
+        {!!props.findings?.length && <section className="am-rule">
+          <h3>{t('Révisions proposées à partir des écarts', 'Suggested revisions from nonconformities')}</h3>
+          <ul>{props.findings.map(finding => <li key={finding.id}>{finding.label}</li>)}</ul>
+        </section>}
+        <p>{t('Modèles d’export provisoires', 'Provisional export layouts')}</p>
+        <ul>{version.history.map((event, index) => <li key={index}>{new Date(event.date).toLocaleString(en ? 'en' : 'fr')} · {event.actor} · {event.action}</li>)}</ul>
+        <article className="am-print"><table><tbody>{report.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody></table></article>
+      </>}
+    </section>
+  </div>
+}

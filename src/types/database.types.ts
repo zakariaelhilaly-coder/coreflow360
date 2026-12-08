@@ -3101,6 +3101,8 @@ export type Database = {
       }
       version_document: {
         Row: {
+          amdec_revision: number
+          amdec_auteur: string | null
           document_id: string
           fichier: string | null
           id: string
@@ -3111,6 +3113,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amdec_revision?: number
+          amdec_auteur?: string | null
           document_id: string
           fichier?: string | null
           id?: string
@@ -3120,6 +3124,8 @@ export type Database = {
           statut?: string
         }
         Update: {
+          amdec_revision?: number
+          amdec_auteur?: string | null
           document_id?: string
           fichier?: string | null
           id?: string
@@ -3143,6 +3149,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      amdec_enregistrer: { Args: { p_version: string; p_revision: number; p_contenu: Json }; Returns: undefined }
+      amdec_responsables: { Args: { p_projet: string }; Returns: { id: string; nom: string }[] }
+      amdec_workflow: { Args: { p_version: string; p_revision: number; p_action: string }; Returns: string }
+      amdec_catalogue_lire: { Args: { p_projet: string; p_type: string }; Returns: Json }
+      amdec_catalogue: { Args: { p_projet: string; p_type: string; p_titre: string; p_genre: string; p_contenu: Json }; Returns: string }
+      amdec_grille: { Args: { p_projet: string; p_donnees: Json; p_valider?: string }; Returns: string }
+      amdec_creer_etude: {
+        Args: { p_projet: string; p_type: string; p_libelle: string; p_perimetre: string; p_processus?: string }
+        Returns: string
+      }
       admin_annuaire: { Args: { p_site: string }; Returns: Json }
       admin_autoriser_invitation: { Args: { p_site: string }; Returns: boolean }
       admin_enregistrer_invitation: {

@@ -1,0 +1,75 @@
+begin;
+create function pg_temp.refuse(statement text, expected text) returns void language plpgsql as $$
+begin
+  execute statement;
+  raise exception 'Refus attendu (%)',expected;
+exception when others then
+  if sqlstate<>expected then raise; end if;
+end $$;
+create function pg_temp.exige(value boolean) returns void language plpgsql as $$
+begin
+  if value is distinct from true then raise exception 'Assertion AMDEC en échec'; end if;
+end $$;
+create function pg_temp.acteur(nom text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub',md5('demo:'||nom)::uuid::text,true);
+  select set_config('request.jwt.claims',jsonb_build_object('session_id',md5('005bis:'||nom)::uuid)::text,true);
+$$;
+insert into auth.sessions(id,user_id,created_at,updated_at)
+select md5('005bis:'||nom)::uuid,md5('demo:'||nom)::uuid,now(),now()
+from unnest(array['qualite-a','verification-a','admin-a','qualite-b','atelier-a']) nom;
+insert into public.affectation(utilisateur_id,entreprise_id,site_id,projet_id,role_id)
+values(md5('demo:atelier-a')::uuid,md5('demo:entreprise-a')::uuid,md5('demo:site-a')::uuid,
+  md5('demo:projet-a')::uuid,'qualite');
+
+set local role authenticated;
+select pg_temp.acteur('admin-a');
+select set_config('amdec.pending',public.amdec_grille(md5('demo:projet-a')::uuid,
+  (select jsonb_build_object('format','action-priority-v1','source','Fictive non normative',
+    'entries',jsonb_agg(jsonb_build_object('s',s,'o',o,'d',d,'ap',case when s=8 and o=4 and d=5 then 'H' else 'L' end)))
+   from generate_series(1,10) s cross join generate_series(1,10) o cross join generate_series(1,10) d))::text,true);
+select set_config('amdec.grid',public.amdec_grille(md5('demo:projet-a')::uuid,null,current_setting('amdec.pending')::uuid)::text,true);
+select pg_temp.refuse($q$ select public.amdec_grille(md5('demo:projet-a')::uuid,null,current_setting('amdec.pending')::uuid) $q$,'23514');
+select set_config('amdec.entry',public.amdec_catalogue(md5('demo:projet-a')::uuid,'PFMEA','Usure','risk','{"mode":"Écart cote"}')::text,true);
+select public.amdec_catalogue(md5('demo:projet-a')::uuid,'PFMEA','Usure','risk','{"mode":"Usure alternative"}');
+select set_config('amdec.template',public.amdec_catalogue(md5('demo:projet-a')::uuid,'PFMEA','Modèle test','template','{"scope":"Initial"}')::text,true);
+select pg_temp.acteur('qualite-a');
+select pg_temp.refuse($q$ select public.amdec_grille(md5('demo:projet-a')::uuid,null) $q$,'42501');
+select public.amdec_creer_etude(md5('demo:projet-a')::uuid,'PFMEA','Recette sept étapes','Périmètre',md5('demo:processus')::uuid);
+select set_config('amdec.version',(select v.id::text from public.version_document v join public.document d on d.id=v.document_id
+  where d.libelle='Recette sept étapes'),true);
+select set_config('amdec.content',jsonb_build_object('scope','Tournage','template',current_setting('amdec.template')::uuid,'objective','Maîtriser le diamètre','team','Équipe',
+  'structure',jsonb_build_array(jsonb_build_object('id',md5('005:structure')::uuid,'title','Tournage','parent',null,
+    'operation',md5('demo:operation')::uuid,'category','Machine')),
+  'functions',jsonb_build_array(jsonb_build_object('id',md5('005:fonction')::uuid,'structure',md5('005:structure')::uuid,
+    'title','Dresser','requirement','12 mm','characteristic',md5('demo:revision')::uuid)),
+  'risks',jsonb_build_array(jsonb_build_object('id',md5('005:risque')::uuid,'fn',md5('005:fonction')::uuid,
+    'mode','Écart cote','effect','Fuite','cause','Usure','prevention','Changer plaquette','detection','Mesurer',
+    'ratings',jsonb_build_object('s',8,'o',4,'d',5),'grid',current_setting('amdec.grid')::uuid,'source',current_setting('amdec.entry')::uuid)),
+  'actions',jsonb_build_array(jsonb_build_object('id',md5('005:action')::uuid,'risk',md5('005:risque')::uuid,
+    'description','Vérifier','kind','detection','owner',md5('demo:qualite-a')::uuid,'due','2027-01-01','evidence','Rapport',
+    'state','closed','residual',jsonb_build_object('s',8,'o',2,'d',2))))::text,true);
+select public.amdec_enregistrer(current_setting('amdec.version')::uuid,0,current_setting('amdec.content')::jsonb);
+select pg_temp.refuse($q$ select public.amdec_enregistrer(current_setting('amdec.version')::uuid,0,current_setting('amdec.content')::jsonb) $q$,'40001');
+select pg_temp.refuse($q$ select public.amdec_enregistrer(current_setting('amdec.version')::uuid,1,
+  jsonb_set(current_setting('amdec.content')::jsonb,'{structure,0,parent}',to_jsonb(md5('005:structure')::uuid))) $q$,'23514');
+select pg_temp.acteur('qualite-b');
+select pg_temp.refuse($q$ select public.amdec_enregistrer(current_setting('amdec.version')::uuid,1,current_setting('amdec.content')::jsonb) $q$,'42501');
+select pg_temp.acteur('qualite-a');
+select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'submit');
+select pg_temp.refuse($q$ select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'verify') $q$,'23514');
+select pg_temp.refuse($q$ select public.amdec_enregistrer(current_setting('amdec.version')::uuid,1,current_setting('amdec.content')::jsonb) $q$,'23514');
+select pg_temp.acteur('verification-a');
+select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'verify');
+select pg_temp.refuse($q$ select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'approve') $q$,'23514');
+select pg_temp.acteur('atelier-a');
+select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'approve');
+select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'publish');
+select public.amdec_workflow(current_setting('amdec.version')::uuid,1,'revise');
+reset role;
+select pg_temp.exige(exists (select 1 from public.version_document v join public.risque r on r.version_id=v.id
+  join public.action_amdec a on a.risque_id=r.id
+  where v.id=current_setting('amdec.version')::uuid and v.statut='publie' and r.ap='H' and a.recotation->>'ap'='L' and exists (
+    select 1 from public.mode_defaillance m where m.id=r.mode_id and m.entree_source_id=current_setting('amdec.entry')::uuid)));
+select pg_temp.exige(exists (select 1 from public.version_document v join public.version_document n on n.document_id=v.document_id
+  where v.id=current_setting('amdec.version')::uuid and n.numero=2 and n.statut='brouillon'));
+rollback;
