@@ -1,0 +1,93 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import { supabase } from '@/lib/supabase'
+import type { AdministrationDatabase } from '@/types/administration.types'
+import type { Json } from '@/types/database.types'
+import type { AccessContext } from '@/services/permissions/access'
+import { actionResult, planData, planRow, planType, qualificationResult, stationControls,
+  type PlanAction, type PlanRow, type PlanType } from './control-plan-model'
+
+type PlanFunctions = {
+  plan_surveillance_lire: { Args: { p_projet: string; p_pfmea?: string }; Returns: Json }
+  plan_surveillance_creer: { Args: { p_projet: string; p_document: string; p_label: string; p_type: string; p_criteria: string }; Returns: string }
+  plan_surveillance_action: { Args: { p_projet: string; p_version: string; p_etag: number; p_action: PlanAction; p_input: Json }; Returns: Json }
+  plan_surveillance_qualifier: { Args: { p_projet: string; p_instrument: string; p_revision: string; p_justification?: string }; Returns: Json }
+  plan_surveillance_poste: { Args: { p_projet: string; p_poste: string }; Returns: Json }
+}
+type PlanDatabase = {
+  public: Omit<AdministrationDatabase['public'], 'Functions'> & {
+    Functions: AdministrationDatabase['public']['Functions'] & PlanFunctions
+  }
+}
+
+function client() {
+  if (!supabase) throw new Error('unconfigured')
+  // Le contrat des RPC candidates est isolé des types du schéma distant.
+  return supabase as unknown as SupabaseClient<PlanDatabase>
+}
+
+export async function loadPlanProjects(context: Pick<AccessContext, 'entreprise_id' | 'site_id' | 'projet_id'>) {
+  let query = client().from('projet').select('id,client').eq('entreprise_id', context.entreprise_id).eq('site_id', context.site_id)
+  if (context.projet_id) query = query.eq('id', context.projet_id)
+  const { data, error } = await query.order('client').order('id')
+  if (error) throw error
+  return z.array(z.object({ id: z.guid(), client: z.string() })).parse(data)
+}
+
+export async function loadControlPlans(project: string, pfmea?: string) {
+  const { data, error } = await client().rpc('plan_surveillance_lire', { p_projet: project, p_pfmea: pfmea })
+  if (error) throw error
+  return planData.parse(data)
+}
+
+export async function createControlPlan(project: string, document: string, label: string, type: PlanType, criteria: string) {
+  const { data, error } = await client().rpc('plan_surveillance_creer', {
+    p_projet: project, p_document: document, p_label: z.string().trim().min(1).max(160).parse(label),
+    p_type: planType.parse(type), p_criteria: z.string().max(4000).parse(criteria),
+  })
+  if (error) throw error
+  return z.guid().parse(data)
+}
+
+export async function actOnPlan(project: string, version: string, etag: number, action: PlanAction, input: Json = {}) {
+  const { data, error } = await client().rpc('plan_surveillance_action', {
+    p_projet: project, p_version: version, p_etag: etag, p_action: action, p_input: input,
+  })
+  if (error) throw error
+  return actionResult.parse(data)
+}
+
+export function draftPayload(rows: PlanRow[], criteria: string) {
+  return { rows: planRow.array().parse(rows), criteria: z.string().max(4000).parse(criteria) }
+}
+
+export async function checkQualification(project: string, row: PlanRow) {
+  const { data, error } = await client().rpc('plan_surveillance_qualifier', {
+    p_projet: project, p_instrument: z.guid().parse(row.instrument), p_revision: row.revision,
+    p_justification: row.justification ?? undefined,
+  })
+  if (error) throw error
+  return qualificationResult.parse(data)
+}
+
+export async function loadStationControls(project: string, station: string) {
+  const { data, error } = await client().rpc('plan_surveillance_poste', { p_projet: project, p_poste: station })
+  if (error) throw error
+  return stationControls.parse(data)
+}
+
+export function controlPlanErrorKey(error: unknown) {
+  if (typeof error !== 'object' || !error) return 'unavailable'
+  const code = 'code' in error ? error.code : undefined
+  if (code === 'PGRST202') return 'backendPending'
+  if (code === '42501') return 'permission'
+  if (code === '40001') return 'conflict'
+  switch ('message' in error ? error.message : undefined) {
+    case 'plan_legacy': return 'legacy'
+    case 'plan_unqualified': return 'unqualified'
+    case 'plan_effective': return 'effectiveError'
+    case 'plan_incomplete': return 'incomplete'
+  }
+  return typeof code === 'string' && (code.startsWith('22') || code.startsWith('23'))
+    ? 'invalid' : 'unavailable'
+}

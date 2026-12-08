@@ -1,0 +1,61 @@
+.control-plan { display: grid; gap: 1rem; min-width: 0; color: var(--foreground); }
+.control-plan h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.35rem); font-weight: 700; }
+.control-plan h2 { margin: 0; font-size: 1.25rem; font-weight: 650; }
+.control-plan h3 { margin: 0; font-size: 1.1rem; font-weight: 650; }
+.control-plan p { margin: .3rem 0; }
+.control-plan-box, .control-plan-metrics div {
+  padding: 1rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--card); min-width: 0;
+}
+.control-plan-box { display: grid; gap: 1rem; }
+.control-plan fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+.control-plan label { display: grid; gap: .3rem; min-width: 0; font-size: .875rem; font-weight: 600; }
+.control-plan input:not([type=checkbox]), .control-plan select, .control-plan textarea {
+  box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .55rem .65rem;
+  border: 1px solid var(--border); border-radius: .45rem; background: var(--background); color: var(--foreground);
+  font: inherit; font-weight: 400;
+}
+.control-plan textarea { min-height: 5rem; resize: vertical; }
+.control-plan :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.control-plan-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem 1rem; }
+.control-plan-toolbar > label { flex: 1 1 11rem; }
+.control-plan-project { max-width: 30rem; }
+.control-plan-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; }
+.control-plan-metrics dt { color: var(--muted-foreground); }
+.control-plan-metrics dd { margin: .15rem 0 0; font-size: 1.6rem; font-weight: 700; }
+.control-plan-list, .control-plan fieldset ul { list-style: none; padding: 0; margin: 0; }
+.control-plan-list li + li, .control-plan fieldset li + li { border-top: 1px solid var(--border); }
+.control-plan fieldset li { padding: .65rem 0; }
+.control-plan-list button {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: .5rem;
+  width: 100%; padding: .7rem; text-align: start; overflow-wrap: anywhere; min-height: 2.75rem;
+}
+.control-plan-list button:hover, .control-plan-list button[aria-pressed=true] { background: var(--muted); }
+.control-plan-tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 1px solid var(--border); }
+.control-plan-tabs button { padding: .55rem .7rem; min-height: 2.75rem; }
+.control-plan-tabs [aria-pressed=true] { box-shadow: inset 0 -2px var(--primary); font-weight: 650; }
+.control-plan fieldset.control-plan-row, .control-plan-row {
+  padding: .85rem; border: 1px solid var(--border); border-radius: .6rem; overflow-wrap: anywhere;
+}
+.control-plan-row-grid { align-items: start; }
+.control-plan-row legend { padding: 0 .35rem; font-weight: 650; }
+.control-plan-row-grid, .control-plan-stations {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem;
+}
+.control-plan-editor, .control-plan-create fieldset { display: grid; gap: .9rem; }
+.control-plan-editor > button, .control-plan-row > button { justify-self: start; margin-top: .25rem; }
+.control-plan-row dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .3rem .6rem; }
+.control-plan-row dt { color: var(--muted-foreground); }
+.control-plan-row dd { margin: 0; }
+.control-plan .control-plan-check { display: flex; align-items: center; min-height: 2.75rem; }
+.control-plan-qualification { margin-top: .5rem; background: var(--muted); border-radius: .45rem; padding: .65rem; }
+.control-plan [role=alert] { color: var(--destructive); }
+@media (max-width: 880px) {
+  .control-plan-row-grid, .control-plan-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .control-plan-box { padding: .75rem; }
+  .control-plan-metrics { gap: .4rem; }
+  .control-plan-metrics div { padding: .55rem; }
+  .control-plan-row-grid, .control-plan-stations, .control-plan-list button { grid-template-columns: minmax(0, 1fr); }
+  .control-plan button { min-height: 2.75rem; }
+}

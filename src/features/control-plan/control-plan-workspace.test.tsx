@@ -1,0 +1,102 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import i18n from '@/i18n'
+import type { AccessContext } from '@/services/permissions/access'
+import { ControlPlanWorkspace } from './control-plan-workspace'
+import type { PlanData } from './control-plan-model'
+
+const services = vi.hoisted(() => ({
+  loadPlanProjects: vi.fn(), loadControlPlans: vi.fn(), actOnPlan: vi.fn(), createControlPlan: vi.fn(),
+  loadStationControls: vi.fn(), checkQualification: vi.fn(),
+}))
+
+vi.mock('./control-plan-service', async importOriginal => ({
+  ...await importOriginal<typeof import('./control-plan-service')>(),
+  ...services,
+}))
+
+const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
+const actor = id(1)
+const project = id(2)
+const context: AccessContext = {
+  entreprise_id: id(3), entreprise: 'Atlas', site_id: id(4), site: 'Atelier Atlas',
+  projet_id: project, projet: 'Axe pilote', droits: ['plan:R', 'plan:C', 'plan:U', 'plan:V', 'amdec:R'],
+}
+const row = { source: id(5), operation: id(6), revision: id(7), station: id(8), instrument: id(9), sampling: 3,
+  frequency: 'Horaire', method: 'Diamètre', reaction: 'Arrêter', reminder: 60 }
+const draft: PlanData['plans'][number]['versions'][number] = {
+  id: id(10), number: 1, status: 'brouillon', etag: 1, pfmea: id(11), author: actor,
+  criteria: 'Valider en fin de série', rows: [row], decisions: [], effective: null,
+}
+const fixture: PlanData = {
+  product: 'Axe pilote', pfmeas: [{ id: id(11), label: 'PFMEA v1' }], sources: [],
+  operations: [{ id: id(6), label: 'Tournage' }], stations: [{ id: id(8), label: 'TOUR-1' }],
+  instruments: [{ id: id(9), label: 'MIC-01' }],
+  revisions: [{ id: id(7), label: 'Diamètre extérieur', reference: 'CC-01', number: 2, classification: 'CC',
+    symbol: '◇', nominal: 12, lower: 11.95, upper: 12.05, unit: 'mm', criterion: null }],
+  plans: [{ id: id(12), label: 'Axe Safe Launch', type: 'safe_launch', versions: [draft] }],
+}
+
+beforeEach(async () => {
+  vi.resetAllMocks()
+  services.loadPlanProjects.mockResolvedValue([{ id: project, client: 'Atlas Test' }])
+  services.loadControlPlans.mockResolvedValue(fixture)
+  await i18n.changeLanguage('fr')
+})
+afterEach(cleanup)
+
+async function open(scope = context, user = actor) {
+  render(<ControlPlanWorkspace context={scope} actor={user} />)
+  fireEvent.click(await screen.findByRole('button', { name: /Axe Safe Launch/ }))
+}
+
+test('affiche la révision APQP exacte et bloque la soumission si un champ obligatoire manque', async () => {
+  await open()
+  expect(screen.getByText(/CC-01 · Version 2/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Fréquence', { exact: true }), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Soumettre à vérification' }))
+  expect(screen.getByRole('alert').textContent).toContain('Complétez')
+  expect(services.actOnPlan).not.toHaveBeenCalled()
+})
+
+test('soumet les lignes complètes avec leur source et recharge la version projetée', async () => {
+  const submitted = { ...draft, status: 'verification' as const, etag: 2 }
+  services.loadControlPlans.mockResolvedValueOnce(fixture)
+    .mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0], versions: [submitted] }] })
+  services.actOnPlan.mockResolvedValue({ id: draft.id })
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Soumettre à vérification' }))
+  await waitFor(() => expect(services.actOnPlan).toHaveBeenCalledWith(project, draft.id, draft.etag,
+    'soumettre', { criteria: draft.criteria, rows: [row] }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Soumettre à vérification' })).toBeNull())
+})
+
+test('n’affiche pas la décision du rédacteur dans le workflow et requiert une attestation des décideurs', async () => {
+  services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0],
+    versions: [{ ...draft, status: 'verification' }] }] })
+  await open(context, id(13))
+  fireEvent.click(screen.getByRole('button', { name: 'Validation' }))
+  const verification = screen.getByRole<HTMLButtonElement>('button', { name: 'Vérifier' })
+  expect(verification.disabled).toBe(true)
+  fireEvent.click(screen.getByRole('checkbox'))
+  expect(verification.disabled).toBe(false)
+  services.actOnPlan.mockResolvedValue({ id: draft.id })
+  fireEvent.click(verification)
+  await waitFor(() => expect(services.actOnPlan).toHaveBeenCalledWith(project, draft.id, draft.etag, 'verifier', { attested: true, step: 'verification' }))
+})
+
+test('consomme la lecture au poste en anglais sans actions d’écriture pour l’opérateur', async () => {
+  await i18n.changeLanguage('en')
+  services.loadStationControls.mockResolvedValue([{
+    id: draft.id, line: id(14), label: 'Axe Safe Launch', number: 1, effective: '2026-12-08T09:00:00Z',
+    station: id(8), operation: 'Tournage', characteristic: 'Diamètre extérieur', instrument: 'MIC-01',
+    method: 'Diamètre', sampling: 3, frequency: 'Hourly', reminder: 60, reaction: 'Hold lot', qualification: 'expired',
+  }])
+  await open({ ...context, droits: ['plan:R'] }, id(15))
+  expect(screen.queryByRole('button', { name: 'New plan' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Workstation controls' }))
+  fireEvent.change(screen.getByLabelText('Workstation', { exact: true }), { target: { value: id(8) } })
+  expect(await screen.findByText('Hold lot')).toBeTruthy()
+  expect(screen.getByText('Calibration expired')).toBeTruthy()
+  expect(services.loadStationControls).toHaveBeenCalledWith(project, id(8))
+})
