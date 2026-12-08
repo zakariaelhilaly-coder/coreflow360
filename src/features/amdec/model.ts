@@ -69,7 +69,7 @@ export type Decision = 'submit' | 'verify' | 'approve' | 'publish' | 'revise'
 export type Version = {
   id: string; number: number; status: Status; content: Content
   author: string; verifier?: string; approver?: string
-  history: { action: Decision; actor: string; date: string }[]
+  history: { action: Decision; actor: string; date: string; decision?: string }[]
 }
 export type StudyDetails = {
   id: string; title: string; type: 'DFMEA' | 'PFMEA'; versions: Version[]
@@ -84,8 +84,16 @@ export function emptyContent(scope = ''): Content {
   return { scope, objective: '', team: '', structure: [], functions: [], risks: [], actions: [] }
 }
 
+const compiledGrids = new WeakMap<Grid['data'], ReturnType<typeof importPriorityGrid>>()
+
 export function ratingFor(ratings: Risk['ratings'], grid?: Grid) {
-  return assessRisk(ratings, grid?.status === 'validated' ? importPriorityGrid(grid.data) : undefined, true)
+  if (grid?.status !== 'validated') return assessRisk(ratings, undefined, true)
+  let compiled = compiledGrids.get(grid.data)
+  if (!compiled) {
+    compiled = importPriorityGrid(grid.data)
+    compiledGrids.set(grid.data, compiled)
+  }
+  return assessRisk(ratings, compiled, true)
 }
 
 export function workflow(version: Version, action: Decision, actor: string): Version {

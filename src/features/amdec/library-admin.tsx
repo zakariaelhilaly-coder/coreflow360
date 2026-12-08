@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { articlesSchema } from './article-contract'
 import { Articles, type Article } from './articles'
 
 export function LibraryAdmin({ project }: { project: string }) {
@@ -13,8 +14,9 @@ export function LibraryAdmin({ project }: { project: string }) {
     const controller = new AbortController()
     void supabase!.rpc('amdec_entrees', { p_projet: project, p_type: type }).abortSignal(controller.signal).then(result => {
       if (controller.signal.aborted) return
-      if (result.error) setFailed(true)
-      else setEntries({ type, rows: result.data ?? [] })
+      const parsed=articlesSchema.safeParse(result.data)
+      if (result.error || !parsed.success) setFailed(true)
+      else setEntries({ type, rows: parsed.data })
     })
     return () => controller.abort()
   }, [project, type, revision])

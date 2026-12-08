@@ -1,15 +1,21 @@
 import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, ClipboardCheck, GitBranch, ListChecks, Network, ScanLine, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { ZodError } from 'zod'
 import { useTranslation } from 'react-i18next'
 import {
   actionSchema, contentSchema, functionSchema, gridSchema, labels, ratingFor, riskSchema, structureSchema,
   type Content, type Decision, type Grid, type Library, type References, type Risk, type StudyDetails,
 } from './model'
+import { RiskGrid } from './risk-grid'
+import { useEditorDrafts } from './use-editor-drafts'
 import { Articles, type Article, type NewArticle } from './articles'
 import { ActionEvidence, type ActionFiles } from './action-evidence'
 import { downloadReport } from './report-files'
 import { reportRows } from './exports'
 import './amdec.css'
 
+const RiskInsights=lazy(()=>import('./risk-insights'))
+const stepIcons=[ClipboardCheck, Network, GitBranch, ScanLine, SlidersHorizontal, ListChecks, ShieldCheck]
 const OperationFlow = lazy(() => import('./operation-flow').then(module => ({ default: module.OperationFlow })))
 
 const french = ['Préparation', 'Structure et 4M', 'Fonctions', 'Défaillances', 'Cotation', 'Optimisation', 'Résultats']
@@ -66,6 +72,7 @@ export function AmdecEditor(props: Props) {
   const en = i18n.language.startsWith('en')
   const t = (fr: string, eng: string) => en ? eng : fr
   const [step, setStep] = useState(0)
+  const [kanban, setKanban] = useState(false)
   const [versionId, setVersionId] = useState('')
   const [rowId, setRowId] = useState('')
   const [search, setSearch] = useState('')
@@ -78,6 +85,7 @@ export function AmdecEditor(props: Props) {
   const [failed, setFailed] = useState(false)
   const version = study.versions.find(item => item.id === versionId) ?? study.versions.at(-1)!
   const c = version.content
+  const drafts=useEditorDrafts([version.id,step===4?3:step,rowId,sourceId,operationId].join('/'))
   const archive = props.archives?.[version.id]
   const isLatest = version.id === study.versions.at(-1)?.id
   const edit = !archive && props.canEdit && version.status === 'brouillon' && isLatest && !busy
@@ -87,10 +95,19 @@ export function AmdecEditor(props: Props) {
   const selectRow = (id: string) => { setRowId(id); setSourceId('') }
 
   async function run(operation: () => Promise<void>) {
-    if (busy) return
+    if (busy) return false
     setBusy(true); setFailed(false); setNotice('')
-    try { await operation(); setNotice(t('Enregistré', 'Saved')) }
-    catch { setFailed(true); setNotice(t('Opération refusée ou données invalides.', 'Operation denied or invalid data.')) }
+    try { await operation(); setNotice(t('Enregistré', 'Saved')); return true }
+    catch (error) {
+      setFailed(true)
+      const code=typeof error==='object' && error!==null && 'code' in error?error.code:undefined
+      const details=error instanceof ZodError?error.issues[0]?.path.join('.'):''
+      setNotice(code==='40001'?t('Une autre personne a enregistré cette version. Rechargez l’étude avant de réessayer.','Someone else saved this version. Reload the study before trying again.')
+        :code==='42501'?t('Cette opération nécessite une autorisation sur le projet.','This operation requires permission for the project.')
+        :details?t('Vérifiez le champ « '+details+' ».','Check the field “'+details+'”.')
+        :t('Opération refusée ou données invalides.','Operation denied or invalid data.'))
+      return false
+    }
     finally { setBusy(false) }
   }
 
@@ -100,6 +117,7 @@ export function AmdecEditor(props: Props) {
     const data = new FormData(event.currentTarget)
     void run(async () => {
       await props.onSave(version.id, contentSchema.parse(change(data)))
+      drafts.forget()
       selectRow('')
     })
   }
@@ -123,6 +141,16 @@ export function AmdecEditor(props: Props) {
     return [risk.mode, risk.effect, risk.cause].join(' ').toLowerCase().includes(search.toLowerCase())
       && (!priority || (score.ap ?? 'pending') === priority)
   })
+  const riskRows=filteredRisks.map(risk=>{
+    const structure=c.structure.find(row=>row.id===c.functions.find(fn=>fn.id===risk.fn)?.structure)
+    const recotation=c.actions.filter(action=>action.risk===risk.id&&action.residual).at(-1)?.residual
+    return {risk,...ratingFor(risk.ratings,gridOf(risk.grid)),after:recotation?ratingFor(recotation,gridOf(risk.grid)).rpn:null,group:references.operations.find(op=>op.id===structure?.operation)?.label
+      ?? structure?.title ?? t('Sans opération','No operation')}
+  })
+  const complete=[!!c.scope.trim(),c.structure.length>0,c.functions.length>0,c.risks.length>0,
+    c.risks.length>0&&c.risks.every(row=>gridOf(row.grid)?.status==='validated'),c.actions.length>0&&c.actions.every(row=>row.state==='closed'),
+    version.status==='publie']
+  const go=(index:number)=>{setStep(index);selectRow('');setOperationId('');setNotice('')}
   const workflowActions: [Decision, string][] = []
   if (!archive && isLatest && props.canEdit && version.status === 'brouillon' && c.scope.trim() && c.risks.length
     && (props.preview || c.risks.every(row => gridOf(row.grid)?.status === 'validated')))
@@ -136,7 +164,7 @@ export function AmdecEditor(props: Props) {
   const report = step === 6 ? reportRows(study, version, grids, en, props.owners) : []
 
   return <div className="am-workspace">
-    <header className="am-header"><div><small>Q-NEXUS / {t('INGÉNIERIE QUALITÉ', 'QUALITY ENGINEERING')}</small>
+    <header className="am-header am-hero"><div><small className="am-eyebrow"><img className="am-brand-mark" src={import.meta.env.BASE_URL + 'favicon.svg'} alt=""/> Q-NEXUS / {t('INGÉNIERIE QUALITÉ', 'QUALITY ENGINEERING')}</small>
       <h1>{study.title}</h1><p>{study.type} · {t('Analyse des modes de défaillance', 'Failure mode and effects analysis')}</p></div>
       <Field label={t('Version', 'Version')}><select value={version.id} onChange={event => { setVersionId(event.target.value); selectRow('') }}>
         {[...study.versions].reverse().map(item => <option value={item.id} key={item.id}>
@@ -151,14 +179,23 @@ export function AmdecEditor(props: Props) {
       </details>)}
     </section>}
     <nav className="am-tabs" aria-label={t('Étapes AMDEC', 'FMEA steps')}>
-      {(en ? english : french).map((label, index) =>
-        <button key={label} aria-current={index === step ? 'step' : undefined} onClick={() => { setStep(index); selectRow(''); setNotice('') }}>
-          {index + 1}. {label}</button>)}
+      {(en ? english : french).map((label, index) => {
+        const Icon=stepIcons[index]
+        return <button key={label} aria-current={index===step?'step':undefined} onClick={()=>go(index)}>
+          <span className="am-step-icon">{complete[index]?<Check size={16}/>:<Icon size={16}/>}</span>
+          <span><small>{index+1} / 7</small><strong>{label}</strong></span>
+        </button>
+      })}
     </nav>
-    <section className="am-panel" aria-labelledby="am-step">
-      <h2 id="am-step">{(en ? english : french)[step]}</h2>
-      {notice && <p role={failed ? 'alert' : 'status'}>{notice}</p>}
-      {step === 0 && <form key={version.id} onSubmit={event => save(event, data => ({
+    <section ref={drafts.root} onChangeCapture={event=>drafts.capture(event.target)} className="am-panel am-editor-panel" aria-labelledby="am-step">
+      <div className="am-section-heading"><div><h2 id="am-step">{(en?english:french)[step]}</h2>
+        <p className="am-muted">{complete[step]?t('Informations renseignées','Information recorded'):t('À compléter','Needs attention')}</p></div>
+        <span className={'am-status '+version.status}>{statuses[version.status][Number(en)]}</span>
+      </div>
+      {drafts.count>0&&<p className="am-draft-notice" role="status">{t('Saisie conservée dans cet onglet jusqu’à l’enregistrement.','Input remains in this tab until saved.')}</p>}
+      {busy&&<p className="am-toast" role="status">{t('Enregistrement en cours…','Saving…')}</p>}
+      {notice && <p className={'am-toast '+(failed?'am-error':'')} role={failed ? 'alert' : 'status'}>{notice}</p>}
+      {step === 0 && <form data-am-draft key={version.id} onSubmit={event => save(event, data => ({
         ...c, scope: String(data.get('scope')), objective: String(data.get('objective')), team: String(data.get('team')),
       }))}>
         <fieldset disabled={!edit} className="am-grid">
@@ -171,8 +208,12 @@ export function AmdecEditor(props: Props) {
       {step === 1 && <>
         <div className="am-grid"><div><h3>{t('Arborescence', 'Structure tree')}</h3><div className="am-tree">{tree(null)}</div></div>
           {references.operations.length > 0 && <div><h3>{t('Logigramme des opérations', 'Operation flowchart')}</h3>
-            <Suspense fallback={<p role="status">{t('Chargement du logigramme…', 'Loading flowchart…')}</p>}><OperationFlow references={references} onSelect={setOperationId} /></Suspense></div>}</div>
-        {edit && <form className="am-rule" key={rowId || operationId} onSubmit={event => save(event, data => ({
+            <Suspense fallback={<p role="status">{t('Chargement du logigramme…', 'Loading flowchart…')}</p>}><OperationFlow references={references} onSelect={setOperationId}
+              categories={Object.fromEntries(references.operations.map(operation=>[operation.id,[...new Set(c.structure
+                .filter(row=>row.operation===operation.id&&row.category).map(row=>en?['Equipment','Method','Material','People'][labels.indexOf(row.category as typeof labels[number])]:row.category))]]))} /></Suspense></div>}</div>
+        {operationId&&<aside className="am-selection"><strong>{references.operations.find(operation=>operation.id===operationId)?.label}</strong>
+          <p>{c.structure.filter(row=>row.operation===operationId).length} {t('élément(s) de structure lié(s)','linked structure item(s)')}</p></aside>}
+        {edit && <form data-am-draft className="am-rule" key={rowId || operationId} onSubmit={event => save(event, data => ({
           ...c, structure: upsert(c.structure, structureSchema.parse({ id: rowId || crypto.randomUUID(),
             title: data.get('title'), parent: data.get('parent') || null, operation: data.get('operation') || null,
             category: data.get('category') })),
@@ -192,7 +233,7 @@ export function AmdecEditor(props: Props) {
           <tbody>{c.functions.map(row => <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.title}</button></td>
             <td>{c.structure.find(node => node.id === row.structure)?.title}</td><td>{row.requirement}</td>
             <td>{references.characteristics.find(item => item.id === row.characteristic)?.label}</td></tr>)}</tbody></table></div>
-        {edit && c.structure.length > 0 && <form className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
+        {edit && c.structure.length > 0 && <form data-am-draft className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
           ...c, functions: upsert(c.functions, functionSchema.parse({ id: rowId || crypto.randomUUID(), title: data.get('title'),
             structure: data.get('structure'), requirement: data.get('requirement'), characteristic: data.get('characteristic') || null })),
         }))}><div className="am-grid">
@@ -211,15 +252,12 @@ export function AmdecEditor(props: Props) {
           <Field label={t('Priorité d’action', 'Action priority')}><select value={priority} onChange={event => setPriority(event.target.value)}>
             <option value="">{t('Toutes', 'All')}</option><option value="pending">{pending}</option>
             {['H','M','L'].map(value => <option key={value}>{value}</option>)}</select></Field></div>
-        <div className="am-table"><table><thead><tr>{[t('Mode', 'Mode'),t('Effet','Effect'),t('Cause','Cause'),
-          t('Prévention','Prevention'),t('Détection','Detection'),'S/O/D','NPR','AP'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-          <tbody>{filteredRisks.map(row => {
-            const score = ratingFor(row.ratings, gridOf(row.grid))
-            return <tr key={row.id}><td><button disabled={!edit} onClick={() => selectRow(row.id)}>{row.mode}</button></td>
-              <td>{row.effect}</td><td>{row.cause}</td><td>{row.prevention}</td><td>{row.detection}</td>
-              <td>{row.ratings.s}/{row.ratings.o}/{row.ratings.d}</td><td>{score.rpn}</td><td>{score.ap ?? pending}</td></tr>
-          })}</tbody></table></div>
-        {edit && c.functions.length > 0 && <form className="am-rule" key={rowId + sourceId} onSubmit={event => save(event, data => ({
+        {props.preview&&<p className="am-muted">{t('Aperçu fictif · priorités non normatives.', 'Fictional preview · non-normative priorities.')}</p>}
+        <RiskGrid rows={riskRows} en={en} selected={rowId} onSelect={selectRow}
+          onEdit={edit&&!drafts.count?(id,key,value)=>run(()=>props.onSave(version.id,contentSchema.parse({...c,
+            risks:c.risks.map(row=>row.id===id?{...row,[key]:value}:row)}))):undefined}/>
+        {step===4&&<Suspense fallback={<div className="am-skeleton" role="status"/>}><RiskInsights rows={riskRows} en={en} onSelect={selectRow}/></Suspense>}
+        {edit && c.functions.length > 0 && <form data-am-draft className="am-rule" key={rowId + sourceId} onSubmit={event => save(event, data => ({
           ...c, risks: upsert(c.risks, riskSchema.parse({
             id: rowId || crypto.randomUUID(), fn: data.get('fn'), mode: data.get('mode'), effect: data.get('effect'),
             cause: data.get('cause'), prevention: data.get('prevention'), detection: data.get('detection'),
@@ -276,7 +314,18 @@ export function AmdecEditor(props: Props) {
         </div>}
       </>}
       {step === 5 && <>
-        <div className="am-table"><table><thead><tr>{[t('Action','Action'), t('Responsable','Owner'), t('Échéance','Due'), t('État','Status'), t('Preuve','Evidence'),
+        <div className="am-actions am-risk-controls">
+          <button aria-pressed={!kanban} onClick={()=>setKanban(false)}>{t('Tableau','Table')}</button>
+          <button aria-pressed={kanban} onClick={()=>setKanban(true)}>Kanban</button>
+          <span className="am-chip">{c.actions.filter(action=>action.state==='closed').length} / {c.actions.length} {t('clôturées','closed')}</span>
+        </div>
+        {kanban&&<div className="am-kanban">{(['open','progress','closed'] as const).map((state,index)=><section key={state}>
+          <h3>{(en?['Open','In progress','Closed']:['Ouvertes','En cours','Clôturées'])[index]}</h3>
+          {c.actions.filter(row=>row.state===state).map(row=><button key={row.id} onClick={()=>selectRow(row.id)}>
+            <strong>{row.description}</strong><small>{props.owners?.find(owner=>owner.id===row.owner)?.label??row.owner} · {row.due}</small>
+          </button>)}
+        </section>)}</div>}
+        <div className="am-table" hidden={kanban}><table><thead><tr>{[t('Action','Action'), t('Responsable','Owner'), t('Échéance','Due'), t('État','Status'), t('Preuve','Evidence'),
           t('NPR avant → après','RPN before → after'), t('AP avant → après','AP before → after')].map(label => <th key={label}>{label}</th>)}</tr></thead>
           <tbody>{c.actions.map(row => {
             const risk = c.risks.find(item => item.id === row.risk)!
@@ -286,7 +335,7 @@ export function AmdecEditor(props: Props) {
               <td>{props.owners?.find(owner => owner.id === row.owner)?.label ?? row.owner}</td><td>{row.due}</td><td>{row.state}</td><td>{row.evidence || '—'}</td>
               <td>{before.rpn} → {after?.rpn ?? '—'}</td><td>{before.ap ?? '—'} → {after?.ap ?? '—'}</td></tr>
           })}</tbody></table></div>
-        {edit && c.risks.length > 0 && <form className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
+        {edit && c.risks.length > 0 && <form data-am-draft className="am-rule" key={rowId} onSubmit={event => save(event, data => ({
           ...c, actions: upsert(c.actions, actionSchema.parse({ id: rowId || crypto.randomUUID(), risk: data.get('risk'),
             description: data.get('description'), kind: data.get('kind'), owner: data.get('owner'), due: data.get('due'),
             state: data.get('state'), evidence: data.get('evidence'), source: data.get('action-source') || undefined, residual: data.get('rescore') ? ratings(data, 'new-') : null })),
@@ -322,15 +371,21 @@ export function AmdecEditor(props: Props) {
       {step === 5 && selectedAction && props.files && <ActionEvidence key={version.id + selectedAction.id}
         editable={edit} version={version.id} action={selectedAction.id} adapter={props.files} />}
       {step === 6 && <>
+        <ol className="am-workflow" aria-label={t('Circuit de décision','Approval workflow')}>
+          {[t('Brouillon','Draft'),t('Soumission','Submission'),t('Vérification','Verification'),t('Approbation','Approval'),t('Publication','Publication')].map((label,index)=>{
+            const current=version.status==='publie'?4:version.status==='approuve'?3:version.verifier?2:version.status==='verification'?1:0
+            return <li key={label} data-done={index<=current}><span>{index<=current?<Check size={15}/>:index+1}</span>{label}</li>
+          })}
+        </ol>
         <p>{c.risks.length} {t('risque(s)', 'risk(s)')} · {c.actions.filter(row => row.state !== 'closed').length} {t('action(s) à traiter', 'remaining action(s)')}</p>
         <p>{t('Auteur', 'Author')} · {version.author} {version.verifier && ' / ' + version.verifier} {version.approver && ' / ' + version.approver}</p>
         <div className="am-actions">
-          {workflowActions.map(([action, text]) => <button key={action} className="am-primary" disabled={busy} onClick={() => void run(async () => {
+          {workflowActions.map(([action, text]) => <button key={action} className="am-primary" disabled={busy||drafts.count>0} onClick={() => window.confirm(t('Confirmer cette transition de version ?', 'Confirm this version transition?')) && void run(async () => {
             await props.onWorkflow(version.id, action)
             if (action === 'revise') setVersionId('')
           })}>{text}</button>)}
-          <button disabled={busy} onClick={() => void run(() => downloadReport('xlsx', report))}>Excel XLSX</button>
-          <button disabled={busy} onClick={() => void run(() => downloadReport('pdf', report))}>PDF</button>
+          <button disabled={busy} onClick={() => void run(() => downloadReport('xlsx', report, props.preview?{title:t('AMDEC PROVISOIRE · DONNÉES FICTIVES','PROVISIONAL FMEA · FICTIONAL DATA')}:undefined))}>Excel XLSX</button>
+          <button disabled={busy} onClick={() => void run(() => downloadReport('pdf', report, props.preview?{title:t('AMDEC PROVISOIRE · DONNÉES FICTIVES','PROVISIONAL FMEA · FICTIONAL DATA')}:undefined))}>PDF</button>
           {props.canManage && props.onLibrary && <button disabled={busy} onClick={() => void run(() =>
             props.onLibrary!({ id: crypto.randomUUID(), kind: 'template', title: study.title, revision: 1, content: c }))}>
             {t('Sauver comme modèle', 'Save as template')}</button>}
@@ -356,9 +411,18 @@ export function AmdecEditor(props: Props) {
           <ul>{props.findings.map(finding => <li key={finding.id}>{finding.label}</li>)}</ul>
         </section>}
         <p>{t('Modèles d’export provisoires', 'Provisional export layouts')}</p>
-        <ul>{version.history.map((event, index) => <li key={index}>{new Date(event.date).toLocaleString(en ? 'en' : 'fr')} · {event.actor} · {event.action}</li>)}</ul>
+        <ol className="am-history">{version.history.map((event,index)=><li key={index}>
+          <time dateTime={event.date}>{new Date(event.date).toLocaleString(en?'en':'fr')}</time>
+          <strong>{event.actor}</strong><span>{{submit:t('Soumission','Submission'),verify:t('Vérification','Verification'),
+            approve:t('Approbation','Approval'),publish:t('Publication','Publication'),revise:t('Révision','Revision')}[event.action]}
+            {event.decision&&' · '+(event.decision==='accepte'?t('Acceptée','Accepted'):t('Refusée','Rejected'))}</span>
+        </li>)}</ol>
         <article className="am-print"><table><tbody>{report.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody></table></article>
       </>}
+      <footer className="am-step-footer">
+        <button type="button" disabled={step===0} onClick={()=>go(step-1)}><ChevronLeft size={16}/>{t('Précédente','Previous')}</button>
+        <button type="button" disabled={step===6} onClick={()=>go(step+1)}>{t('Suivante','Next')}<ChevronRight size={16}/></button>
+      </footer>
     </section>
   </div>
 }

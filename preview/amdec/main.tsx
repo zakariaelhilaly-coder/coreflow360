@@ -7,17 +7,22 @@ import type { Article } from '@/features/amdec/articles'
 import type { ActionChange, ActionFiles } from '@/features/amdec/action-evidence'
 import { AmdecEditor } from '@/features/amdec/editor'
 import { demoActors, demoGrids, demoLibrary, demoReferences, demoStudies } from '@/features/amdec/demo'
-import { emptyContent, workflow } from '@/features/amdec/model'
+import { Overview } from '@/features/amdec/overview'
+import { emptyContent, ratingFor, workflow } from '@/features/amdec/model'
 
 export function Preview() {
   const { i18n } = useTranslation()
   const en = i18n.language === 'en'
   const [studies, setStudies] = useState(() => structuredClone(demoStudies))
-  const [articles, setArticles] = useState<Article[]>([])
+  const [articles, setArticles] = useState<Article[]>([
+    {id:'38000000-0000-4000-8000-000000000501',titre:'Usure de plaquette',genre:'cause',revision:1,texte:'Usure accélérée de la plaquette de finition'},
+    {id:'38000000-0000-4000-8000-000000000502',titre:'Diamètre hors tolérance',genre:'mode',revision:2,texte:'Diamètre du siège hors tolérance'},
+    {id:'38000000-0000-4000-8000-000000000503',titre:'Contrôle de la cote',genre:'controle',revision:1,texte:'Vérifier la cote au tampon calibré'},
+  ])
   const [library, setLibrary] = useState(() => structuredClone(demoLibrary))
   const [validated, setValidated] = useState<string[]>([])
   const [grids, setGrids] = useState(() => structuredClone(demoGrids))
-  const [studyId, setStudyId] = useState(studies[0].id)
+  const [studyId, setStudyId] = useState('')
   const [actor, setActor] = useState(demoActors[0])
   const fileStore = useRef(new Map<string, { key: string; file: File }>())
   const journal = useRef(new Map<string, ActionChange[]>())
@@ -43,25 +48,38 @@ export function Preview() {
       return result
     },
   }
-  const current = studies.find(item => item.id === studyId)!
-  const references = current.type === 'PFMEA' ? demoReferences : { ...demoReferences, operations: [], edges: [] }
+  const current = studies.find(item => item.id === studyId)
+  const references = current?.type === 'PFMEA' ? demoReferences : { ...demoReferences, operations: [], edges: [] }
 
-  return <main className="am-preview">
-    <div className="am-workspace !pb-0"><div className="am-actions">
-      <span className="am-chip">{en ? 'Fictional data · local preview' : 'Données fictives · aperçu local'}</span>
-      <label>{en ? 'Study' : 'Étude'}<select value={studyId} onChange={event => setStudyId(event.target.value)}>
-        {studies.map(study => <option key={study.id} value={study.id}>{study.type} · {study.title}</option>)}
-      </select></label>
-      <label>{en ? 'Simulated actor' : 'Acteur simulé'}<select value={actor} onChange={event => setActor(event.target.value)}>
-        {demoActors.map(person => <option key={person}>{person}</option>)}</select></label>
-      <button onClick={() => void i18n.changeLanguage(en ? 'fr' : 'en')}>{en ? 'Français' : 'English'}</button>
-      <button onClick={() => {
-        const id = crypto.randomUUID()
-        setStudies(rows => [...rows, { id, title: en ? 'New valve study' : 'Nouvelle étude vanne', type: current.type,
-          versions: [{ id: crypto.randomUUID(), number: 1, author: actor, status: 'brouillon', content: emptyContent(), history: [] }] }])
-        setStudyId(id)
-      }}>{en ? 'New draft' : 'Nouveau brouillon'}</button>
-    </div></div>
+  function addStudy(type: 'DFMEA'|'PFMEA', title: string) {
+    const id=crypto.randomUUID()
+    setStudies(rows=>[...rows,{id,type,title,
+      versions:[{id:crypto.randomUUID(),number:1,status:'brouillon',author:actor,history:[],content:emptyContent()}],
+    }])
+    setStudyId(id)
+  }
+  const toolbar=<div className="am-workspace am-preview-toolbar">
+    {current&&<button onClick={()=>setStudyId('')}>{en?'Back to studies':'Retour aux études'}</button>}
+    <label><span>{en?'Simulated actor':'Acteur simulé'}</span><select value={actor} onChange={event=>setActor(event.target.value)}>
+      {demoActors.map(person=><option key={person}>{person}</option>)}
+    </select></label>
+    <button onClick={()=>void i18n.changeLanguage(en?'fr':'en')}>{en?'Français':'English'}</button>
+  </div>
+  if(!current) return <main className="am-preview">{toolbar}<Overview preview rows={studies.map(study=>{
+    const version=study.versions.at(-1)!
+    return {id:study.id,title:study.title,type:study.type,versions:study.versions,actions:version.content.actions,
+      activity:version.history.at(-1)?.date,priorities:version.content.risks.map(risk=>ratingFor(risk.ratings,grids.find(grid=>grid.id===risk.grid)).ap)}
+  })} onOpen={setStudyId} create={()=> <form className="am-grid" onSubmit={event=>{
+    event.preventDefault()
+    const values=new FormData(event.currentTarget)
+    const title=String(values.get('title')).trim()
+    if(title) addStudy(values.get('type')==='DFMEA'?'DFMEA':'PFMEA',title)
+  }}>
+    <label>{en?'Study title':'Intitulé de l’étude'}<input name="title" required maxLength={200}/></label>
+    <label>{en?'Study type':'Type d’étude'}<select name="type"><option>PFMEA</option><option>DFMEA</option></select></label>
+    <div className="am-actions"><button className="am-primary">{en?'Create draft':'Créer le brouillon'}</button></div>
+  </form>}/></main>
+  return <main className="am-preview">{toolbar}
     <AmdecEditor key={current.id} study={current} references={references} library={library} grids={grids} actor={actor}
       canEdit canValidate canManage preview files={files} articles={articles}
       onArticle={async entry => {

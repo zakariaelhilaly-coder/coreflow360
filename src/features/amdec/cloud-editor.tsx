@@ -4,13 +4,14 @@ import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/types/database.types'
 import { can, type AccessContext } from '@/services/permissions/access'
+import { articlesSchema } from './article-contract'
 import { Nonconformity } from './nonconformity'
 import { cloudFiles } from './cloud-files'
 import { AmdecEditor } from './editor'
 import { contentSchema, emptyContent, gridSchema, riskSchema, type Library, type References, type StudyDetails } from './model'
 
 const snapshotSchema = z.object({ perimetre: z.string().optional(), processus_id: z.guid().nullish(), amdec: contentSchema.optional() })
-const decisionSchema = z.array(z.object({ utilisateur_id: z.guid(), etape: z.enum(['verification','approbation']), decision: z.string() }))
+const decisionSchema = z.array(z.object({ utilisateur_id: z.guid(), etape: z.enum(['verification','approbation']), decision: z.string(), date_decision: z.string() }))
 const versionsSchema = z.array(z.object({
   id: z.guid(), numero: z.number().int().positive(), statut: z.enum(['brouillon','verification','approuve','publie']),
   instantane: snapshotSchema.nullable(), amdec_revision: z.number().int().nonnegative(), amdec_auteur: z.guid().nullable(),
@@ -23,7 +24,7 @@ async function loadEditor(studyId: string, context: AccessContext, signal: Abort
   if (!supabase || !context.projet_id) throw new Error('Missing context')
   const db = supabase
   const [studyResult, revisions, owners] = await Promise.all([
-    db.from('etude_amdec').select('id,type,document!inner(libelle,version_document(id,numero,statut,instantane,amdec_revision,amdec_auteur,approbation(utilisateur_id,etape,decision)))')
+    db.from('etude_amdec').select('id,type,document!inner(libelle,version_document(id,numero,statut,instantane,amdec_revision,amdec_auteur,approbation(utilisateur_id,etape,decision,date_decision)))')
       .eq('id', studyId).eq('entreprise_id', context.entreprise_id).eq('projet_id', context.projet_id).abortSignal(signal).single(),
     db.from('revision_caracteristique').select('id,designation,categorie,numero')
       .eq('projet_id', context.projet_id).in('statut', ['approuve','publie']).order('numero').abortSignal(signal),
@@ -65,7 +66,11 @@ async function loadEditor(studyId: string, context: AccessContext, signal: Abort
     author: row.amdec_auteur ?? '',
     verifier: row.approbation.find(decision => decision.etape === 'verification' && decision.decision === 'accepte')?.utilisateur_id,
     approver: row.approbation.find(decision => decision.etape === 'approbation' && decision.decision === 'accepte')?.utilisateur_id,
-    history: [],
+    history: [...row.approbation].sort((a,b)=>a.date_decision.localeCompare(b.date_decision)).map(decision=>({
+      action:decision.etape==='verification'?'verify' as const:'approve' as const,
+      actor:(owners.data??[]).find(user=>user.id===decision.utilisateur_id)?.nom??decision.utilisateur_id,
+      date:decision.date_decision,decision:decision.decision,
+    })),
   })) }
   const catalogue = await db.rpc('amdec_catalogue_lire', { p_projet: context.projet_id, p_type: study.type }).abortSignal(signal)
   if (catalogue.error) throw catalogue.error
@@ -94,7 +99,7 @@ async function loadEditor(studyId: string, context: AccessContext, signal: Abort
   if (findings.error) throw findings.error
   const articles = await db.rpc('amdec_entrees', { p_projet: context.projet_id, p_type: study.type }).abortSignal(signal)
   if (articles.error) throw articles.error
-  return { study, grids, references, rows, library, archives, articles: articles.data ?? [], findings: (findings.data ?? []).map(row => ({ id: row.id, label: row.description })), owners: (owners.data ?? []).map(row => ({ id: row.id, label: row.nom })) }
+  return { study, grids, references, rows, library, archives, articles: articlesSchema.parse(articles.data), findings: (findings.data ?? []).map(row => ({ id: row.id, label: row.description })), owners: (owners.data ?? []).map(row => ({ id: row.id, label: row.nom })) }
 }
 
 export function CloudEditor({ studyId, context, close }: { studyId: string; context: AccessContext; close: () => void }) {

@@ -50,3 +50,21 @@ La politique exige une réservation active pour le chemin exact, le demandeur et
 Un transfert échoué ou expiré reste indisponible. Les réservations expirées libèrent le quota. La RPC `amdec_preuves_a_purger()` fournit exclusivement au rôle de maintenance les objets AMDEC en attente depuis plus d’une heure. L’opérateur doit comparer l’inventaire et supprimer chaque objet concerné via l’API Storage. Il ne doit pas supprimer directement les lignes de `storage.objects`. La purge n’est pas déclenchée automatiquement. Les tests reproduisent les métadonnées initiales et finales de Storage v1.100.1 et vérifient le véritable transport HTTP du SDK contre un serveur local.
 
 La recette distante doit encore couvrir le dépôt d’un fichier inférieur ou égal à 10 Mio, la taille différente de la réservation, une réservation expirée, deux tentatives de dépôt sur le même chemin, la lecture directe, la suspension, la lecture interentreprises et la non-régression des téléchargements de versions, pièces et certificats. La restauration vérifiée de la base et des deux buckets dans un environnement distinct est préalable à l’application.
+
+## Clôture interface et recette
+
+| CDC | Interface de clôture |
+| --- | --- |
+| AMD-01 | Pilotage à partir des études autorisées, registre filtrable et navigation des sept étapes. Les saisies non enregistrées sont conservées pendant le passage d’une étape à l’autre dans l’éditeur. La soumission est bloquée tant qu’il reste une saisie en attente. |
+| AMD-02 | Arbre 4M et logigramme avec nœuds typés, détails, mini-carte et sélection d’une opération. Les opérations et flux sont en lecture. |
+| AMD-03 | Grille triable et regroupable, largeur de la colonne mode réglable, édition encadrée de l’effet et de la cause, fiches mobiles, matrice S/O et vues NPR, AP et opérations. La démo identifie les chiffres fictifs comme non normatifs. |
+| AMD-04 | Tableau et Kanban, preuves et journal, mesures avant et après. Le statut se change dans le formulaire soumis aux validations existantes. La livraison des notifications reste hors périmètre. |
+| AMD-05 | Recherche par type d’article et aperçu des révisions, réutilisation des chaînes et modèles avec références de provenance. |
+| AMD-06 | Liste des écarts accessibles et suggestions associées. Les réclamations client restent à raccorder. |
+| AMD-07 | XLSX et PDF avec mise en page provisoire et fichiers de démonstration explicitement identifiés. Les modèles client restent à fournir. |
+
+L’aperçu `npm run preview:amdec` reste sur le port 4179. Le tableau de bord, la grille des risques, le cache de saisie et les graphiques sont partagés avec le parcours connecté. L’éditeur Cloud, React Flow, Recharts et les exports sont chargés à la demande. ExcelJS reste un fichier différé volumineux.
+
+La recette Edge couvre 1920 × 1080, 1440 × 900, 768 × 1024 et 390 × 844. Elle vérifie le français, l’anglais, la conservation d’une saisie entre étapes, le logigramme, les graphiques, le Kanban et l’accès aux preuves dans la démonstration isolée. L’interface connectée a été recettée avec Auth et PostgREST sur `q-nexus-test`. Le compte temporaire a été suspendu après la vérification.
+
+Sur `coreflow360-dev`, les douze migrations AMDEC ont été appliquées après simulation et sauvegarde PostgreSQL actualisée. Les six objets privés préexistants correspondent au manifeste et aux empreintes sauvegardées. `telecharger-document` v3 conserve la configuration de passerelle de ce projet et refuse les jetons absents ou invalides dans la fonction. Les contrats TypeScript AMDEC ont été synchronisés avec les types générés de la base réelle. La recette Auth et Storage avec comptes fictifs reste sur `q-nexus-test`.

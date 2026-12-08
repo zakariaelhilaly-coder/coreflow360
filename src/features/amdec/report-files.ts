@@ -23,6 +23,10 @@ export async function makeWorkbook(rows: Cell[][], layout: ReportLayout = {}) {
     })
     sheet.addRow(heading)
     sheet.addRows(section.slice(1))
+    sheet.eachRow((row,index)=>{
+      row.height=index===1?24:20
+      if(index>1&&index%2===0) row.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F5F3'}}
+    })
     const header = sheet.getRow(1)
     header.font = { bold: true, color: { argb: 'FFFFFFFF' } }
     header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + rgb } }
@@ -43,6 +47,8 @@ export async function makePdf(rows: Cell[][], layout: ReportLayout = {}) {
   const color = layout.accent ?? [31, 58, 95]
   document.setProperties({ title, creator: 'Q-NEXUS' })
   document.setTextColor(...color)
+  document.setFillColor(...color)
+  document.rect(0,0,document.internal.pageSize.getWidth(),6,'F')
   document.setFontSize(17)
   document.text(title, 12, 17)
   autoTable(document, { body: metadata.slice(1).map(row => [String(row[0]), row.slice(1).join(' · ')]),
