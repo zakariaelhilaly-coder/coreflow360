@@ -1,0 +1,55 @@
+.msa { display: grid; gap: 18px; color: #1f3a5f; }
+.msa-header h1 { font-size: clamp(30px, 5vw, 47px); font-weight: 730; line-height: 1.12; letter-spacing: -.04em; }
+.msa-header p, .msa-card p, .msa-list small { color: #425b71; overflow-wrap: anywhere; }
+.msa-header p { font-weight: 650; font-size: .9rem; margin-bottom: 5px; }
+.msa-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.msa-stat { text-align: left; display: grid; align-content: start; gap: 7px; padding: 13px; border: 1px solid #c9dcdf; border-radius: 12px; background: #fff; cursor: pointer; }
+.msa-stat svg { color: #34657c; }
+.msa-stat strong { font-size: 1.8rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.msa-stat span { font-weight: 650; font-size: .84rem; }
+.msa-nav, .msa-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.msa-content, .msa-results, .msa-detail, .msa-workflow { display: grid; gap: 15px; min-width: 0; }
+.msa-columns { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+.msa-card { padding: clamp(13px, 2vw, 20px); border: 1px solid #d0dfdf; background: #fff; border-radius: 13px; min-width: 0; overflow-wrap: anywhere; }
+.msa-card h2 { font-size: 1.25rem; font-weight: 720; }
+.msa-card h3, .msa-card summary { font-size: 1rem; font-weight: 710; }
+.msa-card summary { cursor: pointer; }
+.msa-card details { border-top: 1px solid #dce8e8; padding-top: 10px; }
+.msa-filter, .msa-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; margin: 10px 0; }
+.msa-filter label:first-child { grid-column: 1 / -1; }
+.msa label:not(.msa-check) { display: grid; gap: 5px; font-size: .84rem; font-weight: 650; }
+.msa label input, .msa label select { width: 100%; min-width: 0; }
+.msa .msa-check { display: flex; font-size: .88rem; align-items: center; gap: 7px; }
+.msa .msa-check input { width: auto; min-height: auto; }
+.msa-list button { display: flex; gap: 8px; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 9px; border-radius: 8px; cursor: pointer; }
+.msa-list li + li { border-top: 1px solid #e0ebeb; }
+.msa-list small { display: block; }
+.msa-list button:hover, .msa [aria-pressed="true"].msa-stat, .msa-list button[aria-pressed="true"] { background: #e7f2f1; }
+.msa-tag { border-radius: 12px; background: #eef3f7; color: #244b66; font-size: .75rem; font-weight: 700; padding: 4px 8px; }
+.msa-tag[data-state="msaBlocked"] { color: #96292d; background: #fdeeed; }
+.msa-tag[data-state="msaQualified"] { color: #235d4b; background: #e0f2e9; }
+.msa-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.msa-facts > div { padding: 8px; background: #f1f6f7; border-radius: 8px; }
+.msa-facts dt, .msa-history small { font-size: .8rem; color: #425b71; }
+.msa-facts dd { font-weight: 675; }
+.msa-history li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; padding: 7px 0; border-bottom: 1px solid #e2ecec; }
+.msa-link { text-align: left; cursor: pointer; text-decoration: underline; }
+.msa-measures { display: grid; gap: 8px; margin-block: 10px; }
+.msa-measures fieldset { min-width: 0; border: 1px solid #dce8e8; border-radius: 8px; padding: 0 9px; }
+.msa-measures legend { padding: 0 5px; font-size: .8rem; }
+.msa-field { margin-top: 10px; }
+.msa-actions { margin-block: 8px; }
+.msa-table { overflow: auto; max-width: 100%; }
+.msa-table table { width: 100%; border-collapse: collapse; font-size: .85rem; text-align: left; }
+.msa-table caption, .msa-chart figcaption { font-weight: 710; text-align: left; margin-bottom: 5px; }
+.msa-table :is(th,td) { padding: 6px; border-bottom: 1px solid #dce8e8; }
+.msa-chart { min-width: 0; margin: 0; padding: 8px 0; }
+.msa-limits { font-size: .82rem; }
+.msa button { white-space: normal; height: auto; min-height: 36px; }
+@media (max-width: 900px) {
+  .msa-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 610px) {
+  .msa-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .msa-filter, .msa-form { grid-template-columns: minmax(0, 1fr); }
+}

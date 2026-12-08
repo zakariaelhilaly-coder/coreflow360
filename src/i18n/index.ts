@@ -5,6 +5,7 @@ import { enApqp, frApqp } from './apqp'
 import { enPpap, frPpap } from './ppap'
 import { enPpapSubmission, frPpapSubmission } from './ppap-submission'
 import { enPpapDelivery, frPpapDelivery } from './ppap-delivery'
+import { enMsa, frMsa } from './msa'
 
 const slogan = 'Six Core Tools. One Connected Platform.'
 
@@ -74,7 +75,7 @@ i18n.on('languageChanged', (language) => {
   localStorage.setItem('coreflow-language', language)
 })
 void i18n.use(initReactI18next).init({
-  resources: { fr: { translation: { ...fr, ...frAdmin, ...frApqp, ...frPpap, ...frPpapSubmission, ...frPpapDelivery } }, en: { translation: { ...en, ...enAdmin, ...enApqp, ...enPpap, ...enPpapSubmission, ...enPpapDelivery } } },
+  resources: { fr: { translation: { ...fr, ...frAdmin, ...frApqp, ...frPpap, ...frPpapSubmission, ...frPpapDelivery, ...frMsa } }, en: { translation: { ...en, ...enAdmin, ...enApqp, ...enPpap, ...enPpapSubmission, ...enPpapDelivery, ...enMsa } } },
   lng: stored === 'en' ? 'en' : 'fr',
   fallbackLng: 'fr',
   initAsync: false,
