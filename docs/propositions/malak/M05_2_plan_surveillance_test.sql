@@ -53,13 +53,18 @@ insert into public.revision_caracteristique
   (id, caracteristique_id, projet_id, numero, designation, categorie, nominal, lsl, usl, unite, type, statut)
 values (md5('m052:revision-bis')::uuid, md5('demo:caracteristique')::uuid, pg_temp.projet(), 2,
   'Diamètre révisé', 'CC', 12, 11.96, 12.04, 'mm', 'variable', 'approuve');
+insert into public.caracteristique(id, projet_id, reference)
+  values (md5('m052:caracteristique-tiers')::uuid, md5('demo:projet-c')::uuid, 'CC-TIERS');
+insert into public.revision_caracteristique(id, caracteristique_id, projet_id, numero, designation, type, statut)
+  values (md5('m052:revision-tiers')::uuid, md5('m052:caracteristique-tiers')::uuid, md5('demo:projet-c')::uuid,
+    1, 'Diamètre tiers', 'variable', 'approuve');
 
-create function pg_temp.fixture_pfmea(p_nom text, p_revisions integer) returns void language plpgsql as $$
+create function pg_temp.fixture_pfmea(p_nom text, p_revisions integer, p_parent text default null) returns void language plpgsql as $$
 declare
-  dossier uuid := md5(p_nom || ':doc')::uuid;
+  dossier uuid := md5(coalesce(p_parent, p_nom) || ':doc')::uuid;
   version uuid := md5(p_nom)::uuid;
   entreprise uuid := md5('demo:entreprise-a')::uuid;
-  risque uuid;
+  risque uuid := coreflow_private.amdec_id(version, 'risque-stable');
   parent uuid;
   enfant uuid;
   fonction uuid;
@@ -67,9 +72,13 @@ declare
   effet uuid;
   cause uuid;
 begin
-  insert into public.document (id, projet_id, type, libelle) values (dossier, pg_temp.projet(), 'amdec', p_nom);
-  insert into public.version_document (id, document_id, projet_id, numero) values (version, dossier, pg_temp.projet(), 1);
-  insert into public.etude_amdec (projet_id, entreprise_id, document_id, type) values (pg_temp.projet(), entreprise, dossier, 'PFMEA');
+  if p_parent is null then
+    insert into public.document (id, projet_id, type, libelle) values (dossier, pg_temp.projet(), 'amdec', p_nom);
+    insert into public.etude_amdec (projet_id, entreprise_id, document_id, type) values (pg_temp.projet(), entreprise, dossier, 'PFMEA');
+  end if;
+  insert into public.version_document (id, document_id, projet_id, numero, instantane)
+    values (version, dossier, pg_temp.projet(), case when p_parent is null then 1 else 2 end,
+      '{"amdec":{"risks":[{"id":"risque-stable","fn":"fonction-stable"}]}}');
   insert into public.structure_amdec (version_id, projet_id, operation_id, libelle)
     values (version, pg_temp.projet(), md5('demo:operation')::uuid, 'Tournage') returning id into parent;
   insert into public.structure_amdec (version_id, projet_id, parent_id, element_4m, libelle)
@@ -82,11 +91,11 @@ begin
     values (version, pg_temp.projet(), entreprise, fonction, 'Effet') returning id into effet;
   insert into public.cause (version_id, projet_id, entreprise_id, fonction_id, description)
     values (version, pg_temp.projet(), entreprise, fonction, 'Cause') returning id into cause;
-  insert into public.risque (version_id, projet_id, entreprise_id, mode_id, effet_id, cause_id, s, o, d, ap, grille_version_id)
-    values (version, pg_temp.projet(), entreprise, mode, effet, cause, 7, 3, 3, 'M', md5('demo:grille')::uuid) returning id into risque;
+  insert into public.risque (id, version_id, projet_id, entreprise_id, mode_id, effet_id, cause_id, s, o, d, ap, grille_version_id)
+    values (risque, version, pg_temp.projet(), entreprise, mode, effet, cause, 7, 3, 3, 'M', md5('demo:grille')::uuid);
   insert into public.controle_amdec (risque_id, projet_id, entreprise_id, type, description) values
     (risque, pg_temp.projet(), entreprise, 'prevention', 'Changer outil'),
-    (risque, pg_temp.projet(), entreprise, 'detection', 'Mesurer diamètre');
+    (risque, pg_temp.projet(), entreprise, 'detection', case when p_parent is null then 'Mesurer diamètre' else 'Mesurer à deux points' end);
   if p_revisions > 0 then
     insert into public.risque_caracteristique values (risque, md5('demo:revision')::uuid, pg_temp.projet());
   end if;
@@ -100,6 +109,7 @@ begin
   update public.version_document set statut = 'approuve' where id = version;
 end $$;
 select pg_temp.fixture_pfmea('m052:pfmea-complete', 1);
+select pg_temp.fixture_pfmea('m052:pfmea-complete-v2', 1, 'm052:pfmea-complete');
 select pg_temp.fixture_pfmea('m052:pfmea-incomplete', 0);
 select pg_temp.fixture_pfmea('m052:pfmea-ambigue', 2);
 
@@ -152,6 +162,14 @@ select pg_temp.refuse($q$select pg_temp.action(1,'soumettre',pg_temp.donnees() #
 select pg_temp.refuse($q$select pg_temp.action(1,'soumettre',jsonb_set(pg_temp.donnees(),'{criteria}','""'))$q$,'23514');
 select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,station}',to_jsonb(md5('m052:poste-b')::uuid)))$q$,'23514');
 select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,revision}',to_jsonb(md5('m052:inconnue')::uuid)))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,revision}',
+  to_jsonb(md5('m052:revision-tiers')::uuid)))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,sampling}','0'))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,sampling}','1000000000'))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,reminder}','1000000'))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,method}','{}'))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'enregistrer',jsonb_set(pg_temp.donnees(),'{rows,0,instrument}','"bad-id"'))$q$,'23514');
+select pg_temp.refuse($q$select pg_temp.action(1,'soumettre',jsonb_set(pg_temp.donnees(),'{rows,0,instrument}','null'))$q$,'23514');
 
 select pg_temp.acteur('demo:operateur-a');
 select pg_temp.exige(not exists (select 1 from public.version_document where id = pg_temp.version()), 'brouillon masqué par RLS');
@@ -177,7 +195,7 @@ select pg_temp.refuse($q$select pg_temp.action(2,'verifier','{"attested":true}')
 
 select pg_temp.acteur('demo:verification-a');
 select pg_temp.refuse($q$select pg_temp.action(2,'verifier',null)$q$,'23514');
-select pg_temp.exige(pg_temp.action(2,'verifier','{"attested":true}') ? 'id', 'décision du vérificateur');
+select pg_temp.exige(pg_temp.action(2,'verifier','{"attested":true,"actor":"faux"}') ? 'id', 'décision du vérificateur');
 select pg_temp.refuse($q$select pg_temp.action(2,'approuver','{"attested":true}')$q$,'23514');
 select pg_temp.acteur('m052:approbateur');
 select pg_temp.exige(pg_temp.action(2,'approuver','{"attested":true}') ? 'id', 'décision d’un troisième acteur');
@@ -194,9 +212,41 @@ select pg_temp.refuse('select * from public.plan_publication','42501');
 select pg_temp.exige(not exists (select 1 from public.source_controle), 'provenance inaccessible à l’opérateur');
 
 select pg_temp.acteur('demo:qualite-a');
-select pg_temp.exige((pg_temp.action(2,'reviser')->>'id')::uuid <> pg_temp.version(), 'nouvelle version distincte');
+select set_config('m052.next', pg_temp.action(2,'reviser')->>'id', true);
+select pg_temp.exige(current_setting('m052.next')::uuid <> pg_temp.version(), 'nouvelle version distincte');
 select pg_temp.refuse($q$select pg_temp.action(2,'reviser')$q$,'23514');
+select pg_temp.exige(public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,0,'soumettre',pg_temp.donnees()) ? 'id',
+  'soumission de la révision');
+select pg_temp.acteur('demo:verification-a');
+select pg_temp.refuse($q$select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'refuser',
+  '{"attested":true,"step":"verification"}')$q$,'23514');
+select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'verifier','{"attested":true}');
+select pg_temp.acteur('m052:approbateur');
+select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'approuver','{"attested":true}');
+select pg_temp.refuse($q$select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'publier',
+  jsonb_build_object('effective',now()))$q$,'23514');
+select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'publier',
+  jsonb_build_object('effective',now() + interval '1 hour'));
+select pg_temp.acteur('demo:operateur-a');
+select pg_temp.exige((public.plan_surveillance_poste(pg_temp.projet(),md5('demo:poste')::uuid)->0->>'id')::uuid = pg_temp.version(),
+  'le poste lit encore la version effective, pas la version future');
 reset role;
+select pg_temp.exige(exists (select 1 from public.approbation a where a.version_id=pg_temp.version()
+  and a.etape='verification' and a.utilisateur_id=md5('demo:verification-a')::uuid
+  and a.signature->>'actor'=a.utilisateur_id::text and a.signature->>'version'=a.version_id::text),
+  'aucune usurpation de l’auteur de la décision');
+select pg_temp.exige((select p.version_id from public.version_document v
+  cross join lateral coreflow_private.plan_publication_applicable(v.document_id, now() + interval '59 minutes') p
+  where v.id=pg_temp.version()) = pg_temp.version(), 'ancienne version avant la borne');
+select pg_temp.exige((select p.version_id from public.version_document v
+  cross join lateral coreflow_private.plan_publication_applicable(v.document_id, now() + interval '1 hour') p
+  where v.id=pg_temp.version()) = current_setting('m052.next')::uuid, 'bascule exacte à la borne');
+select pg_temp.exige((select count(*) filter (where ecart->>'state'='unchanged' and ligne->>'frequency'='Horaire')=1
+  and count(*) filter (where ecart->>'state'='modified' and ligne->>'frequency'='')=1
+  from coreflow_private.plan_comparer(pg_temp.projet(),md5('m052:pfmea-complete')::uuid,md5('m052:pfmea-complete-v2')::uuid,
+    (select jsonb_agg(jsonb_build_object('source',source,'frequency','Horaire'))
+     from coreflow_private.plan_sources(pg_temp.projet(),md5('m052:pfmea-complete')::uuid)))),
+  'reprise réservée au contrôle inchangé du même risque');
 select pg_temp.refuse($q$update coreflow_private.plan_contenu set snapshot = snapshot where version_id = pg_temp.version()$q$,'23514');
 select pg_temp.exige((select qualification #>> array[md5('demo:controle')::uuid::text,'calibrationId']
   from public.plan_publication where version_id = pg_temp.version()) = md5('demo:etalonnage')::uuid::text,
@@ -229,5 +279,58 @@ set constraints all immediate;
 select pg_temp.exige(exists (select 1 from public.sous_groupe where id = md5('m052:groupe')::uuid),
   'le sous-groupe utilise une ligne publiée applicable et conserve ses preuves');
 reset role;
+
+-- Le remplacement est une opération à deux temps sur le brouillon, avec archive immuable.
+set local role authenticated;
+select pg_temp.acteur('demo:qualite-a');
+select set_config('m052.replacement_version', public.plan_surveillance_action(pg_temp.projet(),
+  current_setting('m052.next')::uuid,1,'reviser')->>'id', true);
+create function pg_temp.remplace(p_etag integer, p_action text, p_input jsonb)
+returns jsonb language sql as $$
+  select public.plan_surveillance_action(pg_temp.projet(), current_setting('m052.replacement_version')::uuid, p_etag, p_action, p_input)
+$$;
+select set_config('m052.preview', pg_temp.remplace(0,'generer',
+  jsonb_build_object('pfmea',md5('m052:pfmea-complete')::uuid))::text, true);
+select pg_temp.exige(current_setting('m052.preview')::jsonb #>> '{replacement,review}' is not null, 'comparaison avant remplacement');
+select pg_temp.refuse($q$select pg_temp.remplace(0,'generer',
+  jsonb_build_object('pfmea',md5('m052:pfmea-complete')::uuid,'replace',true,'review','faux'))$q$,'23514');
+select pg_temp.remplace(0,'generer',jsonb_build_object('pfmea',md5('m052:pfmea-complete')::uuid,'replace',true,
+  'review',current_setting('m052.preview')::jsonb #>> '{replacement,review}'));
+select pg_temp.remplace(1,'enregistrer',jsonb_build_object('criteria','Sortie', 'rows',(
+  select jsonb_agg(x.row || '{"frequency":"À chaque poste"}'::jsonb)
+  from jsonb_array_elements(public.plan_surveillance_lire(pg_temp.projet())->'plans') p(plan)
+  cross join lateral jsonb_array_elements(p.plan->'versions') v(version)
+  cross join lateral jsonb_array_elements(v.version->'rows') x(row)
+  where v.version->>'id'=current_setting('m052.replacement_version'))));
+select set_config('m052.preview', pg_temp.remplace(2,'generer',
+  jsonb_build_object('pfmea',md5('m052:pfmea-complete-v2')::uuid))::text,true);
+select pg_temp.remplace(2,'generer',jsonb_build_object('pfmea',md5('m052:pfmea-complete-v2')::uuid,'replace',true,
+  'review',current_setting('m052.preview')::jsonb #>> '{replacement,review}'));
+select pg_temp.refuse($q$select pg_temp.remplace(2,'generer',
+  jsonb_build_object('pfmea',md5('m052:pfmea-complete-v2')::uuid))$q$,'40001');
+reset role;
+select pg_temp.exige((select count(*)=2 from coreflow_private.plan_remplacement
+  where version_id=current_setting('m052.replacement_version')::uuid), 'historique des deux remplacements');
+select pg_temp.exige((select count(*)=2 from coreflow_private.plan_remplacement p
+  cross join lateral jsonb_array_elements(p.avant->'rows') x(row)
+  where p.version_id=current_setting('m052.replacement_version')::uuid and p.etag=2 and x.row->>'frequency'='À chaque poste'),
+  'les anciennes fréquences sont conservées dans l’archive');
+select pg_temp.refuse($q$update coreflow_private.plan_remplacement set avant='{}'$q$,'23514');
+
+set local role authenticated;
+select pg_temp.acteur('demo:qualite-a');
+select set_config('m052.replacement_version', public.plan_surveillance_action(pg_temp.projet(),
+  md5('demo:version-plan')::uuid,0,'reviser')->>'id', true);
+select pg_temp.remplace(0,'generer',jsonb_build_object('pfmea',md5('demo:version-amdec')::uuid));
+select pg_temp.remplace(1,'soumettre',pg_temp.donnees());
+select pg_temp.acteur('demo:verification-a');
+select pg_temp.remplace(2,'refuser','{"attested":true,"step":"verification","reason":"Fréquence à justifier"}');
+select pg_temp.refuse($q$select pg_temp.remplace(2,'verifier','{"attested":true}')$q$,'23514');
+reset role;
+select pg_temp.exige(exists (select 1 from coreflow_private.plan_decision_preuve p join public.approbation a on a.id=p.decision_id
+  where a.version_id=current_setting('m052.replacement_version')::uuid and a.decision='refuse' and p.motif='Fréquence à justifier'),
+  'motif de refus rattaché à la décision');
+select pg_temp.exige((select statut='publie' from public.version_document where id=md5('demo:version-plan')::uuid),
+  'la version héritée reste publiée');
 
 rollback;

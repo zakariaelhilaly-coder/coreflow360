@@ -89,6 +89,13 @@ export function controlPlanErrorKey(error: unknown) {
     case 'plan_unqualified': return 'unqualified'
     case 'plan_effective': return 'effectiveError'
     case 'plan_incomplete': return 'incomplete'
+    case 'plan_source_mismatch': return 'sourceMismatch'
+    case 'plan_source_fixed': return 'sourceFixed'
+    case 'plan_replacement_review': return 'replacementReviewRequired'
+    case 'plan_refusal_reason': return 'refusalReasonRequired'
+    case 'plan_decision': return 'decisionConflict'
+    case 'plan_revision_exists': return 'obsoleteVersion'
+    case 'plan_state': return 'versionState'
   }
   return typeof code === 'string' && (code.startsWith('22') || code.startsWith('23'))
     ? 'invalid' : 'unavailable'

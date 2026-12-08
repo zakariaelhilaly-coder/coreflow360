@@ -35,14 +35,24 @@ export const qualificationResult = z.object({
   state: qualificationState, msaState: qualificationState, calibrationState: qualificationState,
   msaId: id.nullish(), calibrationId: id.nullish(), restrictions: z.string().nullish(),
   calibrationDue: z.string().nullish(), checkedAt: z.string().nullish(),
+  msaVersionId: id.nullish(), msaMethod: z.string().nullish(), msaDue: z.string().nullish(),
 })
+const sourceChange = z.object({
+  state: z.enum(['unchanged', 'modified', 'added', 'removed', 'ambiguous']),
+  previousSource: id.nullable(), nextSource: id.nullable(),
+  previousDescription: z.string().nullable(), nextDescription: z.string().nullable(),
+})
+const replacementReview = z.object({ review: z.string(), changes: sourceChange.array() })
 const versionSchema = z.object({
   id, number: z.number(), status: z.enum(['brouillon', 'verification', 'approuve', 'publie']),
   etag: z.number(), parent: id.nullish(), pfmea: id.nullable(), author: id.nullable(), criteria: z.string(),
   rows: planRow.array(), effective: z.string().nullable(),
   evidence: z.record(id, qualificationResult).nullish(),
+  legacy: z.boolean().optional(),
+  replacements: z.array(z.object({ at: z.string(), pfmea: id, rows: planRow.array(), changes: sourceChange.array() })).nullish(),
   decisions: z.array(z.object({
     step: z.enum(['verification', 'approbation']), actor: z.string(), at: z.string(), accepted: z.boolean(),
+    reason: z.string().nullish(),
   })),
 })
 export const planData = z.object({
@@ -50,12 +60,20 @@ export const planData = z.object({
   operations: option.array(), revisions: revisionSchema.array(), stations: option.array(), instruments: option.array(),
   plans: z.array(option.extend({ type: planType, versions: versionSchema.array().nonempty() })),
 })
-export const actionResult = z.object({ id, issues: sourceSchema.array().optional(), emptySource: z.boolean().optional() })
+export const actionResult = z.object({
+  id, issues: sourceSchema.array().optional(), emptySource: z.boolean().optional(), replacement: replacementReview.optional(),
+})
 export const stationControls = z.array(z.object({
   id, line: id, label: z.string(), number: z.number(), effective: z.string(),
   station: id, operation: z.string(), characteristic: z.string(), instrument: z.string(),
   method: z.string(), sampling: z.number(), frequency: z.string(), reminder: z.number().nullable(),
   reaction: z.string(), qualification: qualificationState,
+  document: id.optional(), operationId: id.optional(), revisionId: id.optional(), instrumentId: id.optional(),
+  qualificationCheckedAt: z.string().nullish(),
+  specification: z.object({
+    revisionNumber: z.number().int(), nominal: optionalQuantity, lower: optionalQuantity, upper: optionalQuantity,
+    unit: z.string().nullable(), criterion: z.string().nullable(),
+  }).optional(),
 }))
 
 export type PlanType = z.infer<typeof planType>
@@ -64,6 +82,8 @@ export type PlanData = z.infer<typeof planData>
 export type Plan = PlanData['plans'][number]
 export type PlanVersion = Plan['versions'][number]
 export type Source = PlanData['sources'][number]
+export type SourceChange = z.infer<typeof sourceChange>
+export type ReplacementReview = z.infer<typeof replacementReview>
 export type Qualification = z.infer<typeof qualificationResult>
 export type StationControl = z.infer<typeof stationControls>[number]
 export type PlanAction = 'generer' | 'enregistrer' | 'soumettre' | 'verifier' | 'approuver' | 'refuser' | 'publier' | 'reviser'

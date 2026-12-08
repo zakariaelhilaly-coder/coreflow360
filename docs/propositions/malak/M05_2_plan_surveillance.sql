@@ -1,4 +1,4 @@
--- M05.2 | Candidat à appliquer uniquement dans une base jetable avant revue.
+-- M05.5B | Candidat à appliquer uniquement dans une base jetable avant revue.
 begin;
 
 -- Le brouillon privé reprend le principe de l'instantané sans exposer ses notes
@@ -7,6 +7,7 @@ create table coreflow_private.plan_contenu (
   version_id uuid primary key references public.version_document,
   snapshot jsonb not null check (snapshot->>'schema' = 'qnexus-plan-1')
 );
+alter table coreflow_private.plan_contenu enable row level security;
 revoke all on coreflow_private.plan_contenu from public, anon, authenticated, service_role;
 create trigger figer_plan_contenu before insert or update or delete on coreflow_private.plan_contenu
 for each row execute function coreflow_private.figer_contenu_version('version_id');
@@ -21,12 +22,30 @@ alter policy lecture on public.source_controle using (
 
 create table coreflow_private.plan_decision_preuve (
   decision_id uuid primary key references public.approbation,
-  qualification jsonb not null
+  qualification jsonb not null,
+  motif text
 );
+alter table coreflow_private.plan_decision_preuve enable row level security;
 revoke all on coreflow_private.plan_decision_preuve from public, anon, authenticated, service_role;
 create trigger figer_plan_decision_preuve before update or delete on coreflow_private.plan_decision_preuve
 for each row execute function coreflow_private.figer_ligne();
 create trigger audit_plan_decision_preuve after insert on coreflow_private.plan_decision_preuve
+for each row execute function coreflow_private.journaliser();
+
+create table coreflow_private.plan_remplacement (
+  version_id uuid not null references public.version_document,
+  etag integer not null,
+  acteur uuid not null references public.utilisateur,
+  fait_le timestamptz not null default clock_timestamp(),
+  avant jsonb not null,
+  comparaison jsonb not null,
+  primary key (version_id, etag)
+);
+alter table coreflow_private.plan_remplacement enable row level security;
+revoke all on coreflow_private.plan_remplacement from public, anon, authenticated, service_role;
+create trigger figer_plan_remplacement before update or delete on coreflow_private.plan_remplacement
+for each row execute function coreflow_private.figer_ligne();
+create trigger audit_plan_remplacement after insert on coreflow_private.plan_remplacement
 for each row execute function coreflow_private.journaliser();
 
 create table public.plan_publication (
@@ -60,16 +79,27 @@ end $$;
 -- L'opération la plus proche dans la structure couvre les éléments 4M.
 -- Un lien ambigu ou absent est retourné avec sa source et bloque la génération.
 create function coreflow_private.plan_sources(p_projet uuid, p_pfmea uuid)
-returns table(source uuid, operation uuid, revision uuid, kind text, description text, issue text)
+returns table(source uuid, operation uuid, revision uuid, kind text, description text, issue text,
+  risk uuid, logical_key text, risk_content jsonb)
 language sql stable set search_path = '' as $$
   with recursive controles as (
-    select c.id, c.type, c.description as libelle, r.id as risque_id, f.structure_id
+    select c.id, c.type, c.description as libelle, r.id as risque_id, f.structure_id,
+      case when cle.value->>'id' is not null
+        then concat_ws(':', v.document_id, cle.value->>'id', c.type) end as identite,
+      jsonb_build_array(m.description, e.description, ca.description, f.libelle, f.exigence,
+        cle.value->>'fn', r.s, r.o, r.d, r.ap, r.grille_version_id, c.entree_source_id) as contenu_risque
     from public.version_document v
     join public.etude_amdec a on a.document_id = v.document_id and a.projet_id = v.projet_id
     join public.risque r on r.version_id = v.id and r.projet_id = v.projet_id
     join public.controle_amdec c on c.risque_id = r.id and c.projet_id = r.projet_id
     join public.mode_defaillance m on m.id = r.mode_id and m.version_id = v.id
     join public.fonction f on f.id = m.fonction_id and f.version_id = v.id
+    join public.effet e on e.id = r.effet_id and e.version_id = v.id
+    join public.cause ca on ca.id = r.cause_id and ca.version_id = v.id
+    left join lateral (
+      select x.value from jsonb_array_elements(coalesce(v.instantane->'amdec'->'risks', '[]'::jsonb)) x
+      where coreflow_private.amdec_id(v.id, x.value->>'id') = r.id
+    ) cle on true
     where v.id = p_pfmea and v.projet_id = p_projet and a.type = 'PFMEA'
       and v.statut in ('approuve', 'publie')
   ), ascendance as (
@@ -91,10 +121,51 @@ language sql stable set search_path = '' as $$
          when c.revisions is null then 'missing_characteristic'
          when cardinality(c.revisions) <> 1 then 'ambiguous_characteristic'
          when r.statut is distinct from 'approuve' and r.statut is distinct from 'publie'
-           then 'unapproved_characteristic' end
+            then 'unapproved_characteristic' end,
+    c.risque_id, c.identite, c.contenu_risque
   from contexte c
   left join public.revision_caracteristique r on r.id = c.revisions[1] and r.projet_id = p_projet
   order by c.id;
+$$;
+
+-- L'identité logique AMDEC est scoped au document : les UUID projetés changent à chaque version.
+-- Une correspondance unique ne reprend les réglages que si le contexte et le contenu sont inchangés.
+create function coreflow_private.plan_comparer(p_projet uuid, p_ancien uuid, p_nouveau uuid, p_lignes jsonb)
+returns table(ligne jsonb, ecart jsonb)
+language sql stable set search_path = '' as $$
+  with anciens as (
+    select s.*, x.value as saisie, count(*) over (partition by s.logical_key) as occurrences
+    from coreflow_private.plan_sources(p_projet, p_ancien) s
+    join jsonb_array_elements(p_lignes) x on x.value->>'source' = s.source::text
+  ), nouveaux as (
+    select s.*, count(*) over (partition by s.logical_key) as occurrences
+    from coreflow_private.plan_sources(p_projet, p_nouveau) s
+  ), rapprochement as (
+    select a.source as ancien, n.source as nouveau, a.description as avant, n.description as apres,
+      n.operation, n.revision, a.saisie,
+      case
+        when a.source is not null and n.source is not null then
+          case when (a.operation, a.revision, a.description, a.risk_content)
+            is not distinct from (n.operation, n.revision, n.description, n.risk_content)
+          then 'unchanged' else 'modified' end
+        when (a.logical_key is null and a.source is not null)
+          or (n.logical_key is null and n.source is not null)
+          or a.occurrences > 1 or n.occurrences > 1
+          or exists (select 1 from anciens a2 where a2.logical_key = n.logical_key)
+          or exists (select 1 from nouveaux n2 where n2.logical_key = a.logical_key)
+          then 'ambiguous'
+        when a.source is null then 'added'
+        else 'removed' end as statut
+    from anciens a full join nouveaux n on a.logical_key = n.logical_key
+      and a.occurrences = 1 and n.occurrences = 1
+  )
+  select case when nouveau is not null then
+      case when statut = 'unchanged' then saisie else jsonb_build_object('method', '', 'frequency', '', 'reaction', '') end
+      || jsonb_build_object('source', nouveau, 'operation', operation, 'revision', revision) end,
+    jsonb_build_object('state', statut, 'previousSource', ancien, 'nextSource', nouveau,
+      'previousDescription', avant, 'nextDescription', apres)
+  from rapprochement
+  order by coalesce(nouveau, ancien), ancien;
 $$;
 
 create function coreflow_private.plan_qualification(
@@ -121,7 +192,7 @@ begin
   end if;
 
   if moyen.msa_applicable then
-    -- Proposition conservatrice : utiliser la décision approuvée la plus récente et bloquer les ex aequo.
+    -- Adaptateur du socle. Sans méthode/domaine métier, plusieurs méthodes rendent la preuve ambiguë.
     select m.* into msa from public.etude_msa m join public.version_document v on v.id = m.version_id
       where m.instrument_id = moyen.id and m.revision_caracteristique_id = p_revision
         and m.projet_id = p_projet and v.statut in ('approuve','publie') and m.date_effet <= p_date
@@ -129,23 +200,27 @@ begin
     etat_msa := case when not found then 'missing'
       when exists (select 1 from public.etude_msa m join public.version_document v on v.id = m.version_id
         where m.instrument_id = moyen.id and m.revision_caracteristique_id = p_revision and m.projet_id = p_projet
-          and v.statut in ('approuve','publie') and m.date_effet = msa.date_effet and m.id <> msa.id) then 'missing'
-      when msa.echeance <= p_date or msa.decision = 'refuse' then 'rejected'
-      when msa.decision = 'conditionnel' then 'conditional'
+          and v.statut in ('approuve','publie') and m.date_effet <= p_date and m.id <> msa.id
+          and (m.methode <> msa.methode or m.date_effet = msa.date_effet)) then 'missing'
+      when msa.decision = 'refuse' then 'rejected'
+      when msa.echeance <= p_date then 'expired'
+      when msa.decision = 'conditionnel' or nullif(btrim(msa.restrictions), '') is not null then 'conditional'
       when msa.decision = 'accepte' then 'qualified' else 'missing' end;
   else
     etat_msa := case when nullif(btrim(p_justification), '') is null then 'missing' else 'not_applicable' end;
   end if;
 
   etat := case when 'rejected' in (etat_msa, etat_etal) then 'rejected'
-    when etat_etal = 'expired' then 'expired'
+    when 'expired' in (etat_msa, etat_etal) then 'expired'
     when 'missing' in (etat_msa, etat_etal) then 'missing'
     when etat_msa = 'conditional' then 'conditional'
     when 'not_applicable' in (etat_msa, etat_etal) then 'not_applicable'
     else 'qualified' end;
   return jsonb_build_object('state', etat, 'msaState', etat_msa, 'calibrationState', etat_etal,
-    'msaId', msa.id, 'calibrationId', etal.id, 'restrictions', msa.restrictions,
-    'checkedAt', p_date, 'calibrationDue', etal.echeance, 'justification', p_justification);
+    'msaId', msa.id, 'msaVersionId', msa.version_id, 'msaMethod', msa.methode, 'msaDue', msa.echeance,
+    'calibrationId', etal.id, 'restrictions', msa.restrictions,
+    'checkedAt', p_date, 'calibrationDue', etal.echeance, 'justification', p_justification,
+    'instrumentId', moyen.id, 'revisionId', p_revision, 'provider', 'coreflow-baseline');
 end $$;
 
 -- Un poste est choisi parmi les postes actifs du site. Le 4M ne fournit pas d'affectation au poste.
@@ -175,7 +250,7 @@ begin
       join public.version_document v on v.document_id = d.id
       where a.projet_id = projet.id and a.type = 'PFMEA' and v.statut in ('approuve', 'publie')), '[]') else '[]' end,
     'sources', case when amdec and p_pfmea is not null then coalesce(
-      (select jsonb_agg(to_jsonb(s)) from coreflow_private.plan_sources(projet.id, p_pfmea) s), '[]') else '[]' end,
+      (select jsonb_agg(to_jsonb(s) - array['logical_key', 'risk_content']) from coreflow_private.plan_sources(projet.id, p_pfmea) s), '[]') else '[]' end,
     'operations', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'label', libelle) order by ordre, id)
       from public.operation where projet_id = projet.id), '[]'),
     'revisions', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'label', r.designation, 'reference', c.reference,
@@ -209,9 +284,17 @@ begin
             where a.version_id = v.id and a.decision = 'accepte' order by a.date_decision desc,
               (a.etape = 'approbation') desc, a.id limit 1)) end,
           'author', case when redaction or validation then contenu.snapshot->>'author' end,
+           'legacy', contenu.version_id is null,
+           'replacements', case when amdec and redaction then coalesce((
+             select jsonb_agg(jsonb_build_object('at', r.fait_le, 'pfmea', r.avant->>'pfmea',
+               'rows', r.avant->'rows', 'changes', r.comparaison) order by r.etag desc)
+             from coreflow_private.plan_remplacement r where r.version_id = v.id), '[]') end,
           'decisions', coalesce((select jsonb_agg(jsonb_build_object('step', a.etape, 'actor', u.nom,
-            'accepted', a.decision = 'accepte', 'at', a.date_decision) order by a.date_decision, a.id)
-            from public.approbation a join public.utilisateur u on u.id = a.utilisateur_id where a.version_id = v.id), '[]'),
+             'accepted', a.decision = 'accepte', 'at', a.date_decision,
+             'reason', case when redaction or validation then preuve.motif end) order by a.date_decision, a.id)
+             from public.approbation a join public.utilisateur u on u.id = a.utilisateur_id
+             left join coreflow_private.plan_decision_preuve preuve on preuve.decision_id = a.id
+             where a.version_id = v.id), '[]'),
           'effective', pub.date_effet) order by v.numero desc) as versions
         from public.version_document v
         left join public.plan_publication pub on pub.version_id = v.id
@@ -227,7 +310,8 @@ create function public.plan_surveillance_qualifier(p_projet uuid, p_instrument u
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare projet public.projet := coreflow_private.plan_projet(p_projet, 'U');
 begin
-  if not exists (select 1 from public.revision_caracteristique where id = p_revision and projet_id = projet.id) then
+  if not exists (select 1 from public.revision_caracteristique where id = p_revision and projet_id = projet.id
+    and statut in ('approuve', 'publie')) then
     raise exception 'plan_access' using errcode = '42501';
   end if;
   return coreflow_private.plan_qualification(projet.site_id, projet.id, p_instrument, p_revision, now(),
@@ -284,6 +368,9 @@ declare
   etape_decision text;
   effet_demande timestamptz;
   nouvelle_source boolean;
+  comparaison jsonb;
+  revue text;
+  motif text;
   autorise_amdec boolean := coreflow_private.autorise(projet.entreprise_id, projet.site_id, projet.id, 'amdec', 'R');
 begin
   -- Toutes les écritures du document suivent le même ordre de verrouillage.
@@ -292,10 +379,10 @@ begin
   if not found then raise exception 'plan_access' using errcode = '42501'; end if;
   select * into strict version from public.version_document where id = p_version for update;
   select snapshot into contenu from coreflow_private.plan_contenu where version_id = version.id;
-  if contenu->>'schema' is distinct from 'qnexus-plan-1' then
+  if contenu->>'schema' is distinct from 'qnexus-plan-1' and p_action is distinct from 'reviser' then
     raise exception 'plan_legacy' using errcode = '23514';
   end if;
-  if p_etag is distinct from (contenu->>'etag')::integer then
+  if p_etag is distinct from coalesce((contenu->>'etag')::integer, 0) then
     raise exception 'plan_conflict' using errcode = '40001';
   end if;
 
@@ -309,6 +396,11 @@ begin
     end if;
     insert into public.version_document (document_id, projet_id, numero)
       values (version.document_id, projet.id, version.numero + 1) returning id into nouvelle_version;
+    -- Les versions héritées restent lisibles. Une reprise réouvre un brouillon et exige une source vérifiée.
+    if contenu is null then
+      select jsonb_build_object('schema', 'qnexus-plan-1', 'criteria', coalesce(criteres_sortie, ''), 'rows', '[]'::jsonb)
+        into strict contenu from public.plan_surveillance where document_id = version.document_id;
+    end if;
     insert into coreflow_private.plan_contenu values (nouvelle_version, contenu ||
       jsonb_build_object('etag', 0, 'author', auth.uid(), 'parent', version.id));
     return jsonb_build_object('id', nouvelle_version);
@@ -317,14 +409,18 @@ begin
   if p_action in ('generer','enregistrer','soumettre') and version.statut <> 'brouillon' then
     raise exception 'plan_state' using errcode = '23514';
   end if;
+  if p_action in ('generer','enregistrer','soumettre','verifier','approuver','refuser')
+     and exists (select 1 from public.version_document v where v.document_id = version.document_id and v.numero > version.numero) then
+    raise exception 'plan_revision_exists' using errcode = '23514';
+  end if;
   if p_action = 'generer' then
     if not autorise_amdec then raise exception 'plan_access' using errcode = '42501'; end if;
     nouvelle_source := contenu->>'pfmea' is not null and contenu->>'pfmea' is distinct from p_input->>'pfmea';
-    if p_input->>'pfmea' is null or (nouvelle_source and
-      (contenu->>'parent' is null or (p_input @> '{"replace":true}') is distinct from true)) then
+    if not coalesce(pg_input_is_valid(p_input->>'pfmea', 'uuid'), false)
+       or (nouvelle_source and contenu->>'parent' is null) then
       raise exception 'plan_source_fixed' using errcode = '23514';
     end if;
-    select coalesce(jsonb_agg(to_jsonb(s)) filter (where s.issue is not null), '[]'::jsonb),
+    select coalesce(jsonb_agg(to_jsonb(s) - array['logical_key', 'risk_content']) filter (where s.issue is not null), '[]'::jsonb),
       coalesce(jsonb_agg(coalesce(
         (select j from jsonb_array_elements(contenu->'rows') j where j->>'source' = s.source::text and not nouvelle_source),
         jsonb_build_object('source', s.source, 'operation', s.operation, 'revision', s.revision,
@@ -333,6 +429,21 @@ begin
       from coreflow_private.plan_sources(projet.id, (p_input->>'pfmea')::uuid) s;
     if jsonb_array_length(ecarts) > 0 or jsonb_array_length(lignes) = 0 then
       return jsonb_build_object('id', version.id, 'issues', ecarts, 'emptySource', jsonb_array_length(lignes) = 0);
+    end if;
+    if jsonb_array_length(lignes) > 2000 then raise exception 'plan_invalid' using errcode = '23514'; end if;
+    if nouvelle_source then
+      select coalesce(jsonb_agg(c.ligne order by c.ligne->>'source') filter (where c.ligne is not null), '[]'::jsonb),
+        coalesce(jsonb_agg(c.ecart order by c.ecart->>'nextSource', c.ecart->>'previousSource'), '[]'::jsonb)
+        into lignes, comparaison
+      from coreflow_private.plan_comparer(projet.id, (contenu->>'pfmea')::uuid,
+        (p_input->>'pfmea')::uuid, contenu->'rows') c;
+      revue := md5(jsonb_build_array(version.id, p_etag, p_input->>'pfmea', comparaison)::text);
+      if (p_input @> '{"replace":true}') is distinct from true then
+        return jsonb_build_object('id', version.id, 'replacement', jsonb_build_object('review', revue, 'changes', comparaison));
+      end if;
+      if p_input->>'review' is distinct from revue then raise exception 'plan_replacement_review' using errcode = '23514'; end if;
+      insert into coreflow_private.plan_remplacement(version_id, etag, acteur, avant, comparaison)
+        values (version.id, p_etag, auth.uid(), contenu, comparaison);
     end if;
     if contenu->>'pfmea' = p_input->>'pfmea' and contenu->'rows' = lignes then
       return jsonb_build_object('id', version.id);
@@ -345,6 +456,14 @@ begin
        or jsonb_typeof(p_input->'criteria') is distinct from 'string' or length(p_input->>'criteria') > 4000 then
       raise exception 'plan_invalid' using errcode = '23514';
     end if;
+    if exists (
+      select 1 from jsonb_array_elements(lignes) x(row)
+      where jsonb_typeof(x.row) is distinct from 'object'
+        or exists (select 1 from unnest(array['source','operation','revision','station','instrument']) k
+          where x.row->>k is not null and not pg_input_is_valid(x.row->>k, 'uuid'))
+        or exists (select 1 from unnest(array['frequency','method','reaction','justification']) k
+          where x.row->>k is not null and jsonb_typeof(x.row->k) <> 'string')
+    ) then raise exception 'plan_invalid' using errcode = '23514'; end if;
     if jsonb_array_length(lignes) <> jsonb_array_length(contenu->'rows')
        or (select count(distinct j->>'source') from jsonb_array_elements(lignes) j) <> jsonb_array_length(lignes) then
       raise exception 'plan_source_mismatch' using errcode = '23514';
@@ -396,6 +515,9 @@ begin
     end loop;
     contenu := contenu || jsonb_build_object('rows', lignes, 'criteria', btrim(p_input->>'criteria'));
   elsif p_action in ('verifier','approuver','refuser') then
+    motif := nullif(btrim(p_input->>'reason'), '');
+    if p_action = 'refuser' and (motif is null or jsonb_typeof(p_input->'reason') <> 'string' or length(motif) > 4000)
+    then raise exception 'plan_refusal_reason' using errcode = '23514'; end if;
     if version.statut <> 'verification' or (p_input @> '{"attested":true}') is distinct from true
        or contenu->>'author' = auth.uid()::text
        or exists (select 1 from public.approbation where version_id = version.id and decision = 'refuse') then
@@ -403,7 +525,7 @@ begin
     end if;
     etape_decision := case when exists (select 1 from public.approbation where version_id = version.id
       and etape = 'verification' and decision = 'accepte') then 'approbation' else 'verification' end;
-    if (p_action = 'refuser' and etape_decision is distinct from p_input->>'step')
+    if ((p_action = 'refuser' or p_input ? 'step') and etape_decision is distinct from p_input->>'step')
        or (p_action = 'verifier' and etape_decision <> 'verification') or (p_action = 'approuver' and etape_decision <> 'approbation')
        or exists (select 1 from public.approbation where version_id = version.id and utilisateur_id = auth.uid()) then
       raise exception 'plan_decision' using errcode = '23514';
@@ -424,7 +546,7 @@ begin
         jsonb_build_object('type', 'attestation_authentifiee', 'actor', auth.uid(), 'at', now(),
           'version', version.id, 'step', etape_decision))
       returning id into decision_id;
-    insert into coreflow_private.plan_decision_preuve values (decision_id, qualifications);
+    insert into coreflow_private.plan_decision_preuve values (decision_id, qualifications, case when p_action = 'refuser' then motif end);
     if p_action = 'approuver' then
       update public.version_document set statut = 'approuve' where id = version.id;
     end if;
@@ -470,6 +592,14 @@ end $$;
 
 -- Une version plan programmée ne peut servir au SPC avant sa date d'effet.
 -- Lors d'une révision, comparer la version à la date historique de la mesure.
+create function coreflow_private.plan_publication_applicable(p_document uuid, p_date timestamptz)
+returns setof public.plan_publication language sql stable set search_path = '' as $$
+  select p.* from public.plan_publication p join public.version_document v on v.id = p.version_id
+  where v.document_id = p_document and v.statut = 'publie' and p.date_effet <= p_date
+  order by p.date_effet desc, v.numero desc, p.version_id
+  limit 1;
+$$;
+
 create function coreflow_private.plan_verifier_ligne_spc()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare ligne_version public.version_document;
@@ -478,10 +608,8 @@ begin
   select v.* into ligne_version from public.ligne_controle l
     join public.version_document v on v.id = l.version_id where l.id = new.ligne_id;
   if not found then return new; end if;
-  select pub.version_id into applicable from public.plan_publication pub
-    join public.version_document v on v.id = pub.version_id
-    where v.document_id = ligne_version.document_id and pub.date_effet <= new.date_mesure
-    order by pub.date_effet desc limit 1;
+  select pub.version_id into applicable
+    from coreflow_private.plan_publication_applicable(ligne_version.document_id, new.date_mesure) pub;
   if (applicable is not null and applicable <> ligne_version.id)
      or (applicable is null and exists
        (select 1 from public.plan_publication pub where pub.version_id = ligne_version.id)) then
@@ -500,17 +628,17 @@ begin
     raise exception 'plan_access' using errcode = '42501';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', v.id, 'label', d.libelle, 'number', v.numero,
+    select jsonb_agg(jsonb_build_object('id', v.id, 'document', d.id, 'label', d.libelle, 'number', v.numero,
       'effective', pub.date_effet, 'station', p_poste, 'operation', o.libelle, 'characteristic', r.designation,
+      'operationId', o.id, 'revisionId', r.id, 'instrumentId', i.id,
+      'specification', jsonb_build_object('revisionNumber', r.numero, 'nominal', r.nominal, 'lower', r.lsl,
+        'upper', r.usl, 'unit', r.unite, 'criterion', r.critere_attribut),
       'method', l.methode, 'frequency', l.frequence, 'sampling', l.echantillon, 'instrument', i.code,
       'reaction', l.reaction, 'reminder', (j->>'reminder')::int, 'line', l.id,
-      'qualification', q.result->>'state') order by d.libelle, o.ordre, l.id)
+      'qualification', q.result->>'state', 'qualificationCheckedAt', q.result->>'checkedAt')
+      order by d.libelle, o.ordre, l.id)
     from public.document d
-    join lateral (
-      select p.* from public.plan_publication p join public.version_document v on v.id = p.version_id
-      where v.document_id = d.id and v.statut = 'publie' and p.date_effet <= now()
-      order by p.date_effet desc limit 1
-    ) pub on true
+    cross join lateral coreflow_private.plan_publication_applicable(d.id, now()) pub
     join public.version_document v on v.id = pub.version_id
     join public.ligne_controle l on l.version_id = v.id and l.poste_id = p_poste
     join public.source_controle s on s.ligne_id = l.id
@@ -527,6 +655,8 @@ end $$;
 
 revoke execute on function
   coreflow_private.plan_projet(uuid,text), coreflow_private.plan_sources(uuid,uuid),
+  coreflow_private.plan_comparer(uuid,uuid,uuid,jsonb),
+  coreflow_private.plan_publication_applicable(uuid,timestamptz),
   coreflow_private.plan_verifier_ligne_spc(), coreflow_private.plan_qualification(uuid,uuid,uuid,uuid,timestamptz,text), coreflow_private.plan_lignes(uuid),
   public.plan_surveillance_lire(uuid,uuid), public.plan_surveillance_qualifier(uuid,uuid,uuid,text),
   public.plan_surveillance_creer(uuid,uuid,text,text,text),

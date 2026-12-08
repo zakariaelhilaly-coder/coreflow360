@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { can, type AccessContext } from '@/services/permissions/access'
 import { actOnPlan, controlPlanErrorKey, createControlPlan, draftPayload, loadControlPlans, loadPlanProjects } from './control-plan-service'
 import { planType, readyForReview, type Plan, type PlanAction, type PlanData,
-  type PlanType, type PlanVersion, type Source } from './control-plan-model'
+  type PlanType, type PlanVersion, type ReplacementReview, type Source, type SourceChange } from './control-plan-model'
 import { ControlRow } from './control-plan-row'
 import { StationWorkspace } from './control-plan-station'
 import './control-plan.css'
@@ -175,16 +175,17 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [attested, setAttested] = useState(false)
-  const [replaceSource, setReplaceSource] = useState(false)
+  const [replacement, setReplacement] = useState<ReplacementReview>()
+  const [refusalReason, setRefusalReason] = useState('')
   const [effective, setEffective] = useState('')
   const mayEdit = can(context, 'plan', 'U') && can(context, 'amdec', 'R')
   const mayDecide = can(context, 'plan', 'V')
-  const legacy = version.author === null && (mayEdit || mayDecide)
+  const legacy = version.legacy ?? (version.author === null && (mayEdit || mayDecide))
   const editable = mayEdit && version.status === 'brouillon' && !legacy
   const rejected = version.decisions.some(decision => !decision.accepted)
   const verified = version.decisions.some(decision => decision.step === 'verification' && decision.accepted)
   const deciding = mayDecide && version.status === 'verification' && version.author !== actor && !legacy && !rejected
-  const mayRevise = can(context, 'plan', 'C') && !legacy && version.number === plan.versions[0].number &&
+  const mayRevise = can(context, 'plan', 'C') && version.number === plan.versions[0].number &&
     (version.status === 'approuve' || version.status === 'publie' || rejected)
   const replacing = Boolean(version.pfmea && source && source !== version.pfmea)
   const changed = rows !== version.rows || criteria !== version.criteria
@@ -221,17 +222,22 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
     }
     setBusy(true)
     try {
-      if (name === 'generer') input = { pfmea: source, replace: replacing && replaceSource }
+      if (name === 'generer') input = replacing && replacement
+        ? { pfmea: source, replace: true, review: replacement.review } : { pfmea: source }
       if (name === 'verifier' || name === 'approuver' || name === 'refuser') {
         input = { attested, step: verified ? 'approbation' : 'verification' }
+        if (name === 'refuser') input.reason = refusalReason.trim()
       }
       if (name === 'publier') input = { effective: new Date(effective).toISOString() }
       const result = await actOnPlan(project, version.id, version.etag, name, input)
       if (result.issues?.length) setIssues(result.issues)
       else if (result.emptySource) setError('emptySource')
+      else if (result.replacement) setReplacement(result.replacement)
       else onSaved(result.id)
     } catch (failure) {
-      setError(controlPlanErrorKey(failure))
+      const message = controlPlanErrorKey(failure)
+      if (message === 'replacementReviewRequired') setReplacement(undefined)
+      setError(message)
     } finally {
       setBusy(false)
     }
@@ -265,7 +271,7 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
       </>}
       {tab === 'origins' && <>
         <label>{tr('source')}<select aria-label={tr('source')} value={source} disabled={!editable || Boolean(version.pfmea && !version.parent)}
-          onChange={event => { setSource(event.target.value); setIssues([]); setSourceError(''); setReplaceSource(false) }}>
+          onChange={event => { setSource(event.target.value); setIssues([]); setSourceError(''); setReplacement(undefined) }}>
           <option value="">{tr('select')}</option>
           {data.pfmeas.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></label>
@@ -274,19 +280,23 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
         {origins?.pfmea === source && <ul>{origins.rows.map(item => <li key={item.source}>
           {tr('kinds.' + item.kind)} · {item.description}{item.issue && <> · {tr('issues.' + item.issue)}</>}
         </li>)}</ul>}
-        {editable && replacing && <label className="control-plan-check">
-          <input type="checkbox" checked={replaceSource} onChange={event => setReplaceSource(event.target.checked)} />
-          {tr('replaceSource')}
-        </label>}
-        {editable && <Button disabled={!source || (replacing && !replaceSource)} onClick={() => void action('generer')}>{tr('generate')}</Button>}
+        {replacing && replacement && <div role="status">
+          <p>{tr('replaceSource')}</p>
+          <SourceChanges changes={replacement.changes} />
+        </div>}
+        {editable && <Button disabled={!source} onClick={() => void action('generer')}>
+          {tr(replacing ? replacement ? 'confirmReplacement' : 'compareSource' : 'generate')}
+        </Button>}
       </>}
       {tab === 'workflow' && <>
         <DecisionHistory version={version} />
         {deciding && <>
           <label className="control-plan-check"><input type="checkbox" checked={attested} onChange={event => setAttested(event.target.checked)} />{tr('attest')}</label>
+          <label>{tr('refusalReason')}<textarea maxLength={4000} value={refusalReason}
+            onChange={event => setRefusalReason(event.target.value)} /></label>
           <div className="control-plan-toolbar">
             <Button disabled={!attested} onClick={() => void action(verified ? 'approuver' : 'verifier')}>{tr(verified ? 'approve' : 'verify')}</Button>
-            <Button variant="outline" disabled={!attested} onClick={() => void action('refuser')}>{tr('refuse')}</Button>
+            <Button variant="outline" disabled={!attested || !refusalReason.trim()} onClick={() => void action('refuser')}>{tr('refuse')}</Button>
           </div>
         </>}
         {mayDecide && version.status === 'approuve' && !legacy && <>
@@ -299,6 +309,15 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
         <Button variant="outline" onClick={() => onSelect(item.id)}>{tr('version')} {item.number} · {tr('statuses.' + item.status)}</Button>
         {item.effective && <p>{tr('effective')} · {new Date(item.effective).toLocaleString(i18n.language)}</p>}
         <DecisionHistory version={item} />
+        {(item.replacements ?? []).map(archive => <details key={archive.at}>
+          <summary>{tr('replacementArchive')} · {new Date(archive.at).toLocaleString(i18n.language)}</summary>
+          <SourceChanges changes={archive.changes} />
+          {archive.rows.map((row, index) => <div key={row.source ?? index}>
+            <ControlRow project={project} row={row} index={index} data={data}
+              editable={false} canCheck={false} onChange={() => {}} />
+            {row.justification && <p>{tr('justification')} · {row.justification}</p>}
+          </div>)}
+        </details>)}
       </li>)}</ul>}
     </fieldset>
     {busy && <p role="status">{tr('busy')}</p>}
@@ -308,10 +327,20 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
   </section>
 }
 
+function SourceChanges({ changes }: { changes: SourceChange[] }) {
+  const { t } = useTranslation()
+  return <ul>{changes.map(item => <li key={`${item.previousSource}:${item.nextSource}`}>
+    {t('controlPlan.sourceChanges.' + item.state)} · {item.previousDescription ?? item.nextDescription}
+    {item.previousDescription && item.nextDescription && item.previousDescription !== item.nextDescription &&
+      <> → {item.nextDescription}</>}
+  </li>)}</ul>
+}
+
 function DecisionHistory({ version }: { version: PlanVersion }) {
   const { t, i18n } = useTranslation()
   return <ul>{version.decisions.map((decision, index) => <li key={decision.at + index}>
     {t('controlPlan.steps.' + decision.step)} · {t(decision.accepted ? 'controlPlan.decisionAccepted' : 'controlPlan.decisionRejected')}
     {' · '}{decision.actor}{' · '}{new Date(decision.at).toLocaleString(i18n.language)}
+    {decision.reason && <> · {decision.reason}</>}
   </li>)}</ul>
 }

@@ -98,6 +98,8 @@ function QualificationDetails({ result, historical }: { result: Qualification; h
       <strong>{historical && <>{tr('recordedQualification')} ? </>}{tr('states.' + result.state)}</strong>
       {result.checkedAt && <p>{new Date(result.checkedAt).toLocaleString(i18n.language)}</p>}
       <p>{tr('msa')} · {tr('states.' + result.msaState)} {result.msaId && <small>{result.msaId}</small>}</p>
+      {result.msaVersionId && <p>{tr('msa')} · {tr('version')} <small>{result.msaVersionId}</small></p>}
+      {result.msaDue && <p>{tr('msa')} · {tr('due')} · {new Date(result.msaDue).toLocaleString(i18n.language)}</p>}
       <p>{tr('calibration')} · {tr('states.' + result.calibrationState)} {result.calibrationId && <small>{result.calibrationId}</small>}</p>
       {result.calibrationDue && <p>{tr('due')} · {new Date(result.calibrationDue).toLocaleString(i18n.language)}</p>}
       {result.restrictions && <p>{result.restrictions}</p>}

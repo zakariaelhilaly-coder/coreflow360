@@ -96,6 +96,31 @@ test('identifie le contrôle PFMEA sans caractéristique et conserve le brouillo
   expect(screen.queryByLabelText('Fréquence', { exact: true })).toBeNull()
 })
 
+test('compare les PFMEA avant de demander le remplacement versionné', async () => {
+  const alternative = id(16)
+  const revised = { ...draft, number: 2, parent: id(17) }
+  services.loadControlPlans.mockResolvedValue({
+    ...fixture, pfmeas: [...fixture.pfmeas, { id: alternative, label: 'PFMEA v2' }],
+    plans: [{ ...fixture.plans[0], versions: [revised] }],
+  })
+  services.actOnPlan.mockResolvedValueOnce({ id: draft.id, replacement: {
+    review: 'aperçu-serveur', changes: [{
+      state: 'modified', previousSource: row.source, nextSource: id(18),
+      previousDescription: 'Mesurer', nextDescription: 'Mesurer à deux points',
+    }],
+  } }).mockResolvedValueOnce({ id: draft.id })
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Sources PFMEA' }))
+  fireEvent.change(screen.getByLabelText('Version PFMEA source'), { target: { value: alternative } })
+  fireEvent.click(screen.getByRole('button', { name: 'Comparer les versions PFMEA' }))
+  expect(await screen.findByText(/Modifié · Mesurer.*Mesurer à deux points/)).toBeTruthy()
+  expect(services.actOnPlan).toHaveBeenNthCalledWith(1, project, draft.id, draft.etag, 'generer', { pfmea: alternative })
+  fireEvent.click(screen.getByRole('button', { name: 'Appliquer la nouvelle PFMEA' }))
+  await waitFor(() => expect(services.actOnPlan).toHaveBeenNthCalledWith(2, project, draft.id, draft.etag, 'generer', {
+    pfmea: alternative, replace: true, review: 'aperçu-serveur',
+  }))
+})
+
 test('n’affiche pas la décision du rédacteur dans le workflow et requiert une attestation des décideurs', async () => {
   services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0],
     versions: [{ ...draft, status: 'verification' }] }] })
@@ -108,6 +133,21 @@ test('n’affiche pas la décision du rédacteur dans le workflow et requiert un
   services.actOnPlan.mockResolvedValue({ id: draft.id })
   fireEvent.click(verification)
   await waitFor(() => expect(services.actOnPlan).toHaveBeenCalledWith(project, draft.id, draft.etag, 'verifier', { attested: true, step: 'verification' }))
+})
+
+test('exige un motif et une attestation pour un refus du plan', async () => {
+  services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0],
+    versions: [{ ...draft, status: 'verification' }] }] })
+  services.actOnPlan.mockResolvedValue({ id: draft.id })
+  await open(context, id(13))
+  fireEvent.click(screen.getByRole('button', { name: 'Validation' }))
+  fireEvent.click(screen.getByRole('checkbox'))
+  const refusal = screen.getByRole<HTMLButtonElement>('button', { name: 'Refuser' })
+  expect(refusal.disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText('Motif du refus'), { target: { value: 'Instruction à préciser' } })
+  fireEvent.click(refusal)
+  await waitFor(() => expect(services.actOnPlan).toHaveBeenCalledWith(project, draft.id, draft.etag,
+    'refuser', { attested: true, step: 'verification', reason: 'Instruction à préciser' }))
 })
 
 test('consomme la lecture au poste en anglais sans actions d’écriture pour l’opérateur', async () => {
