@@ -202,6 +202,15 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
   async function action(name: PlanAction) {
     setError('')
     setIssues([])
+    let input: import('@/types/database.types').Json = {}
+    if (name === 'enregistrer' || name === 'soumettre') {
+      const payload = draftPayload(rows, criteria)
+      if (!payload.success) {
+        setError('invalid')
+        return
+      }
+      input = payload.data
+    }
     if (name === 'soumettre' && !readyForReview(rows, plan.type, criteria)) {
       setError('incomplete')
       return
@@ -212,8 +221,6 @@ function PlanDetails({ project, plan, version, data, actor, context, onSelect, o
     }
     setBusy(true)
     try {
-      let input: import('@/types/database.types').Json = {}
-      if (name === 'enregistrer' || name === 'soumettre') input = draftPayload(rows, criteria)
       if (name === 'generer') input = { pfmea: source, replace: replacing && replaceSource }
       if (name === 'verifier' || name === 'approuver' || name === 'refuser') {
         input = { attested, step: verified ? 'approbation' : 'verification' }

@@ -71,6 +71,14 @@ test('soumet les lignes complètes avec leur source et recharge la version proje
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Soumettre à vérification' })).toBeNull())
 })
 
+test.each(['Enregistrer', 'Soumettre à vérification'])('signale un rappel hors limites avant %s', async action => {
+  await open()
+  fireEvent.change(screen.getByLabelText(/Rappel/), { target: { value: '1000000' } })
+  fireEvent.click(screen.getByRole('button', { name: action }))
+  expect(screen.getByRole('alert').textContent).toContain('Vérifiez les champs')
+  expect(services.actOnPlan).not.toHaveBeenCalled()
+})
+
 test('n’affiche pas la décision du rédacteur dans le workflow et requiert une attestation des décideurs', async () => {
   services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0],
     versions: [{ ...draft, status: 'verification' }] }] })

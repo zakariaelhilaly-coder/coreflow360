@@ -57,8 +57,10 @@ export async function actOnPlan(project: string, version: string, etag: number, 
   return actionResult.parse(data)
 }
 
+const draftSchema = z.object({ rows: planRow.array().max(2000), criteria: z.string().max(4000) })
+
 export function draftPayload(rows: PlanRow[], criteria: string) {
-  return { rows: planRow.array().parse(rows), criteria: z.string().max(4000).parse(criteria) }
+  return draftSchema.safeParse({ rows, criteria })
 }
 
 export async function checkQualification(project: string, row: PlanRow) {

@@ -62,3 +62,29 @@ Le candidat ajoute les instantanés et preuves de décision privés, le journal 
 3. Sur un environnement de recette séparé, comparer l’historique des migrations, vérifier sauvegarde et restauration, puis appliquer la version validée. Vérifier que le cache de schéma PostgREST expose les cinq RPC et régénérer les types Supabase depuis ce schéma. Recetter via de vraies sessions Auth et le client PostgREST avant toute décision d’activation sur l’environnement partagé.
 4. Avec des comptes de recette de plusieurs entreprises, sites et projets, vérifier l’anonyme, le rôle insuffisant, une session révoquée, une appartenance suspendue avec jeton encore valide, l’accès atelier limité au poste demandé, la confidentialité du contenu brouillon et des preuves, et l’audit en ajout seul. Tester deux sessions concurrentes pour génération, soumission et publication, puis la révision à date future et l’historique SPC/PPAP.
 5. Recetter sur appareil l’enchaînement publication, affichage au poste, rappel, coupure réseau, fermeture, redémarrage et resynchronisation. Vérifier la durée de validité du cache et l’effet d’une révocation avant de clore PDS-05.
+
+## M05.4 · Base AMDEC et contrats de raccordement
+
+Zakaria a développé l’AMDEC initiale, puis Aya l’a reprise et terminée. La reprise d’interface `c9483cf` et le raccordement du routage `0c76c52` sont disponibles sur GitHub. Le commit `0c76c52` est déjà intégré dans `origin/develop` par `b21347e`. Aya commence le MSA et prendra ensuite la métrologie intelligente. Malak finalise exclusivement le Plan.
+
+### AMDEC → Plan · PDS-01, APQP-04 et TRA-01/02
+
+Le Plan doit consommer la projection SQL du workflow AMDEC intégré. À la soumission AMDEC, `amdec_workflow` appelle `amdec_projeter`. La projection du contrôle suit `controle_amdec → risque → mode_defaillance → fonction → structure_amdec`. Le champ `characteristic` de la fonction renseigne `risque_caracteristique.revision_caracteristique_id`. Il est facultatif dans AMDEC. Une PFMEA approuvée peut donc contenir un contrôle dont le Plan ne sait pas déterminer la révision. Remonter l’écart à la source et demander la correction via une nouvelle version PFMEA si la version est approuvée. La génération du Plan doit préserver le contrôle source et la version PFMEA exacte, puis choisir l’opération la plus proche dans l’arbre 4M.
+
+Recetter la génération depuis une PFMEA créée, soumise et approuvée avec le workflow intégré. Inclure un contrôle de prévention, un de détection, un nœud 4M dont l’opération vient d’un parent et une révision APQP exacte. Tester les références manquantes, la lecture bornée au projet, le rejeu sans doublon et une nouvelle PFMEA dont les identifiants de contrôle changent. Le choix de conserver des champs de rédaction lors d’un changement de version PFMEA exige une règle de correspondance explicite.
+
+### MSA et métrologie intelligente → Plan · PDS-04, MSA-05 et S03
+
+La branche `origin/feature/msa` à `ec9051b` est un point d’observation du chantier MSA démarré. Le contrat public observé `msa_qualification(instrument, projet, révision, méthode de mesure, domaine, date)` exige `msa:R`. Il ne peut pas être le contrat direct de lecture au poste pour l’opérateur, dont le droit est `plan:R`.
+
+| Interface à convenir avec Aya | Données et règles attendues par le Plan |
+| --- | --- |
+| Qualification MSA | Projet/site, instrument, révision exacte de caractéristique, méthode de mesure codifiée, domaine/contextualisation et date de vérification. Renvoyer le verdict motivé, les restrictions, les versions exactes de l’étude et de l’étalonnage, leur échéance et la décision de non-applicabilité. Fixer le traitement des ex æquo, des preuves insuffisantes et des conditions nécessitant une décision qualité. |
+| Métrologie intelligente | Identifiant d’instrument stable dans son site, statut opérationnel, date d’effet et de constat du statut, références d’étalonnage et échéance. Définir le contrat de révocation et la visibilité pour chaque rôle. Les capteurs, protocoles et algorithmes relèvent du chantier d’Aya. |
+| Usage par Plan et SPC | Fournir une projection limitée aux droits du module appelant. Figer les traces de décision et les preuves historiques, réévaluer à la prise d’effet et à la date de mesure selon le parcours. Encadrer la durée du cache et le blocage en cas de preuve périmée ou insuffisante. |
+
+### Travaux indépendants côté Plan
+
+- PDS-01 et TRA-01/02. Recette de la projection AMDEC réelle et restitution des écarts par contrôle, avec un jeu d’essai local.
+- PDS-02, PDS-03 et TRA-04/05. Durcir les validations, le rejeu et les transitions. Vérifier l’immuabilité, les références et l’audit indépendamment du futur résolveur. Les bornes de saisie des lignes sont désormais validées avant les actions d’enregistrement et de soumission.
+- PDS-05 et MOB-02/08. Préparer la consommation de l’instantané publié au poste, la gestion de date d’effet, les rappels et la recette du cache en local avec des verdicts de qualification de recette. Toute décision réelle reste soumise au serveur et au contrat validé avec Aya.
