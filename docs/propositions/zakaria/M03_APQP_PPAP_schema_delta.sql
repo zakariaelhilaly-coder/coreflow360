@@ -72,9 +72,6 @@ alter table public.dossier_ppap
   add column decision_client text,
   add column date_decision_client timestamptz,
   add column commentaire_client text,
-  add constraint dossier_ppap_document_projet_fk
-    foreign key (document_id, projet_id)
-    references public.document (id, projet_id),
   add constraint dossier_ppap_version_projet_fk
     foreign key (version_id, document_id, projet_id)
     references public.version_document (id, document_id, projet_id),
@@ -86,16 +83,8 @@ alter table public.dossier_ppap
 alter table public.element_ppap
   add column exigence_client text,
   add column motif_non_applicable text,
-  add constraint element_ppap_version_projet_fk
-    foreign key (version_id, projet_id)
-    references public.version_document (id, projet_id),
   add constraint element_ppap_non_applicable_motif_ck
     check (applicabilite or nullif(btrim(motif_non_applicable), '') is not null) not valid;
-
-alter table public.preuve_ppap
-  add constraint preuve_ppap_version_projet_fk
-    foreign key (version_document_id, projet_id)
-    references public.version_document (id, projet_id);
 
 create index projet_responsable_idx on public.projet (responsable_id);
 create index projet_site_echeance_idx on public.projet (site_id, echeance);
@@ -103,7 +92,8 @@ create index phase_projet_echeance_idx on public.phase (projet_id, echeance);
 create index livrable_projet_echeance_idx on public.livrable (projet_id, echeance);
 create index jalon_projet_echeance_idx on public.jalon (projet_id, echeance);
 create index revision_caracteristique_version_idx on public.revision_caracteristique (version_id);
-create index element_ppap_version_idx on public.element_ppap (version_id, numero);
+-- `element_ppap_version_idx` et les FK de périmètre de preuve/élément existent déjà
+-- dans les migrations actives ; aucune duplication n'est proposée ici.
 
 -- Pas de GRANT de table : les privilèges directs restent inchangés.
 -- Les RPC SECURITY DEFINER et leurs contrôles de périmètre sont définis après

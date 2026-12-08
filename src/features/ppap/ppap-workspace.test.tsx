@@ -1,0 +1,362 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import '@/i18n'
+import type { AccessContext } from '@/services/permissions/access'
+import type { PpapData, PpapDossier } from './ppap-types'
+import { PPAPWorkspace } from './ppap-workspace'
+import { afterEach } from 'vitest'
+
+const { loadPPAP, loadPPAPApprovals, downloadPPAPProof } = vi.hoisted(() => ({
+  loadPPAP: vi.fn(), loadPPAPApprovals: vi.fn(), downloadPPAPProof: vi.fn(),
+}))
+vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, downloadPPAPProof }))
+
+const projectId = '11111111-1111-4111-8111-111111111111'
+const productId = '22222222-2222-4222-8222-222222222222'
+const documentId = '33333333-3333-4333-8333-333333333333'
+const versionId = '44444444-4444-4444-8444-444444444444'
+const companyId = '55555555-5555-4555-8555-555555555555'
+const siteId = '66666666-6666-4666-8666-666666666666'
+
+function dossier(id: string, label: string, status: string, level: number, proofsCount: number, versionCount = 1): PpapDossier {
+  const versions = Array.from({ length: versionCount }, (_, index) => ({
+    id: index ? `${versionId.slice(0, -1)}${index}` : versionId,
+    document_id: documentId, projet_id: projectId, numero: index + 1,
+    statut: index === 0 ? status : 'brouillon', instantane: null, fichier: null, proofsCount: 0,
+  }))
+  const elements = Array.from({ length: 18 }, (_, index) => ({
+    id: `77777777-7777-4777-8777-${String(index + 1).padStart(12, '0')}`,
+    version_id: versions[0]!.id, projet_id: projectId, numero: index + 1, applicabilite: index !== 12,
+    statut: index < proofsCount ? 'preuve_liee' : 'a_fournir', proofs: index < proofsCount ? [{
+      element_id: `77777777-7777-4777-8777-${String(index + 1).padStart(12, '0')}`, version_document_id: versionId, projet_id: projectId,
+      version: { id: versionId, document_id: documentId, projet_id: projectId, numero: 2, statut: 'approuve', instantane: null, fichier: null },
+      document: { id: documentId, projet_id: projectId, type: 'qualite', libelle: `Preuve-EDR-P${index + 1}-R02` },
+    }] : [],
+    justification: index === 12 ? 'Pièce non visible dans ce scénario.' : null,
+  }))
+  return {
+    id, projet_id: projectId, document_id: documentId, niveau: level, statut: status,
+    project: { id: projectId, entreprise_id: companyId, site_id: siteId, produit_id: productId, client: 'Atlas Motors', statut: 'actif' },
+    product: { id: productId, reference: 'EDR-42', designation: 'Réducteur électrique e-Drive' },
+    document: { id: documentId, projet_id: projectId, type: 'ppap', libelle: label },
+    versions, elements, versionIsAmbiguous: versionCount > 1,
+  }
+}
+
+const one = dossier('dossier-one', 'PPAP EDR-42', 'approuve', 3, 9)
+const two = { ...dossier('dossier-two', 'PPAP HAP-08', 'brouillon', 1, 0, 2), project: { ...dossier('dossier-two', 'PPAP HAP-08', 'brouillon', 1, 0, 2).project!, client: 'Aster Lubrifiants' }, product: { ...dossier('dossier-two', 'PPAP HAP-08', 'brouillon', 1, 0, 2).product!, reference: 'HAP-08', designation: 'Pompe à huile haute pression' } }
+const fixture: PpapData = {
+  dossiers: [one, two], projects: [one.project!], products: [one.product!], unavailable: [], previewOnly: true,
+  customerRequirements: [
+    { client: 'Atlas Motors', version: 'Atlas PPAP 2026.1', effectiveDate: '2026-01-15', level: 3, elementNumber: 1, required: true, document: 'Plan de définition révision C', previewOnly: true },
+    { client: 'Atlas Motors', version: 'Atlas PPAP 2026.1', effectiveDate: '2026-01-15', level: 3, elementNumber: 13, required: false, document: 'Exemption aspect client', previewOnly: true },
+  ],
+}
+const context: AccessContext = {
+  entreprise_id: companyId, entreprise: 'Atlas', site_id: siteId, site: 'Kénitra', projet_id: null,
+  projet: null, droits: ['ppap:R', 'ppap:C'],
+}
+
+afterEach(async () => {
+  cleanup()
+  await (await import('@/i18n')).default.changeLanguage('fr')
+})
+
+function open(access = context) {
+  return render(<PPAPWorkspace context={access} />)
+}
+
+describe('PPAPWorkspace', () => {
+  beforeEach(() => {
+    loadPPAP.mockReset().mockResolvedValue(fixture)
+    loadPPAPApprovals.mockReset().mockResolvedValue([])
+    downloadPPAPProof.mockReset()
+  })
+
+  it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
+    open()
+    expect(await screen.findByText('PPAP · Dossier de soumission')).toBeTruthy()
+    expect(screen.getByText('Dossiers accessibles')).toBeTruthy()
+    expect(screen.getByText('Niveau 5')).toBeTruthy()
+    expect(screen.getAllByText('En préparation').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Approuv\u00e9s').length).toBeGreaterThan(0)
+    expect(screen.getByText('53%')).toBeTruthy()
+  })
+
+  it('recherche avec ou sans accents', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    expect(screen.queryByText(projectId)).toBeNull()
+    expect(screen.getByText(/EDR-42 · Réducteur électrique e-Drive · Atlas Motors/)).toBeTruthy()
+    const search = screen.getByPlaceholderText(/Rechercher référence/)
+    fireEvent.change(search, { target: { value: 'reducteur' } })
+    expect(screen.getByTestId('ppap-results-count').textContent).toContain('1 / 2 dossiers')
+    expect(screen.getByText('PPAP EDR-42')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'Réducteur' } })
+    expect(screen.getByTestId('ppap-results-count').textContent).toContain('1 / 2 dossiers')
+  })
+
+  it('filtre par statut et niveau et compte les résultats', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.change(screen.getByLabelText('Tous les statuts'), { target: { value: 'approuve' } })
+    fireEvent.change(screen.getByLabelText('Tous les niveaux'), { target: { value: '3' } })
+    expect(screen.getByText('1 / 2 dossiers')).toBeTruthy()
+    expect(screen.getByText('PPAP EDR-42')).toBeTruthy()
+  })
+
+  it('ouvre le détail et navigue entre les onglets disponibles et en attente', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Détail du dossier PPAP EDR-42/ }))
+    expect(screen.getByRole('heading', { name: 'PPAP EDR-42' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+    expect(screen.getByRole('heading', { name: 'Mandat de soumission de pièce (PSW)' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'FAI' }))
+    expect(screen.getByRole('heading', { name: 'Formulaire 1 · Identification et responsabilité de la pièce' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Vue d’ensemble' }))
+    expect(screen.getAllByText(/ne constitue pas une approbation officielle/).length).toBeGreaterThan(0)
+  })
+
+  it('prépare et imprime uniquement un brouillon PSW et maintient les actions serveur désactivées', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    try {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+      const psw = within(screen.getByRole('heading', { name: 'Mandat de soumission de pièce (PSW)' }).closest('section')!)
+      fireEvent.change(psw.getByLabelText('Révision de conception'), { target: { value: 'Révision D' } })
+      for (const label of ['Générer le PSW', 'Soumettre à vérification', 'Signer le PSW', 'Télécharger le PSW']) {
+        const button = psw.getByRole('button', { name: label }) as HTMLButtonElement
+        expect(button.disabled).toBe(true)
+        expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBeTruthy()
+      }
+      expect(psw.getByText(/deux personnes habilitées distinctes/)).toBeTruthy()
+      expect(psw.getByText(/Aucune signature PSW traçable/)).toBeTruthy()
+      fireEvent.click(psw.getByRole('button', { name: 'Afficher l’aperçu imprimable' }))
+      const printable = within(document.querySelector('.ppap-psw-print') as HTMLElement)
+      expect(printable.getByText(/Brouillon non officiel/)).toBeTruthy()
+      expect(printable.getByText('Révision D')).toBeTruthy()
+      expect(printable.getByText(/Les liens documentaires ne déterminent/)).toBeTruthy()
+      fireEvent.click(psw.getByRole('button', { name: 'Imprimer le brouillon' }))
+      expect(print).toHaveBeenCalledOnce()
+      expect(downloadPPAPProof).not.toHaveBeenCalled()
+    } finally {
+      print.mockRestore()
+    }
+  })
+
+  it('prépare les trois formulaires FAI avec des lignes locales conservées entre onglets', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'FAI' }))
+    const fai = within(screen.getByRole('heading', { name: /Préparation de l’inspection/ }).closest('section')!)
+    fireEvent.change(fai.getByLabelText('Référence du rapport FAI'), { target: { value: 'FAI-42' } })
+    fireEvent.click(fai.getByRole('button', { name: 'Formulaire 2' }))
+    const form2 = within(fai.getByRole('group', { name: 'Ligne 1' }))
+    fireEvent.change(form2.getByLabelText('Catégorie'), { target: { value: 'ppapFaiMaterial' } })
+    fireEvent.click(fai.getByRole('button', { name: 'Formulaire 3' }))
+    fireEvent.click(fai.getByRole('button', { name: 'Ajouter une ligne' }))
+    const form3 = within(fai.getByRole('group', { name: 'Ligne 2' }))
+    fireEvent.change(form3.getByLabelText('Résultat constaté'), { target: { value: '12,01' } })
+    fireEvent.change(form3.getByLabelText('Unité'), { target: { value: 'mm' } })
+    expect(form3.getByLabelText('Référence du moyen de contrôle')).toBeTruthy()
+    expect(form3.getByLabelText('Écarts et références des non-conformités')).toBeTruthy()
+    expect(form3.getByLabelText('Références documentaires à vérifier')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'FAI' }))
+    expect(fai.getByDisplayValue('FAI-42')).toBeTruthy()
+    expect(form3.getByDisplayValue('12,01')).toBeTruthy()
+    fireEvent.click(form3.getByRole('button', { name: /Retirer la ligne/ }))
+    expect(fai.queryByDisplayValue('12,01')).toBeNull()
+    fireEvent.click(fai.getByRole('button', { name: 'Formulaire 2' }))
+    expect((form2.getByLabelText('Catégorie') as HTMLSelectElement).value).toBe('ppapFaiMaterial')
+  })
+
+  it('garde la préparation PSW et FAI en lecture seule sans droit de création ou de modification', async () => {
+    open({ ...context, droits: ['ppap:R'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+    expect((screen.getByRole('textbox', { name: 'Fournisseur' }) as HTMLInputElement).readOnly).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'FAI' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Formulaire 3' }))
+    expect((screen.getByRole('textbox', { name: 'Résultat constaté' }) as HTMLInputElement).readOnly).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Ajouter une ligne' })).toBeNull()
+  })
+
+  it('ne reporte pas les saisies ou preuves PSW sur une autre version du dossier', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP HAP-08/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+    const select = screen.getByRole('combobox', { name: 'Choisir une version à consulter' })
+    fireEvent.change(select, { target: { value: versionId } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Fournisseur' }), { target: { value: 'Fournisseur v1' } })
+    fireEvent.change(select, { target: { value: two.versions[1]!.id } })
+    expect((screen.getByRole('textbox', { name: 'Fournisseur' }) as HTMLInputElement).value).toBe('')
+    expect(screen.getByText('v2')).toBeTruthy()
+  })
+
+  it('consulte les preuves à examiner et prépare un retour client sans transmission ni décision enregistrée', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Soumission client' }))
+    expect(screen.getByRole('heading', { name: 'Décision client' })).toBeTruthy()
+    expect(screen.getByText(/Aucune décision client n’est accessible/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Transmettre au client' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Enregistrer la décision client' })).toHaveProperty('disabled', true)
+    expect(screen.getByText('Preuve-EDR-P1-R02', { exact: false })).toBeTruthy()
+    expect(screen.getByText(/liste officielle des pièces à envoyer/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Réserves à consigner'), { target: { value: 'Confirmer avec le client' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Vue d’ensemble' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Soumission client' }))
+    expect(screen.getByDisplayValue('Confirmer avec le client')).toBeTruthy()
+    expect(loadPPAPApprovals).not.toHaveBeenCalled()
+    expect(downloadPPAPProof).not.toHaveBeenCalled()
+  })
+
+  it('lit et distingue les décisions internes de la version explicitement consultée', async () => {
+    loadPPAPApprovals.mockResolvedValueOnce([
+      { id: 'review', etape: 'verification', decision: 'accepte', date_decision: '2026-12-01T12:00:00Z' },
+    ])
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP HAP-08/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Historique et versions' }))
+    expect(screen.getByText(/Sélectionnez une version pour consulter ses décisions/)).toBeTruthy()
+    expect(loadPPAPApprovals).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Consulter la version 1' }))
+    expect(await screen.findByText('Acceptée')).toBeTruthy()
+    expect(loadPPAPApprovals).toHaveBeenCalledWith(versionId)
+    fireEvent.click(screen.getByRole('button', { name: 'Consulter la version 2' }))
+    expect(await screen.findByText(/Aucune décision interne visible/)).toBeTruthy()
+    expect(screen.queryByText('Acceptée')).toBeNull()
+    expect(loadPPAPApprovals).toHaveBeenLastCalledWith(two.versions[1]!.id)
+  })
+
+  it('signale un échec de lecture historique et permet la reprise', async () => {
+    loadPPAPApprovals.mockRejectedValueOnce(new Error('failed'))
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Historique et versions' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('La lecture des décisions internes a échoué.')
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByText(/Aucune décision interne visible/)).toBeTruthy()
+  })
+
+  it('ne sélectionne pas arbitrairement la version courante si plusieurs existent', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP HAP-08/ }))
+    expect(screen.getByText(/Plusieurs versions existent/)).toBeTruthy()
+    expect(screen.getByLabelText('Choisir une version à consulter')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Choisir une version à consulter'), { target: { value: versionId } })
+    fireEvent.click(screen.getByRole('button', { name: '18 éléments' }))
+    expect(screen.getAllByText('Aucune preuve liée').length).toBeGreaterThan(0)
+  })
+
+  it('affiche le catalogue métier et filtre les 18 éléments par source, statut et applicabilité', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: '18 éléments' }))
+    expect(screen.getByRole('heading', { name: 'Dossier de conception' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'PSW' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'PSW' }).closest('.ppap-element-card')?.textContent).toContain('Applicable')
+    expect(screen.getByText(/Pièce non visible dans ce scénario\./)).toBeTruthy()
+    expect(screen.getAllByText(/Preuve-EDR-P/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getAllByText(/Preuve-EDR-P/)[0]!)
+    expect(screen.getAllByText('qualite').length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText('Module source'), { target: { value: 'amdec' } })
+    expect(screen.getByText('2 / 18 éléments')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Module source'), { target: { value: 'all' } })
+    fireEvent.change(screen.getByLabelText('Statut documentaire'), { target: { value: 'non_applicable' } })
+    fireEvent.change(screen.getByLabelText('Applicabilité'), { target: { value: 'false' } })
+    expect(screen.getByText('1 / 18 éléments')).toBeTruthy()
+  })
+
+  it('distingue preuve invalide, version invisible et élément sans enregistrement', async () => {
+    const elements = one.elements.slice(0, 17).map((element, index) => {
+      if (index === 0) return { ...element, statut: 'preuve_invalide' }
+      if (index === 1) return { ...element, proofs: element.proofs.map(proof => ({ ...proof, version: null, document: null })) }
+      return element
+    })
+    loadPPAP.mockResolvedValue({ ...fixture, dossiers: [{ ...one, elements }] })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    expect(screen.queryByText(/\d+%/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '18 éléments' }))
+    expect(screen.getByRole('heading', { name: 'Dossier de conception' }).closest('article')?.textContent).toContain('Preuve invalide')
+    expect(screen.getByRole('heading', { name: 'Modifications techniques approuvées' }).closest('article')?.textContent).toContain('Preuve à vérifier')
+    expect(screen.getByRole('heading', { name: 'PSW' }).closest('article')?.textContent).toContain('Élément non renseigné ou non visible')
+    expect(screen.getByText('18 / 18 éléments')).toBeTruthy()
+  })
+
+  it('ne charge aucun exemple client hors prévisualisation', async () => {
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Niveaux et exigences' }))
+    expect(screen.queryByText(/Atlas PPAP 2026\.1/)).toBeNull()
+  })
+
+  it('présente les cinq niveaux sans règle universelle et balise les exemples réservés à la prévisualisation', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Niveaux et exigences' }))
+    expect(screen.getAllByText(/Niveau [1-5]/).length).toBeGreaterThanOrEqual(5)
+    expect(screen.getByText(/EXEMPLE FICTIF DE PRÉVISUALISATION/)).toBeTruthy()
+    expect(screen.getByText(/Atlas PPAP 2026\.1/)).toBeTruthy()
+    expect(screen.getByText(/Repères généraux à titre indicatif/)).toBeTruthy()
+  })
+
+  it('traduit les intitulés et statuts PPAP en anglais', async () => {
+    const i18n = (await import('@/i18n')).default
+    await i18n.changeLanguage('en')
+    open()
+    expect(await screen.findByText('PPAP · Submission dossier')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'PPAP dossiers' }))
+    fireEvent.click(screen.getByRole('button', { name: /Dossier details PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: '18 elements' }))
+    expect(screen.getByRole('heading', { name: 'Design records' })).toBeTruthy()
+    expect(screen.getAllByText('Proof linked').length).toBeGreaterThan(0)
+  })
+
+  it('indique les données manquantes sans inventer de version ni de date', async () => {
+    loadPPAP.mockResolvedValue({ ...fixture, dossiers: [{ ...two, versions: [], elements: [] }] })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP HAP-08/ }))
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(screen.getByText('Aucune version documentaire visible.')).toBeTruthy()
+  })
+
+  it('affiche un état erreur avec une action de reprise', async () => {
+    loadPPAP.mockRejectedValueOnce(new Error('failed'))
+    open()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    await waitFor(() => expect(loadPPAP).toHaveBeenCalledTimes(2))
+  })
+
+  it('garde la création désactivée et ne confond pas couverture et approbation', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /Préparer un dossier/ }))
+    expect(screen.getByRole('button', { name: 'Création désactivée' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.change(screen.getByLabelText('Projet APQP'), { target: { value: projectId } })
+    fireEvent.change(screen.getByLabelText('Référence (libellé du document)'), { target: { value: 'PPAP-TEST' } })
+    fireEvent.change(screen.getByLabelText('Niveau de soumission'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Vérifier les champs' }))
+    expect(screen.getByText(/Vérification locale uniquement : aucun dossier n’a été créé/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dossiers PPAP' }))
+    fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP EDR-42/ }))
+    expect(screen.getAllByText('Approuv\u00e9').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ne constitue pas une approbation officielle/).length).toBeGreaterThan(0)
+  })
+
+  it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {
+    open({ ...context, droits: ['apqp:R'] })
+    expect(await screen.findByText(/ne permet pas de consulter le PPAP/)).toBeTruthy()
+    expect(loadPPAP).not.toHaveBeenCalled()
+  })
+})

@@ -2,6 +2,9 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { enAdmin, frAdmin } from './administration'
 import { enApqp, frApqp } from './apqp'
+import { enPpap, frPpap } from './ppap'
+import { enPpapSubmission, frPpapSubmission } from './ppap-submission'
+import { enPpapDelivery, frPpapDelivery } from './ppap-delivery'
 
 const slogan = 'Six Core Tools. One Connected Platform.'
 
@@ -71,9 +74,11 @@ i18n.on('languageChanged', (language) => {
   localStorage.setItem('coreflow-language', language)
 })
 void i18n.use(initReactI18next).init({
-  resources: { fr: { translation: { ...fr, ...frAdmin, ...frApqp } }, en: { translation: { ...en, ...enAdmin, ...enApqp } } },
+  resources: { fr: { translation: { ...fr, ...frAdmin, ...frApqp, ...frPpap, ...frPpapSubmission, ...frPpapDelivery } }, en: { translation: { ...en, ...enAdmin, ...enApqp, ...enPpap, ...enPpapSubmission, ...enPpapDelivery } } },
   lng: stored === 'en' ? 'en' : 'fr',
   fallbackLng: 'fr',
   initAsync: false,
   interpolation: { escapeValue: false },
 })
+
+export default i18n

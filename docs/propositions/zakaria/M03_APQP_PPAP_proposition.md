@@ -9,7 +9,7 @@
 - Les triggers `journaliser` inscrivent déjà les mutations des tables en audit append-only. `revision_caracteristique` est immuable dès `approuve` ou `publie`.
 - Le workflow générique est porté par `document`, `version_document`, `approbation`. L’approbation d’une version exige une vérification et une approbation acceptées par deux utilisateurs habilités distincts. Le trigger contrôle également le type du document PPAP.
 - Le schéma APQP actuel n’a pas de RPC d’écriture. `projet` ne porte pas de responsable ou d’échéance. `phase`, `livrable` et `jalon` n’ont pas de dates réelles. `jalon.signature` est un JSON opaque sans lien vers le workflow générique.
-- PPAP n’a pas non plus de RPC. Le schéma ne conserve pas l’exigence client par catégorie/niveau, la décision client, ni une relation de version explicite entre `dossier_ppap` et `element_ppap` (les éléments ont `version_id`, le dossier a son document). La preuve est contrôlée comme approuvée/publiée, mais le trigger existant ne vérifie pas seul qu’elle appartient au même projet que l’élément ; le RPC et une FK composite doivent fermer ce point. Les 18 éléments sont vérifiés à l’approbation, mais aucune fonction ne les crée ni n’associe les preuves.
+- PPAP n’a pas de RPC d’écriture. L’exigence client par catégorie/niveau, la décision client et la version courante du dossier ne sont pas conservées. Les contraintes composites actives lient déjà le dossier à son document/projet, les éléments à leur version/projet et les preuves à leur élément/projet ainsi qu’à la version documentaire/projet. Ne pas reproposer ces FK ; le lien dossier-version doit en revanche relier explicitement la version au document du dossier. Les preuves doivent aussi être autorisées et visibles dans le périmètre métier. Les 18 éléments sont vérifiés à l’approbation, mais aucune fonction ne les crée ni n’associe les preuves.
 
 ## Contrat de sécurité proposé
 
@@ -46,7 +46,7 @@ Pour faciliter l’audit, proposer `motif` obligatoire sur les RPC et une mise �
 - `jalon`: ajouter `date_reelle`, `commentaire`, `reserves text[]`, `decision_proposee` et un lien composite vers la version de document (`version_id, projet_id`). Garder `decision` et `signature` comme résultat final uniquement, alimentés après approbation.
 - `jalon`: ajouter aussi `document_id`; lier le triplet version/document/projet pour empêcher de pointer vers un document d’un autre jalon. Une validation serveur impose `document.type = 'apqp'`.
 - `caracteristique` et `revision_caracteristique`: relier l’identité stable à un `document_id` APQP et chaque révision à une version de ce même document (FK composite incluant projet/document). La nouvelle révision débute en `brouillon`; l’approbation met à jour son statut sans rouvrir l’historique.
-- `dossier_ppap`: relier document et version active. `element_ppap` doit référencer cette même version et ce même projet ; `preuve_ppap` doit avoir une FK composite au projet, en plus du contrôle approved/published. Conserver `version_document` comme source de vérité.
+- `dossier_ppap`: ajouter un lien versionné vers la version active, avec une FK composite `(version_id, document_id, projet_id)` vers `version_document`. Ne pas réajouter les FK actives de périmètre sur `dossier_ppap`, `element_ppap` ou `preuve_ppap`. Le RPC garantit que les 18 éléments et le snapshot appartiennent à la version du dossier. Garder `version_document` comme source de vérité.
 - Index sur `projet(responsable_id)`, `projet(site_id,echeance)`, `phase(projet_id,echeance)`, `livrable(projet_id,echeance)` et `jalon(projet_id,echeance)`.
 
 ## Contrat modèle APQP à décider
@@ -55,15 +55,21 @@ La table `modele.contenu` est un JSON générique sans schéma. Avant l’instan
 
 ## Écritures PPAP à prévoir maintenant
 
+### Contrats proposés (aucune signature RPC PPAP n’existe actuellement)
+
 Créer des RPC avec `ppap:C/U/V` (donc réservé à Qualité selon la matrice actuelle), en s’appuyant sur les mêmes gardes et le workflow documentaire :
 
-1. `ppap_creer_dossier(projet, niveau, modele_client, motif)` : crée document/version brouillon, dossier, puis les 18 éléments pour cette version, initialisés depuis les exigences applicables au niveau et au client.
-2. `ppap_configurer_element(version, numero, applicabilite, statut, commentaire, motif)` : modifie uniquement un élément brouillon ; les 18 numéros sont uniques dans la version.
-3. `ppap_associer_preuve(version, numero, version_document_preuve, motif)` : vérifie même projet, version de preuve approuvée/publiée et droit de lecture de la preuve ; interdit les URL/chemins Storage fournis par le client.
-4. `ppap_soumettre(version, motif)` : vérifie 18 catégories, les éléments manquants, les preuves requises, les éléments non applicables justifiés et les règles client/niveau ; fige le snapshot puis passe en vérification.
-5. `ppap_decider(version, etape, accepte/refuse, signature, motif)` : approbations distinctes via `approbation`; publie le PSW comme document/version signé dans le même workflow. La décision du client reste distincte et doit avoir une fonction/trace dédiée.
+1. Création transactionnelle : créer le `document` PPAP, sa `version_document` brouillon, le `dossier_ppap` et exactement 18 éléments numérotés. Initialiser l’applicabilité depuis une configuration client/niveau publiée et versionnée, sans intégrer une matrice normative non approuvée.
+2. Configuration des éléments : autoriser seulement le brouillon courant ; enregistrer applicabilité, état, commentaire et justification obligatoire de non-applicabilité. Bloquer le changement de numéro et les mutations après soumission.
+3. Association de preuve : accepter une référence de document/version, jamais une URL ou clé Storage fournie par le client ; vérifier statut approuvé/publié, même projet, type et permission de lecture. Une preuve externe nécessite un flux de dépôt sécurisé côté serveur et une provenance externe tracée.
+4. Complétude : calculer côté serveur les catégories applicables, preuves requises/manquantes, justifications, niveau et profil client. Renvoyer un résultat explicatif sans marquer le dossier soumis si une règle échoue.
+5. Soumission : verrouiller le snapshot/éléments et passer la version en vérification via le workflow existant, dans une transaction auditée.
+6. Vérification et approbation : utiliser les lignes `approbation` append-only et le garde existant pour imposer deux acteurs distincts autorisés. La décision de workflow interne ne vaut pas décision du client.
+7. PSW : préparer les données et produire une version de document PPAP selon un gabarit approuvé ; ne considérer le PSW signé qu’après les validations autorisées. Le format, le signataire et la portée juridique restent à arbitrer.
+8. Décision client : contrat séparé, conservant décision, date, acteur, commentaire et preuve/version source, sans confondre décision externe et approbation interne.
+9. Audit : imposer un motif aux commandes mutantes, conserver auteur/contexte/avant-après par les triggers existants et empêcher toute modification des approbations ou versions figées.
 
-Ajouter `version_id` composite sur `dossier_ppap` ou remplacer la relation ambiguë avec une FK de version. Ajouter une table/configuration versionnée des exigences par client et niveau (18 numéros, applicable/requis, preuves attendues). Ajouter au dossier `decision_client`, `date_decision_client`, `commentaire_client`; ne pas confondre cette décision avec l’approbation interne. Le contenu PSW et la signature externe ne sont pas définis dans le MLD actuel.
+Ajouter `version_id` au dossier et une FK composite vers la version de son document. Ajouter une configuration versionnée des exigences par client/niveau (18 numéros, applicabilité, caractère requis, preuves attendues et référence de source). Ajouter au dossier les données de décision client avec l’acteur et la preuve de décision, sans les confondre avec l’approbation interne. Le contenu PSW et la signature externe ne sont pas définis dans le MLD actuel.
 
 ## Décisions à faire valider avant migration exécutable
 
