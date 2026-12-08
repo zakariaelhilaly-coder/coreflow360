@@ -9,6 +9,7 @@ import { enPpapDelivery, frPpapDelivery } from './ppap-delivery'
 const slogan = 'Six Core Tools. One Connected Platform.'
 
 const fr = {
+  amdecStudies: 'Études AMDEC', amdecSelectProject: 'Sélectionnez un projet.',
   headline: slogan,
   description: 'Retrouvez les six Core Tools et les données qualité de votre organisation.',
   accessNotice: 'Les accès sont attribués par votre organisation.',
@@ -38,6 +39,7 @@ const fr = {
 }
 
 const en: typeof fr = {
+  amdecStudies: 'FMEA studies', amdecSelectProject: 'Select a project.',
   headline: slogan,
   description: 'Access your organization’s six Core Tools and quality data.',
   accessNotice: 'Access is granted by your organization.',

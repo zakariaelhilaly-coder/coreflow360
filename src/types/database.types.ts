@@ -14,8 +14,61 @@ export type Database = {
   }
   public: {
     Tables: {
+      amdec_preuve: {
+        Row: {
+          action_cle: string
+          auteur: string
+          chemin: string | null
+          cree_le: string
+          disponible: boolean
+          id: string
+          nom: string
+          taille: number
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_cle: string
+          auteur: string
+          chemin?: never
+          cree_le?: string
+          disponible?: boolean
+          id?: string
+          nom: string
+          taille: number
+          version_id: string
+        }
+        Update: {
+          action_cle?: string
+          auteur?: string
+          chemin?: never
+          cree_le?: string
+          disponible?: boolean
+          id?: string
+          nom?: string
+          taille?: number
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "amdec_preuve_auteur_fkey"
+            columns: ["auteur"]
+            isOneToOne: false
+            referencedRelation: "utilisateur"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "amdec_preuve_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "version_document"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       action_amdec: {
         Row: {
+          description: string | null
           echeance: string | null
           entree_source_id: string | null
           entreprise_id: string
@@ -25,11 +78,14 @@ export type Database = {
           projet_id: string
           recotation: Json | null
           responsable_id: string | null
+          responsable_libelle: string | null
           risque_id: string
+          type: string | null
           type_source: string | null
         }
         ComputedFields: never
         Insert: {
+          description?: string | null
           echeance?: string | null
           entree_source_id?: string | null
           entreprise_id: string
@@ -39,10 +95,13 @@ export type Database = {
           projet_id: string
           recotation?: Json | null
           responsable_id?: string | null
+          responsable_libelle?: string | null
           risque_id: string
+          type?: string | null
           type_source?: never
         }
         Update: {
+          description?: string | null
           echeance?: string | null
           entree_source_id?: string | null
           entreprise_id?: string
@@ -52,7 +111,9 @@ export type Database = {
           projet_id?: string
           recotation?: Json | null
           responsable_id?: string | null
+          responsable_libelle?: string | null
           risque_id?: string
+          type?: string | null
           type_source?: never
         }
         Relationships: [
@@ -3101,6 +3162,8 @@ export type Database = {
       }
       version_document: {
         Row: {
+          amdec_auteur: string | null
+          amdec_revision: number
           document_id: string
           fichier: string | null
           id: string
@@ -3111,6 +3174,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amdec_auteur?: string | null
+          amdec_revision?: number
           document_id: string
           fichier?: string | null
           id?: string
@@ -3120,6 +3185,8 @@ export type Database = {
           statut?: string
         }
         Update: {
+          amdec_auteur?: string | null
+          amdec_revision?: number
           document_id?: string
           fichier?: string | null
           id?: string
@@ -3129,6 +3196,13 @@ export type Database = {
           statut?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "version_document_amdec_auteur_fkey"
+            columns: ["amdec_auteur"]
+            isOneToOne: false
+            referencedRelation: "utilisateur"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "version_document_document_id_projet_id_fkey"
             columns: ["document_id", "projet_id"]
@@ -3143,6 +3217,109 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      amdec_lire_normalise: { Args: { p_version: string }; Returns: Json }
+      amdec_entrees: {
+        Args: { p_projet: string; p_type: string }
+        Returns: {
+          genre: string
+          id: string
+          revision: number
+          texte: string
+          titre: string
+        }[]
+      }
+      amdec_entree_publier: {
+        Args: {
+          p_genre: string
+          p_projet: string
+          p_texte: string
+          p_titre: string
+          p_type: string
+        }
+        Returns: string
+      }
+      amdec_ecart_options: { Args: { p_version: string }; Returns: Json }
+      amdec_ecart_creer: {
+        Args: {
+          p_description: string
+          p_poste: string
+          p_risque: string
+          p_version: string
+        }
+        Returns: string
+      }
+      amdec_journal: {
+        Args: { p_action: string; p_version: string }
+        Returns: {
+          acteur: string
+          apres: Json
+          avant: Json
+          date_evenement: string
+          id: number
+          motif: string
+        }[]
+      }
+      amdec_preuve_reserver: {
+        Args: {
+          p_action: string
+          p_nom: string
+          p_taille: number
+          p_version: string
+        }
+        Returns: Json
+      }
+      amdec_preuve_confirmer: { Args: { p_preuve: string }; Returns: undefined }
+      amdec_enregistrer: {
+        Args: { p_contenu: Json; p_revision: number; p_version: string }
+        Returns: undefined
+      }
+      amdec_responsables: {
+        Args: { p_projet: string }
+        Returns: {
+          id: string
+          nom: string
+        }[]
+      }
+      amdec_preuve_lecture: { Args: { p_preuve: string }; Returns: string }
+      amdec_preuves_a_purger: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          chemin: string
+          id: string
+        }[]
+      }
+      amdec_workflow: {
+        Args: { p_action: string; p_revision: number; p_version: string }
+        Returns: string
+      }
+      amdec_catalogue_lire: {
+        Args: { p_projet: string; p_type: string }
+        Returns: Json
+      }
+      amdec_catalogue: {
+        Args: {
+          p_contenu: Json
+          p_genre: string
+          p_projet: string
+          p_titre: string
+          p_type: string
+        }
+        Returns: string
+      }
+      amdec_grille: {
+        Args: { p_donnees: Json; p_projet: string; p_valider?: string }
+        Returns: string
+      }
+      amdec_creer_etude: {
+        Args: {
+          p_libelle: string
+          p_perimetre: string
+          p_processus?: string
+          p_projet: string
+          p_type: string
+        }
+        Returns: string
+      }
       admin_annuaire: { Args: { p_site: string }; Returns: Json }
       admin_autoriser_invitation: { Args: { p_site: string }; Returns: boolean }
       admin_enregistrer_invitation: {
