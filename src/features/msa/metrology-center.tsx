@@ -46,7 +46,7 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
   const l = (fr: string, other: string) => english ? other : fr
   const label = (key: string) => placeholders[key]?.[english ? 1 : 0] ?? key
   const date = (input?: string | null) => input ? new Intl.DateTimeFormat(english ? 'en' : 'fr', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(input)) : '—'
-  const fmt = (input: number | null | undefined) => input == null ? '—' : new Intl.NumberFormat(english ? 'en' : 'fr', { maximumFractionDigits: 2 }).format(input)
+  const fmt = (input: number | null | undefined, digits = 2) => input == null ? '—' : new Intl.NumberFormat(english ? 'en' : 'fr', { maximumFractionDigits: digits }).format(input)
   const [tab, setTab] = useState<Tab>('register')
   const [selected, setSelected] = useState('')
   const [query, setQuery] = useState('')
@@ -152,8 +152,8 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
       </article>
       <article className="msa-panel"><h2>{l('Passeport instrument', 'Instrument passport')}</h2>
         {equipment && <><h3>{equipment.code}</h3><p>{equipment.type} {equipment.fabricant && '· ' + equipment.fabricant}</p>
-          <dl><dt>{l('Résolution', 'Resolution')}</dt><dd>{fmt(equipment.resolution)} {equipment.unite}</dd>
-            <dt>{l('Plage', 'Range')}</dt><dd>{fmt(equipment.plage_min)} → {fmt(equipment.plage_max)} {equipment.unite}</dd>
+          <dl><dt>{l('Résolution', 'Resolution')}</dt><dd>{fmt(equipment.resolution, 12)} {equipment.unite}</dd>
+            <dt>{l('Plage', 'Range')}</dt><dd>{fmt(equipment.plage_min, 12)} → {fmt(equipment.plage_max, 12)} {equipment.unite}</dd>
             <dt>{l('Étalonnage actuel', 'Current calibration')}</dt><dd>{calibration ? label(calibration.decision) : '—'}</dd>
             <dt>{l('Prochaine échéance', 'Next due date')}</dt><dd>{date(calibration?.echeance)}</dd></dl>
           <PassportLabel id={equipment.id} code={equipment.code} en={english} />
@@ -206,7 +206,7 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
         <button type="button" onClick={() => setFactors(base)}>{l('Réinitialiser les paramètres','Reset parameters')}</button></div>
       <div className="msa-table"><table><thead><tr><th>{l('Indicateur','Metric')}</th><th>{l('Initial','Baseline')}</th><th>{l('Simulé','Simulated')}</th></tr></thead>
         <tbody>{[['Gage R&R','gage'],[l('% variation d’étude','% study variation'),'study'],[l('% tolérance','% tolerance'),'tolerance'],['ndc','ndc']].map(([name,key]) =>
-          <tr key={key}><th scope="row">{name}</th><td>{fmt(origin[key as keyof typeof origin])}</td><td>{fmt(simulated[key as keyof typeof simulated])}</td></tr>)}</tbody></table></div>
+          <tr key={key}><th scope="row">{name}</th><td>{fmt(origin[key as keyof typeof origin], key === 'gage' ? 6 : 2)}</td><td>{fmt(simulated[key as keyof typeof simulated], key === 'gage' ? 6 : 2)}</td></tr>)}</tbody></table></div>
     </article>}
     {tab === 'thread' && <article className="msa-panel"><h2>Digital Thread</h2>
       {equipment && <ol className="msa-thread"><li>{equipment.code}</li><li>{l('Étalonnage','Calibration')} · {date(calibration?.date_effet)}</li>
