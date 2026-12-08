@@ -21,7 +21,7 @@ Le candidat SQL reste dans ce dossier. Son numéro de migration et son contenu s
 | SPC / PPAP-01 | Le client SPC réutilise `ligne_controle.id`. Le garde vérifie l'application de la publication à la date de la mesure sans modifier le suivi stable. Le PPAP prend l'identifiant exact de version publiée pour l'élément 7. `preuve_ppap` a déjà la FK composite. La sélection et l'association automatiques restent à raccorder au module PPAP. |
 | TRA-03 | Les identifiants stables et les révisions permettent d'identifier les dépendances. Le moteur transverse de propositions d'impact n'est pas fourni par ces RPC. |
 
-Sur une base PostgreSQL/Supabase **jetable**, appliquer les cinq migrations du socle dans l'ordre, puis `supabase/seed.sql`, `M05_2_plan_surveillance.sql` et `M05_2_plan_surveillance_test.sql`. Ce dernier ouvre une transaction et annule ses fixtures à la fin. Il peut être exécuté via `psql -v ON_ERROR_STOP=1 -f <fichier>` sur cette base. Les tests frontend utilisent Vitest. La validation de production nécessite encore une recette Auth/PostgREST, un essai mobile sur appareil, le hors-ligne après redémarrage et une course entre connexions PostgreSQL indépendantes.
+Sur une base PostgreSQL/Supabase **jetable**, appliquer les migrations du socle et d’AMDEC dans l’ordre, puis `supabase/seed.sql`, `M05_2_plan_surveillance.sql` et `M05_2_plan_surveillance_test.sql`. Ce dernier ouvre une transaction et annule ses fixtures à la fin. Il peut être exécuté via `psql -v ON_ERROR_STOP=1 -f <fichier>` sur cette base. Les tests frontend utilisent Vitest. La validation de production nécessite encore une recette Auth/PostgREST, un essai mobile sur appareil, le hors-ligne après redémarrage et une course entre connexions PostgreSQL indépendantes.
 
 ## M05.3 · État à la publication GitHub
 
@@ -88,3 +88,9 @@ La branche `origin/feature/msa` à `ec9051b` est un point d’observation du cha
 - PDS-01 et TRA-01/02. Recette de la projection AMDEC réelle et restitution des écarts par contrôle, avec un jeu d’essai local.
 - PDS-02, PDS-03 et TRA-04/05. Durcir les validations, le rejeu et les transitions. Vérifier l’immuabilité, les références et l’audit indépendamment du futur résolveur. Les bornes de saisie des lignes sont désormais validées avant les actions d’enregistrement et de soumission.
 - PDS-05 et MOB-02/08. Préparer la consommation de l’instantané publié au poste, la gestion de date d’effet, les rappels et la recette du cache en local avec des verdicts de qualification de recette. Toute décision réelle reste soumise au serveur et au contrat validé avec Aya.
+
+## M05.5A · Recette de synchronisation
+
+Base intégrée `b21347e`. Le candidat Plan et sa recette ont été exécutés après les 17 migrations communes et AMDEC et le seed dans PostgreSQL 17.5 embarqué (PGlite). Les rôles et les catalogues Auth et Storage ont été reproduits pour la recette SQL. Une vérification supplémentaire a repris `mission_005_amdec_workflow.sql` en mémoire, lu les deux contrôles à l’approbation et généré le Plan après la publication. Les deux lignes ont repris l’opération et la révision APQP exactes. La recette du Plan inclut la remontée des révisions manquantes et ambiguës, ainsi que la conservation du brouillon après échec.
+
+Pour M05.5B, compléter ce scénario dans une instance Supabase de recette avec Auth/PostgREST et des connexions concurrentes. Confirmer le schéma de preuve par méthode, domaine et date avec Aya, puis harmoniser le contrôle du socle à l’approbation, celui du candidat à la date d’effet et celui de SPC à la date de mesure. Valider les critères de sortie par type, la signature, la reprise des versions historiques et le périmètre de poste avant activation. Traiter séparément les rappels et le cache atelier.

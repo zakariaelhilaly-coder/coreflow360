@@ -79,6 +79,23 @@ test.each(['Enregistrer', 'Soumettre à vérification'])('signale un rappel hors
   expect(services.actOnPlan).not.toHaveBeenCalled()
 })
 
+test('identifie le contrôle PFMEA sans caractéristique et conserve le brouillon', async () => {
+  const blankDraft = { ...draft, pfmea: null, rows: [] }
+  services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0], versions: [blankDraft] }] })
+  services.actOnPlan.mockResolvedValue({ id: draft.id, issues: [{
+    source: row.source, operation: row.operation, revision: null,
+    kind: 'detection', description: 'Contrôle sans révision APQP', issue: 'missing_characteristic',
+  }] })
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Sources PFMEA' }))
+  fireEvent.change(screen.getByLabelText('Version PFMEA source'), { target: { value: draft.pfmea } })
+  fireEvent.click(screen.getByRole('button', { name: 'Générer les lignes' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Contrôle sans révision APQP · Caractéristique manquante')
+  expect(services.actOnPlan).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Contrôles' }))
+  expect(screen.queryByLabelText('Fréquence', { exact: true })).toBeNull()
+})
+
 test('n’affiche pas la décision du rédacteur dans le workflow et requiert une attestation des décideurs', async () => {
   services.loadControlPlans.mockResolvedValue({ ...fixture, plans: [{ ...fixture.plans[0],
     versions: [{ ...draft, status: 'verification' }] }] })

@@ -133,6 +133,16 @@ select pg_temp.exige(pg_temp.action(0, 'generer', jsonb_build_object('pfmea', md
   #>> '{issues,0,issue}' = 'missing_characteristic', 'caractéristique source absente signalée');
 select pg_temp.exige(pg_temp.action(0, 'generer', jsonb_build_object('pfmea', md5('m052:pfmea-ambigue')::uuid))
   #>> '{issues,0,issue}' = 'ambiguous_characteristic', 'révisions ambiguës signalées');
+select pg_temp.exige(exists (
+  select 1
+  from jsonb_array_elements(public.plan_surveillance_lire(pg_temp.projet())->'plans') as p(plan)
+  cross join lateral jsonb_array_elements(p.plan->'versions') as v(version)
+  where v.version->>'id' = pg_temp.version()::text
+    and v.version->>'status' = 'brouillon'
+    and (v.version->>'etag')::integer = 0
+    and v.version->>'pfmea' is null
+    and v.version->'rows' = '[]'::jsonb
+), 'une PFMEA invalide ne modifie ni les lignes, ni la source, ni le jeton du brouillon');
 select pg_temp.exige(pg_temp.action(0, 'generer', jsonb_build_object('pfmea', md5('demo:version-amdec')::uuid)) ? 'id',
   'génération PFMEA');
 select pg_temp.refuse($q$select pg_temp.action(0,'generer',jsonb_build_object('pfmea',md5('demo:version-amdec')::uuid))$q$,'40001');
