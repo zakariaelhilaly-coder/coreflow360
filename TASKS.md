@@ -25,3 +25,7 @@
 ## Mission 010
 
 Livré : fil, cohérence, simulation, maturité et actions. Restant : recette connectée après M05.8B et APQP, preuves de capabilité et critères d’obligation. [Rapport](docs/mission-010-quality-intelligence.md).
+
+## Mission 011
+
+Livré : shell, tableau de bord, fil, actions et recherche. Restant : intégration coordonnée Plan et APQP, puis recette connectée. [Rapport](docs/mission-011-command-center.md).

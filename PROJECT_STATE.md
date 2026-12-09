@@ -26,3 +26,7 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 ## Mission 010
 
 Quality Intelligence sur feature/quality-intelligence. Parcours projet sous RLS et aperçu fictif sur 4183. [Rapport](docs/mission-010-quality-intelligence.md).
+
+## Mission 011
+
+Command Center et App Shell sur feature/quality-command-center, issus de la PR #10. Aperçu fictif en 4184. [Rapport](docs/mission-011-command-center.md).
