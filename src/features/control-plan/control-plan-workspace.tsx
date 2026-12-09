@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { can, type AccessContext } from '@/services/permissions/access'
-import { actOnPlan, controlPlanErrorKey, createControlPlan, draftPayload, loadControlPlans, loadPlanProjects } from './control-plan-service'
+import { actOnPlan, controlPlanErrorKey, createControlPlan, draftPayload, isPlanTransportError, loadControlPlans, loadPlanProjects } from './control-plan-service'
+import type { StationCache } from './control-plan-cache'
 import { planType, readyForReview, type Plan, type PlanAction, type PlanData,
   type PlanType, type PlanVersion, type ReplacementReview, type Source, type SourceChange } from './control-plan-model'
 import { ControlRow } from './control-plan-row'
@@ -13,21 +14,57 @@ import './control-plan.css'
 export function ControlPlanWorkspace({ context, actor }: { context: AccessContext; actor: string }) {
   const { t } = useTranslation()
   const [projects, setProjects] = useState<Awaited<ReturnType<typeof loadPlanProjects>> | null>()
+  const [projectOffline, setProjectOffline] = useState(false)
+  const [projectRefresh, setProjectRefresh] = useState(0)
+  const [cache, setCache] = useState<StationCache>()
   const { entreprise_id, site_id, projet_id } = context
   const [selected, setSelected] = useState(projet_id ?? '')
   useEffect(() => {
+    if (!globalThis.indexedDB || !globalThis.crypto?.subtle) return
     let active = true
+    let unsubscribe: (() => void) | undefined
+    void import('./control-plan-cache').then(({ watchStationCache }) => {
+      if (active) unsubscribe = watchStationCache(actor, setCache)
+    }).catch(() => undefined)
+    return () => { active = false; unsubscribe?.() }
+  }, [actor])
+  useEffect(() => {
+    const reconnect = () => setProjectRefresh(value => value + 1)
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [])
+  useEffect(() => {
+    let active = true
+    if (!navigator.onLine) {
+      setProjectOffline(true)
+      return
+    }
     void loadPlanProjects({ entreprise_id, site_id, projet_id }).then(
-      data => { if (active) setProjects(data) },
-      () => { if (active) setProjects(null) },
+      data => { if (active) { setProjects(data); setProjectOffline(false) } },
+      error => {
+        if (!active) return
+        const offline = controlPlanErrorKey(error) !== 'permission' && isPlanTransportError(error)
+        setProjectOffline(offline)
+        setProjects(current => offline ? current ?? null : null)
+      },
     )
     return () => { active = false }
-  }, [entreprise_id, site_id, projet_id])
-  const project = projects?.find(item => item.id === selected)?.id ?? (projects?.length === 1 ? projects[0].id : '')
+  }, [entreprise_id, site_id, projet_id, projectRefresh])
+  useEffect(() => {
+    if (!cache || !projects || projectOffline) return
+    const scope = { company: entreprise_id, site: site_id }
+    if (!projet_id) void cache.restrictProjects(scope, projects.map(item => item.id)).catch(() => undefined)
+    else if (!projects.some(item => item.id === projet_id)) {
+      void cache.invalidate({ ...scope, project: projet_id }).catch(() => undefined)
+    }
+  }, [cache, projects, projectOffline, entreprise_id, site_id, projet_id])
+  const project = projects?.find(item => item.id === selected)?.id ??
+    (projects?.length === 1 ? projects[0].id : projectOffline && projet_id ? projet_id : '')
   return <section className="control-plan">
     <header><h1>{t('controlPlan.title')}</h1><p>{t('controlPlan.subtitle')}</p></header>
-    {projects === undefined && <p role="status">{t('loading')}</p>}
-    {projects === null && <p role="alert">{t('controlPlan.unavailable')}</p>}
+    {projects === undefined && !projectOffline && <p role="status">{t('loading')}</p>}
+    {projects === null && !projectOffline && <p role="alert">{t('controlPlan.unavailable')}</p>}
+    {projectOffline && !project && <p role="status">{t('controlPlan.offlineProjectRequired')}</p>}
     {projects?.length === 0 && <p>{t('controlPlan.noProjects')}</p>}
     {Boolean(projects?.length) && <label className="control-plan-project">{t('controlPlan.project')}
       <select value={project} onChange={event => setSelected(event.target.value)}>
@@ -35,32 +72,70 @@ export function ControlPlanWorkspace({ context, actor }: { context: AccessContex
         {projects?.map(item => <option key={item.id} value={item.id}>{item.client || item.id}</option>)}
       </select>
     </label>}
-    {project && <ProjectPlans key={project} project={project} actor={actor} context={context} />}
+    {project && <ProjectPlans key={project} project={project} actor={actor} context={context} cache={cache} />}
   </section>
 }
 
-function ProjectPlans({ project, actor, context }: { project: string; actor: string; context: AccessContext }) {
+function ProjectPlans({ project, actor, context, cache }: {
+  project: string; actor: string; context: AccessContext; cache?: StationCache
+}) {
   const { t } = useTranslation()
   const tr = (key: string) => t('controlPlan.' + key)
-  const [result, setResult] = useState<{ data: PlanData } | { error: ReturnType<typeof controlPlanErrorKey> }>()
+  const [result, setResult] = useState<{ data: PlanData } | { error: ReturnType<typeof controlPlanErrorKey>; offline?: boolean }>()
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState('')
   const [search, setSearch] = useState('')
   const [type, setType] = useState('')
   const [status, setStatus] = useState('')
   const [creating, setCreating] = useState(false)
-  const [station, setStation] = useState(false)
+  const [station, setStation] = useState(() => !navigator.onLine)
   const mayCreate = can(context, 'plan', 'C')
+  const company = context.entreprise_id
+  const site = context.site_id
+  const scope = { company, site, project }
 
   useEffect(() => {
+    const reconnect = () => setReload(value => value + 1)
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [])
+  useEffect(() => {
     let active = true
+    if (!navigator.onLine) {
+      setResult(current => current && 'data' in current ? current : { error: 'unavailable', offline: true })
+      return
+    }
     void loadControlPlans(project).then(
       data => { if (active) setResult({ data }) },
-      error => { if (active) setResult({ error: controlPlanErrorKey(error) }) },
+      error => {
+        if (!active) return
+        const reason = controlPlanErrorKey(error)
+        const offline = reason !== 'permission' && isPlanTransportError(error)
+        if (offline) setStation(true)
+        setResult({ error: reason, offline })
+      },
     )
     return () => { active = false }
   }, [project, reload])
 
+  useEffect(() => {
+    if (!cache || !result) return
+    const target = { company, site, project }
+    if ('data' in result) {
+      void cache.restrictStations(target, result.data.stations.map(item => item.id)).catch(() => undefined)
+    } else if (result.error === 'permission' || result.error === 'backendPending') {
+      void cache.invalidate(target).catch(() => undefined)
+    }
+  }, [cache, result, company, site, project])
+
+  if ((station || (result && 'error' in result && result.offline)) &&
+    !(result && 'error' in result && !result.offline)) {
+    return <>
+      {result && 'data' in result && <Button className="control-plan-station-back" variant="outline"
+        onClick={() => setStation(false)}>{tr('plans')}</Button>}
+      <StationWorkspace scope={scope} stations={result && 'data' in result ? result.data.stations : undefined} cache={cache} />
+    </>
+  }
   if (!result) return <p role="status">{tr('busy')}</p>
   if ('error' in result) return <div className="control-plan-box">
     <p role="alert">{tr(result.error === 'backendPending' ? 'modulePending' : result.error)}</p>
@@ -84,10 +159,9 @@ function ProjectPlans({ project, actor, context }: { project: string; actor: str
   return <>
     <div className="control-plan-toolbar">
       <p><strong>{tr('product')}</strong> · {data.product ?? tr('placeholder')}</p>
-      <Button variant="outline" aria-pressed={station} onClick={() => setStation(value => !value)}>{tr('stationView')}</Button>
-      {mayCreate && !station && <Button onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />{tr('new')}</Button>}
+      <Button variant="outline" onClick={() => setStation(true)}>{tr('stationView')}</Button>
+      {mayCreate && <Button onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />{tr('new')}</Button>}
     </div>
-    {station ? <StationWorkspace project={project} stations={data.stations} /> : <>
       <dl className="control-plan-metrics">
         <div><dt>{tr('plans')}</dt><dd>{data.plans.length}</dd></div>
         <div><dt>{tr('drafts')}</dt><dd>{data.plans.filter(item => item.versions[0].status === 'brouillon').length}</dd></div>
@@ -117,7 +191,6 @@ function ProjectPlans({ project, actor, context }: { project: string; actor: str
       </section>
       {plan && version && <PlanDetails key={version.id + ':' + reload} project={project} plan={plan} version={version}
         data={data} context={context} actor={actor} onSelect={setSelected} onSaved={changed} />}
-    </>}
   </>
 }
 

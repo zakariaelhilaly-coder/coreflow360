@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import i18n from '@/i18n'
 import type { AccessContext } from '@/services/permissions/access'
 import { ControlPlanWorkspace } from './control-plan-workspace'
-import type { PlanData } from './control-plan-model'
+import type { PlanData, StationControl } from './control-plan-model'
 
 const services = vi.hoisted(() => ({
   loadPlanProjects: vi.fn(), loadControlPlans: vi.fn(), actOnPlan: vi.fn(), createControlPlan: vi.fn(),
@@ -44,6 +44,13 @@ beforeEach(async () => {
   await i18n.changeLanguage('fr')
 })
 afterEach(cleanup)
+
+const publishedControl: StationControl = {
+  id: draft.id, line: id(21), label: 'Plan en vigueur', number: 1, effective: '2026-12-08T09:00:00Z',
+  station: id(8), operation: 'Tournage', characteristic: 'Diamètre au poste', instrument: 'MIC-01',
+  method: 'Diamètre', sampling: 3, frequency: 'Horaire', reminder: 10, reaction: 'Isoler le lot',
+  qualification: 'qualified', qualificationCheckedAt: '2026-12-08T09:00:00Z',
+}
 
 async function open(scope = context, user = actor) {
   render(<ControlPlanWorkspace context={scope} actor={user} />)
@@ -164,4 +171,48 @@ test('consomme la lecture au poste en anglais sans actions d’écriture pour l�
   expect(await screen.findByText('Hold lot')).toBeTruthy()
   expect(screen.getByText('Calibration expired')).toBeTruthy()
   expect(services.loadStationControls).toHaveBeenCalledWith(project, id(8))
+})
+
+test('conserve la consultation en lecture seule pendant la coupure puis actualise la version et la qualification', async () => {
+  const network = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true)
+  try {
+    services.loadStationControls.mockResolvedValueOnce([publishedControl]).mockResolvedValue([{
+      ...publishedControl, id: id(22), line: id(23), number: 2, qualification: 'expired',
+    }])
+    await open({ ...context, droits: ['plan:R'] }, id(15))
+    fireEvent.click(screen.getByRole('button', { name: 'Contrôles au poste' }))
+    fireEvent.change(screen.getByLabelText('Poste', { exact: true }), { target: { value: id(8) } })
+    expect(await screen.findByText('Plan en vigueur · Version 1')).toBeTruthy()
+    network.mockReturnValue(false)
+    fireEvent(window, new Event('offline'))
+    expect(await screen.findByText('Qualification à revérifier en ligne', { exact: false })).toBeTruthy()
+    expect(screen.getByText('Isoler le lot')).toBeTruthy()
+    network.mockReturnValue(true)
+    fireEvent(window, new Event('online'))
+    expect(await screen.findByText('Plan en vigueur · Version 2')).toBeTruthy()
+    expect(screen.getByText(/Étalonnage expiré/)).toBeTruthy()
+    expect(screen.getByText('Versions téléchargées précédentes')).toBeTruthy()
+  } finally {
+    network.mockRestore()
+  }
+})
+
+test('affiche l’absence de plan, puis ne conserve pas cette vue après un refus de périmètre', async () => {
+  services.loadStationControls.mockResolvedValueOnce([]).mockRejectedValue({ code: '42501' })
+  await open({ ...context, droits: ['plan:R'] }, id(15))
+  fireEvent.click(screen.getByRole('button', { name: 'Contrôles au poste' }))
+  fireEvent.change(screen.getByLabelText('Poste', { exact: true }), { target: { value: id(8) } })
+  expect(await screen.findByText(i18n.t('controlPlan.noStationControls'))).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('controlPlan.retry') }))
+  expect((await screen.findByRole('alert')).textContent).toContain(i18n.t('controlPlan.permission'))
+  expect(screen.queryByText(i18n.t('controlPlan.noStationControls'))).toBeNull()
+})
+
+test('reste dans la vue atelier après la reprise de la lecture du catalogue Plan', async () => {
+  services.loadControlPlans.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(fixture)
+  render(<ControlPlanWorkspace context={{ ...context, droits: ['plan:R'] }} actor={actor} />)
+  expect(await screen.findByRole('region', { name: 'Contrôles au poste' })).toBeTruthy()
+  fireEvent(window, new Event('online'))
+  expect(await screen.findByLabelText('Poste', { exact: true })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Axe Safe Launch/ })).toBeNull()
 })

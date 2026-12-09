@@ -75,14 +75,25 @@ export async function checkQualification(project: string, row: PlanRow) {
 export async function loadStationControls(project: string, station: string) {
   const { data, error } = await client().rpc('plan_surveillance_poste', { p_projet: project, p_poste: station })
   if (error) throw error
-  return stationControls.parse(data)
+  const rows = stationControls.parse(data)
+  if (rows.some(row => row.station !== station) || new Set(rows.map(row => row.line)).size !== rows.length) {
+    throw new Error('invalid-station-controls')
+  }
+  return rows
+}
+
+export function isPlanTransportError(error: unknown) {
+  if (navigator.onLine === false) return true
+  if (!error || typeof error !== 'object' || !('message' in error) || typeof error.message !== 'string') return false
+  return /failed to fetch|networkerror|network request failed|load failed/i.test(error.message)
 }
 
 export function controlPlanErrorKey(error: unknown) {
   if (typeof error !== 'object' || !error) return 'unavailable'
   const code = 'code' in error ? error.code : undefined
   if (code === 'PGRST202') return 'backendPending'
-  if (code === '42501') return 'permission'
+  if (code === '42501' || code === 'PGRST301' || code === 'PGRST303'
+    || ('status' in error && (error.status === 401 || error.status === 403))) return 'permission'
   if (code === '40001') return 'conflict'
   switch ('message' in error ? error.message : undefined) {
     case 'plan_legacy': return 'legacy'

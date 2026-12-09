@@ -64,12 +64,13 @@ export const actionResult = z.object({
   id, issues: sourceSchema.array().optional(), emptySource: z.boolean().optional(), replacement: replacementReview.optional(),
 })
 export const stationControls = z.array(z.object({
-  id, line: id, label: z.string(), number: z.number(), effective: z.string(),
+  id, line: id, label: z.string(), number: z.number(), effective: z.iso.datetime({ offset: true }),
   station: id, operation: z.string(), characteristic: z.string(), instrument: z.string(),
-  method: z.string(), sampling: z.number(), frequency: z.string(), reminder: z.number().nullable(),
+  method: z.string(), sampling: z.number().int().positive(), frequency: z.string(),
+  reminder: z.number().int().positive().max(999_999).nullable(),
   reaction: z.string(), qualification: qualificationState,
   document: id.optional(), operationId: id.optional(), revisionId: id.optional(), instrumentId: id.optional(),
-  qualificationCheckedAt: z.string().nullish(),
+  qualificationCheckedAt: z.iso.datetime({ offset: true }).nullish(),
   specification: z.object({
     revisionNumber: z.number().int(), nominal: optionalQuantity, lower: optionalQuantity, upper: optionalQuantity,
     unit: z.string().nullable(), criterion: z.string().nullable(),

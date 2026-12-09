@@ -49,6 +49,17 @@
 .control-plan .control-plan-check { display: flex; align-items: center; min-height: 2.75rem; }
 .control-plan-qualification { margin-top: .5rem; background: var(--muted); border-radius: .45rem; padding: .65rem; }
 .control-plan [role=alert] { color: var(--destructive); }
+.control-plan-station-back { justify-self: start; }
+.control-plan-station-card { display: grid; align-content: start; gap: .35rem; }
+.control-plan-station-reaction { font-weight: 650; }
+.control-plan-station-reminder { border-top: 1px solid var(--border); padding-top: .4rem; }
+.control-plan-station-reminder[data-overdue=true] { color: var(--destructive); }
+.control-plan-station-reminder svg, .control-plan-toolbar svg { display: inline-block; vertical-align: middle; }
+.control-plan-reminder-live:not(:empty) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  padding: .75rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--muted);
+}
+.control-plan-station-card button { min-height: 2.75rem; }
 @media (max-width: 880px) {
   .control-plan-row-grid, .control-plan-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
