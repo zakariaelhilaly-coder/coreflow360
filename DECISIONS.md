@@ -1,0 +1,8 @@
+# Décisions
+
+| Décision | Conséquence et preuve |
+|---|---|
+| Moteur Python officiel pour le MSA | Les jeux et le moteur TypeScript de Malak servent à la comparaison. Les écarts d₂ et κ restent documentés dans la [PR #6](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6). |
+| Référence SPC figée en phase II | L’activation crée une version. Le serveur recalcule la surveillance avec la configuration applicable et sépare signal statistique et hors-spécification. Voir la [PR #5](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5). |
+| Smart Gate transactionnel | La confirmation appelle le résolveur privé MSA et s’appuie sur les preuves historiques. Une décision conditionnelle bloque le parcours normal jusqu’à validation de la politique applicable. |
+| Reprise documentaire courte | `CURRENT_MISSION.md` oriente la reprise, `PROJECT_STATE.md` résume l’état vérifié, `TASKS.md` suit les actions et `DECISIONS.md` conserve les arbitrages. Les détails de conception et de recette restent dans `docs/` et les PR. |
