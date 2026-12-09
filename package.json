@@ -13,6 +13,7 @@
     "preview:ppap": "vite --config vite.ppap-preview.config.ts",
     "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
     "preview": "vite preview",
+    "preview:msa": "vite --config vite.msa-preview.config.ts",
     "preview:amdec": "vite --config vite.amdec-preview.config.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.88.0",
+    "qrcode.react": "4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",

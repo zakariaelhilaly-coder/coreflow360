@@ -1,0 +1,13 @@
+{
+  "parts": ["P1", "P2", "P3", "P4"],
+  "operators": ["A", "B"],
+  "references": ["0", "1", "1", "0"],
+  "cells": [["0", "0"], ["0", "0"], ["0", "1"], ["1", "1"], ["1", "1"], ["1", "0"], ["0", "0"], ["1", "0"]],
+  "expected": {
+    "withinA": { "percent": 75, "kappa": 0.4666666666666667 },
+    "withinB": { "percent": 50, "kappa": 0 },
+    "between": { "percent": 62.5, "kappa": 0.23809523809523808 },
+    "reference": { "percent": 81.25, "kappa": 0.625 }
+  },
+  "absoluteTolerance": 0.000000001
+}
