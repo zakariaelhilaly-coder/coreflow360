@@ -1,4 +1,4 @@
-import { makeMeasurement, provisionalPoint } from '@/features/atelier/provisional'
+import { makeMeasurement, pointSignals, provisionalPoint } from '@/features/atelier/provisional'
 import { payloadFingerprint, type Vault } from '../local-store/vault'
 import type { Measurement, Permit, QueueEntry, QueueState, Scope } from './contracts'
 
@@ -11,7 +11,7 @@ export type Transport = {
 export async function enqueue(vault: Vault, permit: Permit, sample: unknown, now = Date.now()) {
   const payload = makeMeasurement(permit, sample, vault.scope, now)
   const entry: QueueEntry = { payload, permit, fingerprint: await payloadFingerprint(payload),
-    provisional: provisionalPoint(permit, payload.sample), state: 'pending', attempts: 0 }
+    provisional: provisionalPoint(permit, payload.sample), provisionalSignals: pointSignals(permit, payload.sample), state: 'pending', attempts: 0 }
   if (!(await vault.save(entry))) throw new Error('duplicate-id')
   return entry
 }

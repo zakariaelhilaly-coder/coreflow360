@@ -171,6 +171,7 @@ export function Workshop({ scope, online, transport, load, prepare, openStore = 
         {!catalogue && online && <p className="qn-muted">{t('Sélections serveur indisponibles ou en cours de chargement.',
           'Server selections unavailable or loading.')}</p>}
         {permit && <dl><dt>{t('Caractéristique et révision','Characteristic and revision')}</dt><dd>{permit.characteristic} · {permit.revision}</dd>
+          {permit.frequency && <><dt>{t('Fréquence','Frequency')}</dt><dd>{permit.frequency}</dd></>}
           <dt>{t('Réaction prévue','Reaction instruction')}</dt><dd>{permit.reaction}</dd>
           <dt>{t('Méthode et domaine','Method and domain')}</dt><dd>{permit.method} · {permit.domain}</dd></dl>}
         {!demo && <Link to="/espace/spc">{t('Ouvrir les alertes et réactions SPC','Open SPC alerts and reactions')}</Link>}
@@ -229,7 +230,8 @@ export function Workshop({ scope, online, transport, load, prepare, openStore = 
         <RefreshCw size={15} />{t('Relancer la synchronisation','Retry synchronization')}</button>}
       {items.length ? <ul className="mobile-queue">{items.map(entry => <li key={entry.payload.syncId}>
         <div><strong>{entry.permit.characteristic} · {entry.provisional.toPrecision(6)}</strong>
-          <small>{entry.payload.measuredAt} · {entry.payload.syncId}</small>{entry.detail && <small>{entry.detail}</small>}</div>
+          <small>{entry.payload.measuredAt} · {entry.payload.syncId}</small>{entry.detail && <small>{entry.detail}</small>}
+          {!!entry.provisionalSignals?.length && <small>{t('Signal local provisoire','Provisional local signal')} · {entry.provisionalSignals.join(', ')}</small>}</div>
         <span className="qn-badge" data-tone={['conflict','refused'].includes(entry.state) ? 'critical' : undefined}>
           {demo && entry.state === 'confirmed' ? t('Confirmé fictivement','Simulated confirmation') : labels[entry.state][en ? 1 : 0]}</span>
       </li>)}</ul> : <p className="qn-empty">{vault ? t('Aucune mesure dans ce périmètre.','No readings in this scope.')

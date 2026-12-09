@@ -1,3 +1,4 @@
+import { evaluateSeries } from '@/features/spc/evaluate'
 import { engineVersion, mean } from '../../../packages/spc-engine/index.ts'
 import { measurementSchema, permitSchema, sampleSchema, scopeSchema, type Measurement, type Permit, type Scope } from '@/offline/sync/contracts'
 
@@ -13,6 +14,8 @@ export function mayCapture(permit: Permit, scope: Scope, time: number) {
   const evaluated = Date.parse(permit.evaluatedAt)
   const proof = permit.qualification
   return sameScope(scope, permit.scope) && evaluated <= time && time < evaluated + leaseMilliseconds
+    && (!permit.reference || (permit.reference.version === permit.engine && permit.reference.chart === permit.chart
+      && permit.reference.size === permit.size))
     && permit.engine === engineVersion && proof.status === 'accepte' && !proof.restrictions?.trim()
     && [proof.calibrationExpiresAt, proof.studyExpiresAt].every(expiry => expiry === null || time < Date.parse(expiry))
 }
@@ -27,6 +30,11 @@ export function provisionalPoint(permit: Permit, input: unknown) {
   if (variable || (['p','np'].includes(permit.chart) && sample.count > sample.size)
     || (['np','c'].includes(permit.chart) && sample.size !== permit.size)) throw new Error('invalid-sample')
   return ['np','c'].includes(permit.chart) ? sample.count : sample.count / sample.size
+}
+
+export function pointSignals(permit: Permit, sample: Measurement['sample']) {
+  if (!permit.reference || !permit.rules) return undefined
+  return evaluateSeries(permit.reference, [sample], permit.rules).signals.map(signal => signal.series + ':' + signal.rule)
 }
 
 export function makeMeasurement(permit: Permit, input: unknown, scope: Scope, time: number): Measurement {

@@ -45,8 +45,8 @@ begin
     'scope',jsonb_build_object('actor',auth.uid(),'company',p.entreprise_id,'site',p.site_id,'project',p.id),
     'configuration',c.id,'revision',r.id,'instrument',i.id,'line',l.id,'order',p_ordre,
     'station',s.poste_id,'planVersion',l.version_id,'instrumentCode',i.code,'characteristic',r.designation,
-    'method',l.methode,'domain',c.domaine_msa,'reaction',l.reaction,'evaluatedAt',instant,
-    'chart',c.type_carte,'engine',c.version_moteur,'size',c.effectif,'unit',r.unite,
+    'method',l.methode,'domain',c.domaine_msa,'reaction',l.reaction,'frequency',l.frequence,'evaluatedAt',instant,
+    'chart',c.type_carte,'engine',c.version_moteur,'size',c.effectif,'unit',r.unite,'reference',c.limites,'rules',c.regles,
     'qualification',jsonb_build_object('status',preuve->'status','reason',preuve->'reason','calibration',preuve->'calibration',
       'study',preuve->'study','version',preuve->'version','calibrationExpiresAt',preuve->'calibrationExpiresAt',
       'studyExpiresAt',preuve->'studyExpiresAt','restrictions',preuve->'restrictions')

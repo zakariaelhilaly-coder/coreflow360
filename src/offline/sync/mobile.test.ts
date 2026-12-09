@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import { engineVersion } from '../../../packages/spc-engine/index.ts'
 import { identifiesInstrument, parseInstrumentPassport } from '@/features/msa/passport-format'
-import { mayCapture } from '@/features/atelier/provisional'
+import { mayCapture, pointSignals } from '@/features/atelier/provisional'
 import { dexieStore } from '../dexie/store'
 import { unlockVault } from '../local-store/vault'
 import type { Permit, Scope } from './contracts'
@@ -26,6 +26,14 @@ describe('operator passport and evidence', () => {
     expect(parseInstrumentPassport('QNX-MSA:' + permit.instrument + '?other')).toBeNull()
     expect(identifiesInstrument('QNX-MSA:' + id(100), { id:permit.instrument, code:'MIC-105' })).toBe(false)
     expect(identifiesInstrument('mic-105', { id:permit.instrument, code:'MIC-105' })).toBe(true)
+  })
+
+  it('uses the pinned SPC engine for a provisional single-point signal', () => {
+    const configured: Permit = { ...permit, rules:['N1'], reference:{ chart:'Xbar-R', size:3, version:engineVersion,
+      primary:{ lower:11.9, center:12, upper:12.1 } } }
+    expect(pointSignals(configured, [12,12,12])).toEqual([])
+    expect(pointSignals(configured, [12.2,12.2,12.2])).toEqual(['primary:N1'])
+    expect(mayCapture({ ...configured, reference:{ ...configured.reference!, size:4 } }, scope, now)).toBe(false)
   })
 
   it('expires proof and refuses insufficient evidence or another scope', () => {
