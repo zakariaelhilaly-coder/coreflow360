@@ -1,4 +1,4 @@
-import type { SearchEntry } from '@/components/workspace/global-search'
+import type { SearchEntry } from '@/components/workspace/search-data'
 import { modules, type Snapshot, type ThreadNode } from '@/services/coherence/contracts'
 import { evaluate, readiness } from '@/services/coherence/evaluate'
 import { can, contextKey, type AccessContext } from '@/services/permissions/access'

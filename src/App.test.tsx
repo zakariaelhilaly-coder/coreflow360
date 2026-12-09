@@ -249,5 +249,5 @@ test('la revérification des ayants droit retire la navigation et les preuves', 
   expect(await screen.findByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeTruthy()
   fireEvent(window, new Event('focus'))
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeNull())
-  expect(screen.queryByRole('link', { name: 'Digital Thread', exact: true })).toBeNull()
+  expect(screen.queryByRole('link', { name: /^Digital Thread$/ })).toBeNull()
 })

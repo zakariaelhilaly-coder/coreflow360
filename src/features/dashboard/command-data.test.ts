@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fixture } from '../../../preview/intelligence/fixture'
-import { searchPage } from '@/components/workspace/global-search'
+import { searchPage } from '@/components/workspace/search-data'
 import { allowedPages } from '@/layouts/workspace-navigation'
 import type { AccessContext } from '@/services/permissions/access'
 import { commandSummary, scopedProjection, workspaceSearch } from './command-data'
