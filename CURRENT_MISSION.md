@@ -1,9 +1,7 @@
 # Mission courante
 
-**Dernière intervention** · Optimisation permanente du workflow Codex, sur la branche documentaire `docs/codex-workflow` issue de `develop`. Règles et fichiers de reprise initialisés. Retrouver le commit par `git log -1 -- CURRENT_MISSION.md`.
+**Mission 009.1** · Recette des PR MSA #6 puis SPC #5 sur `q-nexus-test` (`vhctztszenvqumicitxm`). Voir le [rapport de recette](docs/mission-009-1-recette-msa-spc.md).
 
-**Prochain chantier produit** · Recette d’intégration des candidats MSA et SPC. Les deux PR sont en brouillon et la recette locale est passée. Les références et suites exécutées sont dans [PROJECT_STATE.md](PROJECT_STATE.md). Les actions restantes sont dans [TASKS.md](TASKS.md).
+**Dernier état** · Migrations appliquées, fonction SPC déployée et tests SQL MSA/SPC passés sur la cible. Auth, lectures PostgREST, dépôt privé, refus Edge et abonnement Realtime vérifiés.
 
-**Étape de reprise** · Vérifier les têtes GitHub et l’accès à `q-nexus-test` avant de reprendre la recette hébergée. Le test Auth/PostgREST/Realtime/Storage est le premier critère restant. Pour une démonstration locale, lancer `npm.cmd run preview:spc` dans le worktree SPC.
-
-**Références** · [Recette SPC](https://github.com/zakariaelhilaly-coder/coreflow360/blob/feature/spc/docs/mission-008-spc.md) · [Clôture MSA](https://github.com/zakariaelhilaly-coder/coreflow360/blob/work/msa-closure/docs/cloture-msa-malak.md)
+**Reprise** · Utiliser le worktree `Q-NEXUS-recette-009`, contrôler sa cible avant tout accès distant et vérifier les têtes des PR. Couvrir la confirmation positive via Edge avec sous-groupe reçu par Realtime et le recalcul MSA via Edge. Attendre la validation finale de l’utilisateur avant toute fusion.
