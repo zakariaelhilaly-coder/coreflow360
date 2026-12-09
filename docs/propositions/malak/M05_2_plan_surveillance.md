@@ -174,3 +174,9 @@ L’adaptateur Plan attend le point d’entrée privé proposé `coreflow_privat
 La recette SQL du Plan teste l’absence d’extension, puis installe un double transactionnel du contrat pour vérifier le raccordement, les droits, les dates, les statuts conditionnels et la conservation du domaine. Le double est annulé avec les données de recette. Une recette bout en bout avec le vrai point d’entrée, Auth/PostgREST et le parcours de création de configuration SPC reste requise avant activation.
 
 Vérifications sur `b1ffa58` avec M05.7. Vitest passe avec 90 tests sur 15 fichiers. Le lint passe avec les deux avertissements React déjà présents dans M05.6. Le build et les contrôles de diff passent. Sur PostgreSQL jetable 17.12, les recettes SQL AMDEC, MSA, métrologie, SPC et Plan passent, ainsi que le parcours réel AMDEC → Plan et les deux scénarios concurrents de génération et de sauvegarde.
+
+## M05.8A · Préparation de la recette finale
+
+M05.7 autonome est validée à `91c4bb7`. Aya a livré le point d’entrée privé et la vérification du domaine à l’activation SPC à `175a651` sur sa branche. Son dossier atteste un passage local avec le vrai résolveur, avant intégration coordonnée. Le candidat Plan reste inactif. [PR du contrat d’Aya](https://github.com/zakariaelhilaly-coder/coreflow360/pull/9)
+
+Le [dossier M05.8A](M05_8A_recette_finale.md) fixe l’état PDS-01 à PDS-05, les dix scénarios, leurs preuves attendues, les limites Auth/PostgREST et Android et l’inventaire PPAP en lecture seule. La suite complète Vitest a été rejouée avec 90 tests réussis sur 15 fichiers.
