@@ -1,6 +1,10 @@
 import type { Json } from './database.types'
 
 export type MsaFunctions = {
+  msa_reserver_certificat: { Args: { p_site:string; p_instrument:string }; Returns:Json }
+  msa_enregistrer_etalonnage: {
+    Args: { p_id:string; p_effet:string; p_echeance:string; p_decision:string }; Returns:string
+  }
   msa_statut_instrument: { Args: { p_instrument:string; p_statut:string; p_motif:string }; Returns:undefined }
   msa_registre: { Args: { p_site:string; p_projet:string|null }; Returns:Json }
   msa_creer_instrument: {

@@ -21,3 +21,7 @@ Accord agrégé à la référence 81,25 %, κ de Cohen 0,625. Accord inter sur c
 ## Recette restante
 
 Valider le dépôt et la signature du PDF à travers Supabase Storage, le workflow des critères, les domaines versionnés et la vérification des preuves enregistrées tardivement. La migration enregistre une date de dépôt pour les nouveaux étalonnages. Les anciennes preuves gardent leur état historique. Les Quick Tunnels restent réservés aux études fictives autorisées sur `q-nexus-test`.
+
+Les comparaisons locales ont passé sur les deux jeux. Sur les paires intra, le κ de Cohen Python vaut 0,5 pour A et 0,2 pour B, contre 7/15 et 0 avec le Fleiss groupé TypeScript. Sur les paires inter il vaut 0,25 contre 5/21. Les neuf tests de non-régression Python ont passé. Le formulaire Métrologie permet la réservation, le dépôt privé et la finalisation d’un étalonnage aux acteurs disposant du droit site. La recette de dépôt sur Supabase Storage réel reste ouverte.
+
+Les tests SQL de clôture passent sur PostgreSQL 17.12 jetable avec le socle combiné. Ils vérifient les permissions de réservation, le chemin non réservé, l’existence du fichier avant finalisation, la consommation de la réservation, l’immutabilité des profils et l’idempotence des événements d’échéance.

@@ -11,7 +11,9 @@ import './msa.css'
 const tabs = { register: Gauge, studies: ChartNoAxesCombined, calendar: CalendarDays, gate: ShieldCheck, lab: FlaskConical, thread: GitBranch }
 type Tab = keyof typeof tabs
 type Demo = { revision: string; raw:unknown; components: { name: string; value: number }[]; ndc: number | null; study: number; tolerance: number }
+export type CalibrationUpload = { instrument: string; file: File; from: string; until: string; decision: 'accepte' | 'refuse' }
 type Props = {
+  uploadCalibration?: (input: CalibrationUpload) => Promise<void>;
   instruments: Instrument[]; studies: Study[]; site: string; project?: string; demo?: Demo;
   now?: number; editor?: ReactNode; thread?: (instrument: Instrument) => ReactNode; qualify?: (input: GateInput) => Promise<Gate>;
   updateStatus?: (instrument: string, status: Instrument['statut_operationnel'], reason: string) => Promise<void>;
@@ -38,7 +40,7 @@ const placeholders: Record<string, [string, string]> = {
   derogation_documentee: ['Dérogation documentée', 'Documented exemption'],
 }
 
-export function MetrologyCenter({ instruments, studies, site, project, demo, now: suppliedNow, editor, qualify, create, certificate, updateStatus, thread }: Props) {
+export function MetrologyCenter({ instruments, studies, site, project, demo, now: suppliedNow, editor, qualify, create, certificate, updateStatus, uploadCalibration, thread }: Props) {
   const [mountedAt] = useState(Date.now)
   const now = suppliedNow ?? mountedAt
   const { i18n } = useTranslation()
@@ -178,6 +180,29 @@ export function MetrologyCenter({ instruments, studies, site, project, demo, now
             </li>)}</ul>
           </details>}
           <PassportLabel id={equipment.id} code={equipment.code} en={english} />
+          {uploadCalibration && <details key={equipment.id + ':certificate'}>
+            <summary>{l('Enregistrer un étalonnage', 'Record calibration')}</summary>
+            <form className="msa-form" onSubmit={event => {
+              event.preventDefault()
+              const form = event.currentTarget
+              const fields = new FormData(form)
+              const file = fields.get('certificate')
+              if (!(file instanceof File)) return
+              void operation(async () => {
+                await uploadCalibration({ instrument:equipment.id,file,
+                  from:String(fields.get('from')),until:String(fields.get('until')),
+                  decision:fields.get('decision') === 'refuse' ? 'refuse' : 'accepte' })
+                form.reset()
+              })
+            }}>
+              <label>{l('Date d’effet', 'Effective date')}<input name="from" required type="datetime-local" /></label>
+              <label>{l('Échéance', 'Expiry date')}<input name="until" required type="datetime-local" /></label>
+              <label>{l('Décision', 'Decision')}<select name="decision"><option value="accepte">{label('accepte')}</option><option value="refuse">{label('refuse')}</option></select></label>
+              <label>{l('Certificat PDF privé (10 Mo maximum)', 'Private PDF certificate (10 MB maximum)')}
+                <input name="certificate" required type="file" accept="application/pdf,.pdf" /></label>
+              <button type="submit" className="msa-primary" disabled={busy}>{l('Enregistrer', 'Save')}</button>
+            </form>
+          </details>}
           <h3>{l('Historique', 'History')}</h3>
           {!equipment.etalonnage.length && <p>{l('Aucun étalonnage enregistré.', 'No recorded calibration.')}</p>}
           {equipment.etalonnage.map(item => <p key={item.id}>{date(item.date_effet)} → {date(item.echeance)} · {label(item.decision)}

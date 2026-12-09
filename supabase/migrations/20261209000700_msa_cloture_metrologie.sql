@@ -47,6 +47,26 @@ $$;
 create policy msa_deposer_certificat on storage.objects for insert to authenticated
   with check (bucket_id = 'coreflow-documents-prives' and coreflow_private.msa_peut_deposer(name));
 
+create policy msa_certificat_depot_restriction on storage.objects as restrictive
+  for insert to authenticated with check (
+    bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'certificats'
+    or coreflow_private.msa_peut_deposer(name)
+  );
+create policy msa_certificat_depot_anonyme on storage.objects as restrictive
+  for insert to anon with check (
+    bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'certificats'
+  );
+create policy msa_certificat_modification on storage.objects as restrictive
+  for update to anon,authenticated using (
+    bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'certificats'
+  ) with check (
+    bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'certificats'
+  );
+create policy msa_certificat_suppression on storage.objects as restrictive
+  for delete to anon,authenticated using (
+    bucket_id<>'coreflow-documents-prives' or split_part(name,'/',1)<>'certificats'
+  );
+
 create function public.msa_enregistrer_etalonnage(p_id uuid, p_effet timestamptz, p_echeance timestamptz, p_decision text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare reservation coreflow_private.msa_certificat;
@@ -61,8 +81,11 @@ begin
      or p_echeance <= p_effet
      or not exists (select 1 from storage.objects where bucket_id = 'coreflow-documents-prives'
        and name = reservation.chemin and metadata->>'mimetype' = 'application/pdf'
-       and (metadata->>'size')::bigint between 1 and 10485760)
+       and case when metadata->>'size' ~ '^[0-9]{1,8}$' then (metadata->>'size')::bigint between 1 and 10485760 else false end)
   then raise exception 'msa_certificate' using errcode = '22023'; end if;
+  if p_decision is null or p_decision not in ('accepte','refuse') then
+    raise exception 'msa_calibration_decision' using errcode='22023';
+  end if;
   if exists (select 1 from public.etalonnage where instrument_id = reservation.instrument_id and date_effet = p_effet)
   then raise exception 'msa_calibration_duplicate' using errcode = '23505'; end if;
   insert into public.etalonnage(id, instrument_id, date_effet, echeance, certificat, decision)

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { can, type AccessContext } from '@/services/permissions/access'
-import { MetrologyCenter } from './metrology-center'
+import { z } from 'zod'
+import { MetrologyCenter, type CalibrationUpload } from './metrology-center'
 import { DigitalThread } from './digital-thread'
 import { StudyEditor, type StudyOperations, type StudySelection } from './study-editor'
 import { gateSchema, instrumentSchema, studySchema, type GateInput, type Instrument, type NewInstrument } from './model'
@@ -61,6 +62,26 @@ export function MsaWorkspace({ context }: { context: AccessContext }) {
     if (error) throw error
     setRevision(value=>value+1)
   }
+  async function uploadCalibration(input: CalibrationUpload) {
+    if (!supabase) throw new Error('Session required')
+    const from = new Date(input.from)
+    const until = new Date(input.until)
+    if (!(until.getTime() > from.getTime()) || input.file.size > 10485760 ||
+      !(await input.file.slice(0,5).text()).startsWith('%PDF-')) throw new Error('Invalid certificate')
+    const reserved = await supabase.rpc('msa_reserver_certificat', { p_site:site, p_instrument:input.instrument })
+    if (reserved.error) throw reserved.error
+    const reservation = z.object({ id:z.uuid(), path:z.string() }).parse(reserved.data)
+    const upload = await supabase.storage.from('coreflow-documents-prives').upload(reservation.path,input.file, {
+      contentType:'application/pdf',upsert:false,
+    })
+    if (upload.error) throw upload.error
+    const saved = await supabase.rpc('msa_enregistrer_etalonnage', {
+      p_id:reservation.id,p_effet:from.toISOString(),p_echeance:until.toISOString(),p_decision:input.decision,
+    })
+    if (saved.error) throw saved.error
+    setRevision(value => value+1)
+  }
+
   async function certificate(id: string) {
     const token = (await supabase?.auth.getSession())?.data.session?.access_token
     const base = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -128,5 +149,6 @@ export function MsaWorkspace({ context }: { context: AccessContext }) {
     editor={project && <StudyEditor en={en} instruments={data.instruments} studies={data.studies} characteristics={data.characteristics} operations={operations}
       writable={can(context, 'msa', 'U')} reviewer={can(context, 'msa', 'V')} />}
     updateStatus={project === null && can(context, 'msa', 'U') ? updateStatus : undefined}
+    uploadCalibration={project === null && can(context, 'msa', 'U') ? uploadCalibration : undefined}
     create={project === null && can(context, 'msa', 'C') ? create : undefined} />
 }
