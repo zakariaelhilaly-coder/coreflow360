@@ -29,7 +29,7 @@ const revisionSchema = z.object({
   unite: z.string().nullable(), type: z.string(), critere_attribut: z.string().nullable(), statut: z.string(), auteur_apqp: z.guid().nullish(),
 })
 const productSchema = z.object({ id: z.guid(), reference: z.string(), designation: z.string() })
-const modelSchema = z.object({ id: z.guid(), client: z.string(), type: z.string(), version: z.number(), statut_apqp: z.string().optional(), contenu:z.object({ phases:z.array(z.object({label:z.string(),deliverables:z.array(z.string()).optional()})) }).optional() })
+const modelSchema = z.object({ id: z.guid(), client: z.string(), type: z.string(), version: z.number(), statut_apqp: z.string().optional(), contenu:z.object({ phases:z.array(z.object({label:z.string(),weight:z.number().int().positive().optional(),deliverables:z.array(z.string()).optional(),milestones:z.array(z.object({label:z.string(),checks:z.array(z.string())})).optional()})) }).optional() })
 
 export type APQPProject = z.infer<typeof projectSchema>
 export type APQPPhase = z.infer<typeof phaseSchema>

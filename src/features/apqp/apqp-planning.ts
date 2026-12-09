@@ -1,21 +1,30 @@
 import type { APQPPhase } from './apqp-service'
 
-const days = (from: string, to: string) => (Date.parse(to)-Date.parse(from))/86400000+1
+type Link = {avant:string;apres:string}
+type Timing = {duration:number; earliest:number; slack:number; path:string[]}
+const duration = (phase: APQPPhase) => (Date.parse(phase.echeance??'')-Date.parse(phase.debut??''))/86400000+1
 
-export function criticalPath(phases: APQPPhase[], links: {avant:string;apres:string}[]) {
-  if(!links.length) return []
+export function planTimings(phases:APQPPhase[],links:Link[]) {
   const involved=new Set(links.flatMap(link=>[link.avant,link.apres]))
-  const scheduled=phases.filter(p=>involved.has(p.id))
-  if(scheduled.length!==involved.size || scheduled.some(p=>!p.debut || !p.echeance || days(p.debut,p.echeance)<1)) return []
-  const remaining=[...scheduled]
-  const paths=new Map<string,{duration:number; path:string[]}>()
+  const remaining=phases.filter(phase=>involved.has(phase.id))
+  const timings=new Map<string,Timing>()
+  if(remaining.length!==involved.size || remaining.some(phase=>!(duration(phase)>=1))) return {path:[],timings}
   while(remaining.length){
-    const index=remaining.findIndex(p=>links.filter(link=>link.apres===p.id).every(link=>paths.has(link.avant)))
-    if(index<0) return []
+    const index=remaining.findIndex(phase=>links.filter(link=>link.apres===phase.id).every(link=>timings.has(link.avant)))
+    if(index<0) return {path:[],timings:new Map<string,Timing>()}
     const [phase]=remaining.splice(index,1)
-    const before=links.filter(link=>link.apres===phase.id).map(link=>paths.get(link.avant)!)
-      .sort((a,b)=>b.duration-a.duration)[0]
-    paths.set(phase.id,{duration:(before?.duration??0)+days(phase.debut!,phase.echeance!),path:[...(before?.path??[]),phase.id]})
+    const predecessor=links.filter(link=>link.apres===phase.id).map(link=>timings.get(link.avant)!)
+      .sort((a,b)=>(b.earliest+b.duration)-(a.earliest+a.duration))[0]
+    timings.set(phase.id,{duration:duration(phase),earliest:predecessor?predecessor.earliest+predecessor.duration:0,
+      slack:0,path:[...(predecessor?.path??[]),phase.id]})
   }
-  return [...paths.values()].sort((a,b)=>b.duration-a.duration)[0]?.path??[]
+  const last=[...timings.values()].sort((a,b)=>(b.earliest+b.duration)-(a.earliest+a.duration))[0]
+  for(const [id,current] of [...timings].reverse()){
+    const successors=links.filter(link=>link.avant===id).map(link=>timings.get(link.apres)!)
+    const latestFinish=successors.length ? Math.min(...successors.map(item=>item.earliest+item.slack)) : last.earliest+last.duration
+    current.slack=latestFinish-current.duration-current.earliest
+  }
+  return {path:last?.path??[],timings}
 }
+
+export function criticalPath(phases:APQPPhase[],links:Link[]) { return planTimings(phases,links).path }

@@ -285,3 +285,14 @@
 .apqp-operation textarea { width: 100%; border: 1px solid #a7cdd0; border-radius: .4rem; padding: .5rem }
 .apqp-operation small[role=status] { display: block; margin-top: .4rem }
 .apqp-connected [data-legacy-write] { display: none }
+
+.apqp-shell .apqp-primary-action { background:#1f3a5f; color:#fff; border:1px solid #1f3a5f; min-height:42px }
+.apqp-shell .apqp-primary-action:hover { background:#30557e; color:#fff }
+.apqp-shell .apqp-primary-action:disabled { opacity:.52 }
+.apqp-template-summary { display:grid; gap:.5rem; padding-left:1.5rem; list-style:decimal }
+.apqp-template-summary ul { padding-left:1.15rem; list-style:disc }
+.apqp-dependency-graph { display:grid; gap:.45rem; padding:0; list-style:none }
+.apqp-dependency-graph li { display:flex; gap:.4rem; flex-wrap:wrap }
+.apqp-dependency-node { display:block; padding:.4rem .55rem; border-radius:.35rem; background:#eef3ef }
+.apqp-dependency-node small { display:block }
+.apqp-dependency-graph li.critical .apqp-dependency-node { background:#d5e8e8; border-left:3px solid #1f3a5f }

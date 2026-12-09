@@ -16,3 +16,6 @@
 
 - [ ] Coordonner le déploiement partagé dans l’ordre socle → MSA → SPC. Vérifier la cible et le plan de migrations avant intervention.
 - [ ] Recetter USB/Bluetooth, le hors-ligne après redémarrage et les notifications. Valider la politique MSA conditionnelle.
+
+- Recette manuelle APQP-001 à 006 reprise dans la PR #8. Reproduction Atlas v3 et règles de création vérifiées sur mock et SQL.
+- Contrat MSA–Plan publié dans la PR #9. Suivre en priorité son intégration avec Malak après validation.

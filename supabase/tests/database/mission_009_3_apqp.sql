@@ -14,7 +14,7 @@ declare
   reviewer uuid:=md5('demo:verification-a')::uuid;
   approver uuid:=md5('demo:atelier-a')::uuid;
   blocked_gate uuid; fixture_model uuid; project uuid; f1 uuid; f2 uuid; milestone uuid; rev uuid; car uuid; rev2 uuid;
-  template jsonb:='{"phases":[{"label":"Planning","deliverables":["CDC"]},{"label":"Product"},{"label":"Process"},{"label":"Validation"},{"label":"Feedback"}]}';
+  template jsonb:='{"phases":[{"label":"Planning","weight":2,"deliverables":["CDC"],"milestones":[{"label":"M1","checks":["Spec approved"]}]},{"label":"Product"},{"label":"Process"},{"label":"Validation"},{"label":"Feedback"}]}';
 begin
   insert into auth.sessions(id,user_id)
     select md5('apqp09:'||u)::uuid,u from unnest(array[author,reviewer,approver,outsider]) u;
@@ -40,7 +40,21 @@ begin
     raise exception 'cross-company create admitted';
   exception when insufficient_privilege then null; end;
   perform pg_temp.apqp_actor(author);
-  project:=public.apqp_creer(site,fixture_model,md5('demo:produit-a')::uuid,'project','customer',author,null,null);
+  begin
+    perform public.apqp_creer(site,fixture_model,md5('demo:produit-a')::uuid,'reverse dates','customer',author,'2026-12-20','2026-12-09');
+    raise exception 'reverse dates accepted';
+  exception when check_violation then if sqlerrm<>'apqp_dates_reversed' then raise; end if; end;
+  begin
+    perform public.apqp_creer(site,fixture_model,md5('demo:produit-a')::uuid,'unknown owner scope','customer',
+      md5('demo:operateur-a')::uuid,'2026-12-09','2026-12-20');
+    raise exception 'project-only owner used at site creation';
+  exception when check_violation then if sqlerrm<>'apqp_owner_out_of_scope' then raise; end if; end;
+  project:=public.apqp_creer(site,fixture_model,md5('demo:produit-a')::uuid,'project','customer',author,'2026-12-09','2026-12-20');
+  perform pg_temp.require((select count(*)=5 and min(debut)='2026-12-09' and max(echeance)='2026-12-20'
+    from public.phase where projet_id=project),'weighted dates span the project');
+  perform pg_temp.require((select echeance='2026-12-11' from public.phase where projet_id=project and numero=1),'weight is applied');
+  perform pg_temp.require((select count(*)=1 from public.jalon where projet_id=project and statut='brouillon'
+    and checklist='[{"label":"Spec approved","done":false}]'::jsonb),'template milestone and checklist copied');
   perform pg_temp.require((select count(*)=5 from public.phase where projet_id=project),'five phases inside the creation transaction');
   perform pg_temp.require((select count(*)=1 from public.livrable where projet_id=project),'template deliverable copied');
   perform pg_temp.require(jsonb_array_length(public.apqp_catalogue(site,null)->'models')>=1,'approved scoped catalogue');

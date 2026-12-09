@@ -128,12 +128,24 @@ begin
     if jsonb_array_length(p_contenu->'phases')<>5 or exists (
       select 1 from jsonb_array_elements(p_contenu->'phases') f where
         coalesce(length(btrim(f->>'label')),0) not between 1 and 160 or
-        jsonb_typeof(coalesce(f->'deliverables','[]'))<>'array'
+        jsonb_typeof(coalesce(f->'deliverables','[]'))<>'array' or jsonb_typeof(coalesce(f->'milestones','[]'))<>'array'
+        or (f ? 'weight' and coalesce(f->>'weight','') !~ '^[1-9][0-9]?$')
     ) then raise exception 'apqp_requires_five_phases' using errcode='23514'; end if;
     if exists(select 1 from jsonb_array_elements(p_contenu->'phases') f,
       jsonb_array_elements(coalesce(f->'deliverables','[]')) x
       where jsonb_typeof(x)<>'string' or length(btrim(x#>>'{}')) not between 1 and 160)
       then raise exception 'apqp_invalid_deliverable' using errcode='23514'; end if;
+    if exists(select 1 from jsonb_array_elements(p_contenu->'phases') f,
+      jsonb_array_elements(coalesce(f->'milestones','[]')) j
+      where coalesce(length(btrim(j->>'label')),0) not between 1 and 160
+        or jsonb_typeof(j->'checks') is distinct from 'array')
+      then raise exception 'apqp_invalid_gate' using errcode='23514'; end if;
+    if exists(select 1 from jsonb_array_elements(p_contenu->'phases') f,
+      jsonb_array_elements(coalesce(f->'milestones','[]')) j
+      where jsonb_array_length(j->'checks') not between 1 and 30
+        or exists(select 1 from jsonb_array_elements(j->'checks') x
+          where jsonb_typeof(x)<>'string' or length(btrim(x#>>'{}')) not between 1 and 200))
+      then raise exception 'apqp_invalid_checklist' using errcode='23514'; end if;
     perform pg_advisory_xact_lock(hashtextextended(ent::text||btrim(p_client)||p_type,930));
     insert into public.modele(entreprise_id,client,type,version,contenu,statut_apqp,auteur_apqp)
       select ent,btrim(p_client),p_type,coalesce(max(version),0)+1,p_contenu,'brouillon',auth.uid()
@@ -153,13 +165,25 @@ end $$;
 create function public.apqp_creer(p_site uuid,p_modele uuid,p_produit uuid,p_titre text,p_client text,
   p_responsable uuid,p_debut date,p_fin date)
 returns uuid language plpgsql security definer set search_path='' as $$
-declare ent uuid; m public.modele; nouveau uuid; f jsonb; ordre int:=0; phase_id uuid;
+declare
+  ent uuid; m public.modele; nouveau uuid; f jsonb; ordre int:=0; phase_id uuid;
+  poids_total int; poids_cumule int:=0; jours int; offset_avant int;
+  debut_phase date; fin_phase date;
 begin
   ent:=coreflow_private.apqp_exiger(p_site,null,'apqp','C');
   select * into m from public.modele where id=p_modele and entreprise_id=ent and statut_apqp='approuve';
-  if not found or coalesce(length(btrim(p_titre)),0) not between 1 and 160
+  if not found then raise exception 'apqp_template_not_approved' using errcode='23514'; end if;
+  if not exists(select 1 from public.produit where id=p_produit and entreprise_id=ent) then
+    raise exception 'apqp_product_out_of_scope' using errcode='23514'; end if;
+  if p_debut is not null and p_fin is not null then
+    if p_fin < p_debut then raise exception 'apqp_dates_reversed' using errcode='23514'; end if;
+    jours:=p_fin-p_debut+1;
+    if jours<5 then raise exception 'apqp_dates_too_short' using errcode='23514'; end if;
+    select sum(coalesce((x->>'weight')::int,1)) into poids_total from jsonb_array_elements(m.contenu->'phases') x;
+  end if;
+  if coalesce(length(btrim(p_titre)),0) not between 1 and 160
     or coalesce(length(btrim(p_client)),0) not between 1 and 160
-    or not exists(select 1 from public.produit where id=p_produit and entreprise_id=ent) then
+    then
     raise exception 'apqp_project_context' using errcode='23514';
   end if;
   insert into public.projet(entreprise_id,site_id,produit_id,client,statut,modele_id,titre_apqp,responsable_id,debut_prevu,echeance)
@@ -167,9 +191,20 @@ begin
       coreflow_private.apqp_responsable(p_site,null,p_responsable),p_debut,p_fin) returning id into nouveau;
   for f in select value from jsonb_array_elements(m.contenu->'phases') loop
     ordre:=ordre+1;
-    insert into public.phase(projet_id,numero,libelle,statut) values(nouveau,ordre,f->>'label','planifie') returning id into phase_id;
-    insert into public.livrable(projet_id,phase_id,libelle,statut)
-      select nouveau,phase_id,x,'planifie' from jsonb_array_elements_text(coalesce(f->'deliverables','[]')) x;
+    if jours is not null then
+      offset_avant:=ordre-1+floor((jours-5)::numeric*poids_cumule/poids_total)::int;
+      poids_cumule:=poids_cumule+coalesce((f->>'weight')::int,1);
+      debut_phase:=p_debut+offset_avant;
+      fin_phase:=p_debut+(ordre+floor((jours-5)::numeric*poids_cumule/poids_total)::int)-1;
+    end if;
+    insert into public.phase(projet_id,numero,libelle,statut,debut,echeance)
+      values(nouveau,ordre,f->>'label','planifie',debut_phase,fin_phase) returning id into phase_id;
+    insert into public.livrable(projet_id,phase_id,libelle,statut,echeance)
+      select nouveau,phase_id,x,'planifie',fin_phase from jsonb_array_elements_text(coalesce(f->'deliverables','[]')) x;
+    insert into public.jalon(projet_id,phase_id,libelle,statut,echeance,checklist,auteur_apqp)
+      select nouveau,phase_id,j->>'label','brouillon',fin_phase,
+        (select jsonb_agg(jsonb_build_object('label',c,'done',false)) from jsonb_array_elements_text(j->'checks') c),auth.uid()
+      from jsonb_array_elements(coalesce(f->'milestones','[]')) j;
   end loop;
   if ordre<>5 then raise exception 'apqp_requires_five_phases' using errcode='23514'; end if;
   return nouveau;

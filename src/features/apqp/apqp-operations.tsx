@@ -1,4 +1,5 @@
-import { criticalPath } from './apqp-planning'
+import {apqpErrorMessage} from './apqp-template'
+import { planTimings } from './apqp-planning'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,7 +9,6 @@ import { apqpCall, loadImpact, type APQPData, type APQPProject, type APQPRevisio
 type Values = Record<string, unknown>
 type Save = (action: string, id: string | null, data: Values) => Promise<unknown>
 type Option = { id: string; label: string }
-const planStatus = ['planifie', 'en_cours', 'termine']
 const closed = new Set(['termine','approuve','publie'])
 const statuses = (values: string[]) => values.map(id => ({id,label:id}))
 const nullable = (value: FormDataEntryValue | undefined) => value ? String(value) : null
@@ -33,12 +33,12 @@ function Editor({title,children,submit}:{title:string;children:ReactNode;submit:
     const fields=Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true);setFeedback('')
     try {await submit(fields);setFeedback(t('Enregistré','Saved'))}
-    catch {setFeedback(t('Enregistrement refusé. Vérifiez le contexte et les critères.','Save refused. Check access, context and criteria.'))}
+    catch(error) {setFeedback(apqpErrorMessage(error,i18n.language.startsWith('en')))}
     finally{setBusy(false)}
   }
   return <details className="apqp-operation"><summary>{title}</summary><form onSubmit={run}>
     <fieldset disabled={busy} className="apqp-form-grid">{children}</fieldset>
-    <Button type="submit" disabled={busy}>{t('Enregistrer','Save')}</Button>
+    <Button className="apqp-primary-action" type="submit" disabled={busy}>{t('Enregistrer','Save')}</Button>
     {feedback && <small role="status">{feedback}</small>}
   </form></details>
 }
@@ -81,6 +81,9 @@ function Impact({id}:{id:string}) {
 export function ProjectOperations({data,project,view,context,refresh}:{data:APQPData;project:APQPProject;view:string;context:AccessContext;refresh:()=>void}) {
   const {i18n}=useTranslation();const t=locale(i18n.language)
   const catalogue=data.catalogue!
+  const planningStatus=[
+    {id:'planifie',label:t('Planifié','Planned')},{id:'en_cours',label:t('En cours','In progress')},{id:'termine',label:t('Terminé','Complete')},
+  ]
   const editable=can(context,'apqp','U')
   const review=can(context,'apqp','V')
   const save:Save=async(action,id,payload)=>{await apqpCall('apqp_modifier',{p_projet:project.id,p_action:action,p_id:id,p_data:payload});refresh()}
@@ -90,7 +93,7 @@ export function ProjectOperations({data,project,view,context,refresh}:{data:APQP
   const owners = toOptions(catalogue.owners)
   const phasePick=<Pick name="phase" label={t('Phase','Phase')} options={options} required/>
   const deps=catalogue.dependencies.filter(d=>d.projet_id===project.id)
-  const path=criticalPath(phases,deps)
+  const {path,timings}=planTimings(phases,deps)
   if(view==='overview') return <>
     {editable&&<Editor title={t('Modifier le projet','Edit project')} submit={f=>save('projet',project.id,{...proposal(f),expected:project.apqp_revision})}>
       <Field name="label" label={t('Nom du projet','Project name')} value={project.titre_apqp??project.client} required/>
@@ -104,7 +107,16 @@ export function ProjectOperations({data,project,view,context,refresh}:{data:APQP
   </>
   if(view==='plan') return <section className="apqp-operation">
     <h3>Smart Planning</h3>
-    {deps.length>0&&<ul>{deps.map(d=><li key={d.avant+d.apres}>{options.find(o=>o.id===d.avant)?.label} → {options.find(o=>o.id===d.apres)?.label}</li>)}</ul>}
+    {deps.length>0&&<ul className="apqp-dependency-graph" aria-label={t('Dépendances de phases','Phase dependencies')}>{deps.map(d=>
+      <li key={d.avant+d.apres} className={path.some((id,index)=>id===d.avant&&path[index+1]===d.apres)?'critical':''}>
+        {[d.avant,d.apres].map((id,index)=>{
+          const timing=timings.get(id)
+          return <span key={id} className="apqp-dependency-node">
+            {index===1&&<span aria-hidden="true">→ </span>}{options.find(o=>o.id===id)?.label}
+            {timing&&<small>{timing.duration} {t('j','d')} · {t('Marge','Slack')} {timing.slack} {t('j','d')}</small>}
+          </span>
+        })}
+      </li>)}</ul>}
     <p>{path.length ? t('Chemin critique estimé','Estimated critical path')+' · '+path.map(id=>options.find(p=>p.id===id)?.label).join(' → ')
       : t('Renseignez les dates et les dépendances pour calculer un chemin critique.','Enter dates and dependencies to calculate a critical path.')}</p>
     {editable&&<>
@@ -118,7 +130,7 @@ export function ProjectOperations({data,project,view,context,refresh}:{data:APQP
       }}><Pick name="edge" label={t('Dépendance','Dependency')} options={deps.map(d=>({id:d.avant+'/'+d.apres,label:options.find(o=>o.id===d.avant)?.label+' → '+options.find(o=>o.id===d.apres)?.label}))} required/></Editor>}
       {phases.map(p=><Editor key={p.id} title={t('Planifier','Schedule')+' · '+p.libelle} submit={f=>save('phase',p.id,{...proposal(f),expected:p.apqp_revision})}>
         <Pick name="owner" label={t('Responsable','Owner')} options={owners} value={p.responsable_id}/>
-        <Pick name="status" label={t('Statut','Status')} options={statuses(planStatus)} value={p.statut} required/>
+        <Pick name="status" label={t('Statut','Status')} options={planningStatus} value={p.statut} required/>
         <Field name="start" label={t('Début prévu','Planned start')} type="date" value={p.debut}/>
         <Field name="due" label={t('Échéance','Due date')} type="date" value={p.echeance}/>
       </Editor>)}
@@ -126,7 +138,7 @@ export function ProjectOperations({data,project,view,context,refresh}:{data:APQP
         submit={f=>save('livrable',item?.id??null,{...proposal(f),expected:item?.apqp_revision})}>
         {!item&&phasePick}<Field name="label" label={t('Livrable','Deliverable')} value={item?.libelle} required/>
         <Pick name="owner" label={t('Responsable','Owner')} options={owners} value={item?.responsable_id}/>
-        <Pick name="status" label={t('Statut','Status')} options={statuses(planStatus)} value={item?.statut??'planifie'} required/>
+        <Pick name="status" label={t('Statut','Status')} options={planningStatus} value={item?.statut??'planifie'} required/>
         <Field name="due" label={t('Échéance','Due date')} type="date" value={item?.echeance}/>
       </Editor>)}
     </>}
@@ -199,7 +211,9 @@ export function CatalogueOperations({data,context,refresh}:{data:APQPData;contex
     {can(context,'modeles','G')&&<section className="apqp-operation"><h3>{t('Modèles APQP','APQP templates')}</h3>
       <Editor title={t('Créer une version de modèle','Create a template version')} submit={async fields=>{
         const phases=Array.from({length:5},(_,i)=>({
-          label:String(fields['phase'+i]),deliverables:String(fields['items'+i]??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+          label:String(fields['phase'+i]),weight:Number(fields['weight'+i]||1),
+          milestones:fields['gate'+i]?[{label:String(fields['gate'+i]),checks:String(fields['checks'+i]??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}]:[],
+          deliverables:String(fields['items'+i]??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
         }))
         await apqpCall('apqp_modele',{p_site:context.site_id,p_action:'creer',p_id:null,p_client:fields.client,
           p_type:fields.type,p_contenu:{phases}});refresh()
@@ -208,6 +222,9 @@ export function CatalogueOperations({data,context,refresh}:{data:APQPData;contex
         <Pick name="type" label={t('Famille','Family')} options={statuses(['AIAG','AS9145','client'])} required/>
         {Array.from({length:5},(_,i)=><div key={i}>
           <Field name={'phase'+i} label={t('Phase','Phase')+' '+(i+1)} required/>
+          <Field name={'weight'+i} label={t('Poids relatif','Relative weight')} value={1} type="number"/>
+          <Field name={'gate'+i} label={t('Jalon de phase','Phase milestone')}/>
+          <label>{t('Critères du jalon, un par ligne','Milestone criteria, one per line')}<textarea name={'checks'+i}/></label>
           <label>{t('Livrables, un par ligne','Deliverables, one per line')}<textarea name={'items'+i} maxLength={4000}/></label>
         </div>)}
       </Editor>
