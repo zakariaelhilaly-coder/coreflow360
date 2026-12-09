@@ -1,0 +1,21 @@
+{
+  "unit": "mm",
+  "tolerance": 30,
+  "parts": ["P1", "P2"],
+  "operators": ["A", "B"],
+  "cells": [[9, 11], [11, 13], [15, 17], [23, 25]],
+  "anova": {
+    "ss": [162, 50, 18, 8],
+    "variance": [2, 8, 8, 36],
+    "percentRR": 57.735026918962575,
+    "percentTolerance": 84.85281374238569,
+    "ndc": 1
+  },
+  "averageRange": {
+    "variance": [3.1437050450178567, 18.86223027010714, 0, 63.66002716161161],
+    "percentRR": 50.68340299791975,
+    "percentTolerance": 93.82096847746776,
+    "ndc": 2
+  },
+  "absoluteTolerance": 0.000000001
+}
