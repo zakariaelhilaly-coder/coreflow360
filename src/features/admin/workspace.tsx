@@ -66,7 +66,8 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   if (amdec && access && !canReadAmdec && !canManageGrids) return <Navigate to="/espace" replace />
   if (admin && access && !canAdminister) return <Navigate to="/espace" replace />
   if ((apqp || ppap || plan) && access && !current) return <Navigate to="/espace" replace />
-  if (apqp && access && current && !can(current, 'apqp', 'R') && !can(current, 'apqp', 'C')) return <Navigate to="/espace" replace />
+  const canOpenApqp = can(current,'apqp','R') || can(current,'apqp','C') || (!current?.projet_id && (can(current,'modeles','G') || can(current,'comptes','G')))
+  if (apqp && access && current && !canOpenApqp) return <Navigate to="/espace" replace />
   if (ppap && access && current && !can(current, 'ppap', 'R') && !can(current, 'ppap', 'C')) return <Navigate to="/espace" replace />
 
   const mayOpenPlan = can(current, 'plan', 'R')
@@ -118,7 +119,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
         {canAdminister && <Link className="workspace-link" to="/administration/utilisateurs">
           <UsersRound size={18} />{t('users')}
         </Link>}
-        {current && (can(current, 'apqp', 'R') || can(current, 'apqp', 'C')) && <Link className="workspace-link" to="/espace/apqp">
+        {current && canOpenApqp && <Link className="workspace-link" to="/espace/apqp">
           <FolderKanban size={18} />{t('apqpTitle')}
         </Link>}
         {current && (can(current, 'ppap', 'R') || can(current, 'ppap', 'C')) && <Link className="workspace-link" to="/espace/ppap">

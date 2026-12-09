@@ -15,3 +15,6 @@
 [Rapport SPC](docs/mission-008-spc.md) · [Rapport MSA](docs/cloture-msa-malak.md)
 
 Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consulté à 91c4bb7. Le contrat et sa recette sont dans docs/mission-009-4-msa-plan.md.
+**Candidat APQP 009.3.** Branche `feature/apqp-integration` depuis `b1ffa58`. Création depuis modèle, pilotage, jalons, révisions et référentiels. Migration et concurrence vérifiées sur PostgreSQL local. Voir le [rapport de recette](docs/mission-009-3-apqp.md). La validation distante reste à coordonner.
+
+**Suites de reprise.** [PR APQP #8](https://github.com/zakariaelhilaly-coder/coreflow360/pull/8) avec 67 Vitest et recette PostgreSQL/navigateur locale. [PR MSA–Plan #9](https://github.com/zakariaelhilaly-coder/coreflow360/pull/9) à `175a651`, testée avec le vrai candidat M05.7 de Malak à `91c4bb7`.

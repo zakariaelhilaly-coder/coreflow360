@@ -1,5 +1,5 @@
 # Mission courante
 
-**Mission 009.4** · Contrat privé MSA–Plan et cohérence de domaine à l’activation SPC. Voir [le contrat et la recette](docs/mission-009-4-msa-plan.md).
+**009.5 · Assemblage de recette.** Contrat MSA–Plan #9, Plan #3 et APQP #8 sont réunis dans le worktree local de recette. Voir le [rapport Plan R01–R06](docs/propositions/malak/M05_8A_recette_finale.md), le [contrat 009.4](docs/mission-009-4-msa-plan.md) et la [recette APQP 009.3](docs/mission-009-3-apqp.md).
 
-**Reprise.** Coordonner avec Malak la numérotation du Plan et la recette Auth/PostgREST sur q-nexus-test. La branche de contrat attend la validation avant toute fusion.
+**Reprise.** Confirmer le créneau exclusif et la numérotation avec Malak avant la recette Auth/PostgREST sur q-nexus-test. Conserver cet ordre pour une future intégration validée.
