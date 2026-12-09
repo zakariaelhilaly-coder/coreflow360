@@ -21,3 +21,7 @@
 ## Mission 010
 
 La simulation est en lecture seule. Les données insuffisantes limitent le score. Les gates métiers gardent leur autorité. Migration 20261212000100 après Plan et APQP. [Rapport](docs/mission-010-quality-intelligence.md).
+
+## Mission 011
+
+Recherche sur les contextes autorisés et la projection du projet actif. Entrée privée chargée après authentification. Le vrai Plan seul active sa route. [Rapport](docs/mission-011-command-center.md).

@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import i18n from 'i18next'
 import { AppRoutes } from './App'
+import { fixture as qualityFixture } from '../preview/intelligence/fixture'
 
 const service = vi.hoisted(() => ({
   signIn: vi.fn(),
@@ -14,6 +15,7 @@ const service = vi.hoisted(() => ({
   profile: vi.fn(),
   membership: vi.fn(),
   access: vi.fn(),
+  projection: vi.fn(),
   directory: vi.fn(),
   changeAssignment: vi.fn(),
   listener: undefined as undefined | ((event: AuthChangeEvent, session: Session | null) => void),
@@ -54,6 +56,8 @@ vi.mock('@/services/permissions/access', async (original) => ({
   changeAssignment: service.changeAssignment,
 }))
 
+vi.mock('@/services/coherence/source', () => ({ loadQualitySnapshot: service.projection }))
+
 const userSession = { user: { id: 'fixture-user' }, access_token: 'fixture-token' } as Session
 const site = {
   entreprise_id: 'entreprise-demo', entreprise: 'Q-NEXUS Démo', site_id: 'site-demo', site: 'Atlas',
@@ -72,6 +76,7 @@ beforeEach(async () => {
   service.profile.mockResolvedValue({ data: { nom: 'Camille Test', statut: 'actif' }, error: null })
   service.membership.mockResolvedValue({ data: [{ id: 'fixture-membership' }], error: null })
   service.access.mockResolvedValue({ contexts: [], catalogue: [] })
+  service.projection.mockResolvedValue(null)
   service.signOut.mockImplementation(async () => {
     service.listener?.('SIGNED_OUT', null)
     return { error: null }
@@ -194,4 +199,55 @@ test('la route d’invitation est fermée dans la version commune', async () => 
   open('/invitation?token_hash=test')
   expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
   expect(service.exchange).not.toHaveBeenCalled()
+})
+
+const qualityProject = {
+  ...site, entreprise_id: qualityFixture.scope.company, site_id: qualityFixture.scope.site,
+  projet_id: qualityFixture.scope.project, projet: 'e-Drive Gen 3',
+  droits: ['apqp:R', 'amdec:R', 'plan:R', 'msa:R', 'spc:R', 'ppap:R'],
+}
+
+test('les nouvelles routes restent privées et aucun accès Plan prématuré ne s’affiche', async () => {
+  open('/espace/actions')
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
+})
+
+test('le menu reflète les droits et évite la route Plan tant que son module est absent', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [qualityProject], catalogue: [] })
+  open('/espace')
+  const nav = await screen.findByRole('navigation', { name: 'Navigation de l’espace de travail' })
+  await waitFor(() => expect(nav.querySelector('a[href="/espace/actions"]')).toBeTruthy())
+  expect(nav.querySelector('a[href="/espace/plan"]')).toBeNull()
+  expect(nav.querySelector('a[href="/administration/utilisateurs"]')).toBeNull()
+})
+
+test('une projection tardive ne réapparaît pas après changement de projet', async () => {
+  service.initial = userSession
+  const next = { ...qualityProject, projet_id: '10000000-0000-4000-8000-000000000004', projet: 'Autre projet' }
+  service.access.mockResolvedValue({ contexts: [qualityProject, next], catalogue: [] })
+  let complete!: (data: typeof qualityFixture) => void
+  service.projection.mockImplementationOnce(() => new Promise(resolve => { complete = resolve }))
+  open('/espace?objet=instrument')
+  await waitFor(() => expect(service.projection).toHaveBeenCalled())
+  const firstSignal = service.projection.mock.calls[0][1] as AbortSignal
+  fireEvent.change(screen.getByLabelText('Contexte actif'), { target: {
+    value: [next.entreprise_id, next.site_id, next.projet_id].join('/'),
+  } })
+  await waitFor(() => expect(service.projection).toHaveBeenCalledTimes(2))
+  expect(firstSignal.aborted).toBe(true)
+  await act(async () => complete(qualityFixture))
+  expect(screen.queryByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeNull()
+})
+
+test('la revérification des ayants droit retire la navigation et les preuves', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValueOnce({ contexts: [qualityProject], catalogue: [] })
+    .mockResolvedValue({ contexts: [], catalogue: [] })
+  service.projection.mockResolvedValue(qualityFixture)
+  open('/espace?objet=instrument')
+  expect(await screen.findByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeTruthy()
+  fireEvent(window, new Event('focus'))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeNull())
+  expect(screen.queryByRole('link', { name: /^Digital Thread$/ })).toBeNull()
 })

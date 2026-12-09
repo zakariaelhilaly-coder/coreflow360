@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "preview:command-center": "vite --config vite.command-center-preview.config.ts",
     "preview:intelligence": "vite --config vite.intelligence-preview.config.ts",
     "preview:apqp": "vite --config vite.apqp-preview.config.ts",
     "preview:ppap": "vite --config vite.ppap-preview.config.ts",

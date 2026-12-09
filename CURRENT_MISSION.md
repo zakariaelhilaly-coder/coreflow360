@@ -1,5 +1,10 @@
 # Mission courante
 
+## Mission 011
+
+Mission 011 publiée en PR dépendante de la #10. Recette locale terminée. Rattacher à develop après l’intégration 010. [Rapport](docs/mission-011-command-center.md).
+
+
 ## Mission 010
 
 Mission 010 en revue. Reprendre la recette Auth/PostgREST après l’assemblage coordonné Plan et APQP. [Rapport](docs/mission-010-quality-intelligence.md).
