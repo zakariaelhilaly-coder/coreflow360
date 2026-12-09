@@ -1,7 +1,5 @@
 # Mission courante
 
-**Mission 009.1** · Recette des PR MSA #6 puis SPC #5 sur `q-nexus-test` (`vhctztszenvqumicitxm`). Voir le [rapport de recette](docs/mission-009-1-recette-msa-spc.md).
+**Mission 009.2** · Les deux essais Edge restants MSA et SPC ont passé sur `q-nexus-test`. Le [rapport de clôture](docs/mission-009-2-cloture-msa-spc.md) contient les preuves et la non-régression.
 
-**Dernier état** · Migrations appliquées, fonction SPC déployée et tests SQL MSA/SPC passés sur la cible. Auth, lectures PostgREST, dépôt privé, refus Edge et abonnement Realtime vérifiés.
-
-**Reprise** · Utiliser le worktree `Q-NEXUS-recette-009`, contrôler sa cible avant tout accès distant et vérifier les têtes des PR. Couvrir la confirmation positive via Edge avec sous-groupe reçu par Realtime et le recalcul MSA via Edge. Attendre la validation finale de l’utilisateur avant toute fusion.
+**Reprise** · Attendre la validation finale avant toute fusion. Contrôler les têtes des PR, intégrer #6 MSA en premier, puis reprendre la résolution locale des conflits de la PR #5 si nécessaire et recetter la nouvelle base avant sa fusion. Utiliser le worktree dédié et vérifier la cible Supabase à chaque accès distant.
