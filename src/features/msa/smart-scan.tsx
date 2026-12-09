@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Camera, Download, QrCode } from 'lucide-react'
 
-type Detector = { detect: (frame: HTMLVideoElement) => Promise<{ rawValue:string }[]> }
-type DetectorConstructor = new (options: { formats:string[] }) => Detector
-const prefix = 'QNX-MSA:'
+import { passportPrefix, parseInstrumentPassport } from './passport-format'
 
 export function PassportLabel({ id, code, en }: { id:string; code:string; en?:boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -18,7 +16,7 @@ export function PassportLabel({ id, code, en }: { id:string; code:string; en?:bo
   }
   return <div className="msa-qr">
     <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}><QrCode size={16} />{en ? 'Instrument QR' : 'QR de l’instrument'}</button>
-    {shown && <div><QRCodeCanvas ref={canvas} value={prefix+id} size={160} marginSize={4} level="M"
+    {shown && <div><QRCodeCanvas ref={canvas} value={passportPrefix+id} size={160} marginSize={4} level="M"
       title={code} /><button type="button" onClick={download}><Download size={16} />{en ? 'Download label' : 'Télécharger l’étiquette'}</button></div>}
   </div>
 }
@@ -28,18 +26,17 @@ export function PassportScan({ en, found }: { en?:boolean; found:(id:string)=>bo
   const receiver = useRef(found)
   const [scanning,setScanning] = useState(false)
   const [message,setMessage] = useState<'unavailable'|'missing'>()
-  const Detector = (globalThis as typeof globalThis & { BarcodeDetector?:DetectorConstructor }).BarcodeDetector
   useEffect(() => { receiver.current = found }, [found])
   useEffect(() => {
-    if (!scanning || !Detector || !video.current) return
+    if (!scanning || !video.current) return
     const element = video.current
     let cancelled = false
     let stream: MediaStream | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     async function start() {
       try {
-        if (!Detector) return
-        const detector = new Detector({ formats:['qr_code'] })
+        const decoder = await (await import('./camera-decoder')).makeCameraDecoder()
+        if (cancelled) return
         stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' },audio:false })
         if (cancelled) { stream.getTracks().forEach(track => track.stop()); return }
         element.srcObject = stream
@@ -47,11 +44,11 @@ export function PassportScan({ en, found }: { en?:boolean; found:(id:string)=>bo
         async function frame() {
           if (cancelled) return
           try {
-            const matches = await detector.detect(element)
+            const match = await decoder(element)
             if (cancelled) return
-            const match = matches.find(item => item.rawValue.startsWith(prefix))
             if (match) {
-              setMessage(receiver.current(match.rawValue.slice(prefix.length)) ? undefined : 'missing')
+              const id = parseInstrumentPassport(match)
+              setMessage(id && receiver.current(id) ? undefined : 'missing')
               setScanning(false)
               return
             }
@@ -61,17 +58,20 @@ export function PassportScan({ en, found }: { en?:boolean; found:(id:string)=>bo
         void frame()
       } catch { if (!cancelled) { setMessage('unavailable'); setScanning(false) } }
     }
+    const stopWhenHidden = () => { if (document.hidden) setScanning(false) }
+    document.addEventListener('visibilitychange', stopWhenHidden)
     void start()
     return () => {
+      document.removeEventListener('visibilitychange', stopWhenHidden)
       cancelled = true
       clearTimeout(timer)
       stream?.getTracks().forEach(track => track.stop())
       element.srcObject = null
     }
-  }, [Detector, scanning])
+  }, [scanning])
   return <>
     <button type="button" onClick={() => {
-      if (!Detector || !navigator.mediaDevices?.getUserMedia) { setMessage('unavailable'); return }
+      if (!navigator.mediaDevices?.getUserMedia) { setMessage('unavailable'); return }
       setMessage(undefined); setScanning(!scanning)
     }}><Camera size={16} />{scanning ? (en ? 'Stop' : 'Arrêter') : (en ? 'Scan QR' : 'Scanner le QR')}</button>
     {scanning && <video className="msa-scan" ref={video} muted playsInline />}

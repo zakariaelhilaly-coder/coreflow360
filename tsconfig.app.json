@@ -23,5 +23,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "preview/amdec", "preview/spc", "preview/msa", "preview/command-center"]
+  "include": ["src", "preview/amdec", "preview/spc", "preview/msa", "preview/command-center", "preview/mobile"]
 }

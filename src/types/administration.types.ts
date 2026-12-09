@@ -12,6 +12,14 @@ export type AdministrationDatabase = Omit<Database, 'public'> & {
         Args: { p_projet: string; p_pfmea?: string }
         Returns: unknown
       }
+      spc_atelier: {
+        Args: { p_projet: string; p_configuration: string | null }
+        Returns: unknown
+      }
+      mobile_preparer_spc: {
+        Args: { p_projet: string; p_configuration: string; p_ligne: string; p_ordre: string }
+        Returns: unknown
+      }
       qualite_contexte_spc: {
         Args: { p_entreprise: string; p_site: string; p_projet: string; p_configuration: string; p_ligne: string; p_date: string }
         Returns: { plan: string; domain: string; revision: string }

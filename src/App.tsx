@@ -55,6 +55,7 @@ export function AppRoutes() {
     <Route path="/espace/actions" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/referentiels" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/intelligence" element={<PrivateHome auth={auth} />} />
+    <Route path="/espace/atelier" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/spc" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/msa" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/amdec" element={<PrivateHome auth={auth} />} />
