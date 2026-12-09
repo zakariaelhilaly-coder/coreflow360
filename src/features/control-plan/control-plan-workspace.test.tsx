@@ -88,10 +88,10 @@ test('exige un domaine pour soumettre et vérifier, puis transmet le domaine sai
   fireEvent.click(screen.getByRole('button', { name: 'Soumettre à vérification' }))
   expect(screen.getByRole('alert').textContent).toContain('domaine MSA')
   expect(services.actOnPlan).not.toHaveBeenCalled()
-  services.checkQualification.mockResolvedValue({ state: 'missing', reason: 'resolver_pending' })
+  services.checkQualification.mockResolvedValue({ state: 'conditional' })
   fireEvent.change(domain, { target: { value: 'Série pilote' } })
   fireEvent.click(check)
-  expect(await screen.findByText(/en attente de raccordement/)).toBeTruthy()
+  expect(await screen.findByText('Qualification conditionnelle')).toBeTruthy()
   expect(services.checkQualification).toHaveBeenCalledWith(project, { ...row, msaDomain: 'Série pilote' })
 })
 

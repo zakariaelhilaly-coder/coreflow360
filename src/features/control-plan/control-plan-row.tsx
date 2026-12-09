@@ -101,7 +101,6 @@ function QualificationDetails({ result, historical }: { result: Qualification; h
   return <div className="control-plan-qualification" role="status">
       <strong>{historical && <>{tr('recordedQualification')} ? </>}{tr('states.' + result.state)}</strong>
       {result.checkedAt && <p>{new Date(result.checkedAt).toLocaleString(i18n.language)}</p>}
-      {result.reason === 'resolver_pending' && <p>{tr('qualificationPending')}</p>}
       {(result.msaState || result.msaId) && <p>{tr('msa')}
         {result.msaState && <> · {tr('states.' + result.msaState)}</>} {result.msaId && <small>{result.msaId}</small>}</p>}
       {result.msaVersionId && <p>{tr('msa')} · {tr('version')} <small>{result.msaVersionId}</small></p>}

@@ -1,4 +1,4 @@
--- M05.7 | Candidat à appliquer uniquement dans une base jetable avant revue.
+-- M05.8B · PDS-01 à PDS-05. Requiert 20261210000400_msa_plan_contract.sql.
 begin;
 
 -- Le brouillon privé reprend le principe de l'instantané sans exposer ses notes
@@ -181,12 +181,8 @@ begin
   end if;
   if nullif(p_methode, '') is null or nullif(p_domaine, '') is null then
     motif := 'configuration_missing';
-  elsif to_regprocedure('coreflow_private.msa_qualification_plan(uuid,uuid,uuid,text,text,timestamptz)') is null then
-    motif := 'resolver_pending';
   else
-    -- Point d'intégration privé à fournir par MSA. Le Plan ne sélectionne aucune preuve.
-    execute 'select coreflow_private.msa_qualification_plan($1,$2,$3,$4,$5,$6)'
-      into preuve using p_instrument, p_projet, p_revision, p_methode, p_domaine, p_date;
+    preuve := coreflow_private.msa_qualification_plan(p_instrument, p_projet, p_revision, p_methode, p_domaine, p_date);
     if preuve->'instrument' is distinct from to_jsonb(p_instrument)
        or preuve->'project' is distinct from to_jsonb(p_projet)
        or preuve->'revision' is distinct from to_jsonb(p_revision)
@@ -597,31 +593,14 @@ $$;
 
 create function coreflow_private.plan_verifier_ligne_spc()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare ligne_version public.version_document;
-declare applicable uuid;
 declare domaine_plan text;
 declare domaine_spc text;
 begin
-  select v.* into ligne_version from public.ligne_controle l
-    join public.version_document v on v.id = l.version_id where l.id = new.ligne_id;
-  if not found then return new; end if;
-  select pub.version_id into applicable
-    from coreflow_private.plan_publication_applicable(ligne_version.document_id, new.date_mesure) pub;
-  if (applicable is not null and applicable <> ligne_version.id)
-     or (applicable is null and exists
-       (select 1 from public.plan_publication pub join public.version_document v on v.id = pub.version_id
-        where v.document_id = ligne_version.document_id)) then
-    raise exception 'plan_spc_effective' using errcode = '23514';
-  end if;
-  if applicable = ligne_version.id then
-    select j->>'msaDomain' into domaine_plan
-    from coreflow_private.plan_contenu c
-    join public.source_controle s on s.ligne_id = new.ligne_id
-    cross join lateral jsonb_array_elements(c.snapshot->'rows') j
-    where c.version_id = applicable and j->>'source' = s.controle_amdec_id::text;
+  domaine_plan := coreflow_private.plan_domaine_msa_applicable(new.ligne_id, new.date_mesure);
+  if domaine_plan is not null then
     select c.domaine_msa into domaine_spc from public.configuration_spc c
       where c.id = new.configuration_id and c.projet_id = new.projet_id;
-    if domaine_plan is null or domaine_plan is distinct from domaine_spc then
+    if domaine_plan is distinct from domaine_spc then
       raise exception 'plan_spc_msa_domain' using errcode = '23514';
     end if;
   end if;

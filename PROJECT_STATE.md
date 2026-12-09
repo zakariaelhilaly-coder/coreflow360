@@ -22,3 +22,5 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 - Assemblage local des PR #9, #3 et #8 validé. Coordination et numéro Plan confirmés. Recette Cloud reportée.
 - Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
 - Contrat MSA–Plan–SPC intégré à develop via la PR #9 (fusion 739afda). Recette locale 009.5 validée, 94/94 Vitest et suites SQL validées.
+
+**Plan de surveillance M05.8B.** Branche `feature/control-plan` synchronisée sur `develop@54e935b`. Migration Plan réservée `20261210000500`, vérifiée localement. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md) · [PR nº 3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3)

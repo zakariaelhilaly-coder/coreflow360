@@ -1,5 +1,7 @@
 # M05.8A · Préparation de la recette finale du Plan de surveillance
 
+Les états ci-dessous reflètent la préparation M05.8A. Pour les résultats locaux après fusion de la PR nº 9 et les validations restantes, voir [M05.8B](M05_8B_finalisation.md).
+
 La recette porte sur les cinq exigences obligatoires du CDC §3.3, les séquences S02, S03 et S07 de la conception V0.5 et les critères des §2.1 et §8.1. Références contrôlées le 9 décembre 2026. [CDC](../../CDC-%20Application%20web%20et%20mobile%20de%20digitalisation%20des%20Core%20Tools.pdf) · [Conception V0.5](../../CoreFlow360_Dossier_conception_V05.pdf)
 
 ## Références vérifiées et preuves disponibles

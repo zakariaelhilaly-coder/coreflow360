@@ -1,8 +1,10 @@
 # M05.2 · Contrats du Plan de surveillance
 
-## Proposition à valider
+La [finalisation M05.8B](M05_8B_finalisation.md) décrit la migration finale, ses dépendances et la recette à jour. Les sections suivantes conservent l’historique des versions candidates.
 
-Le candidat SQL reste dans ce dossier. Son numéro de migration et son contenu sont à coordonner avec Zakaria avant toute intégration ou application. La version M05.5B utilise les cinq migrations communes et les douze migrations AMDEC intégrées à `b21347e`.
+## Proposition initiale
+
+La version M05.5B utilisait les cinq migrations communes et les douze migrations AMDEC intégrées à `b21347e`. Le candidat historique de ce dossier est devenu la migration [`20261210000500_plan_surveillance.sql`](../../../supabase/migrations/20261210000500_plan_surveillance.sql).
 
 - Le contenu de rédaction reprend le principe de l'instantané dans `coreflow_private.plan_contenu`. Les lecteurs génériques de `version_document` peuvent inclure les opérateurs et le PPAP. Le contenu privé protège les notes de justification et les sources. Son trigger réutilise le gel transactionnel du socle. À la soumission, les lignes complètes et leur provenance entrent dans le MLD dans la même transaction et le brouillon devient immuable.
 - La génération prend une version PFMEA exacte et résout l'opération depuis le nœud 4M ou son plus proche parent portant une opération. Chaque contrôle produit une ligne. Il faut exactement une révision de caractéristique approuvée ou publiée par risque. Les associations manquantes ou ambiguës arrêtent la génération. Le numéro de révision optimiste et les verrous du document puis de la version sérialisent les écritures. Le rejeu de même source sur la révision courante conserve les champs. Le changement explicite de PFMEA dans un brouillon révisé régénère ses lignes et conserve le plan d'origine.
@@ -49,7 +51,7 @@ L’activation requiert d’abord la validation du candidat, du mécanisme de si
 | SPC / PPAP-01 | Le client SPC réutilise `ligne_controle.id`. Le garde vérifie l'application de la publication à la date de la mesure sans modifier le suivi stable. Le PPAP prend l'identifiant exact de version publiée pour l'élément 7. `preuve_ppap` a déjà la FK composite. La sélection et l'association automatiques restent à raccorder au module PPAP. |
 | TRA-03 | Les identifiants stables et les révisions permettent d'identifier les dépendances. Le moteur transverse de propositions d'impact n'est pas fourni par ces RPC. |
 
-Sur une base PostgreSQL/Supabase **jetable**, appliquer les migrations du socle et d’AMDEC dans l’ordre, puis `supabase/seed.sql`, `M05_2_plan_surveillance.sql` et `M05_2_plan_surveillance_test.sql`. Ce dernier ouvre une transaction et annule ses fixtures à la fin. Il peut être exécuté via `psql -v ON_ERROR_STOP=1 -f <fichier>` sur cette base. Les tests frontend utilisent Vitest. La validation de production nécessite encore une recette Auth/PostgREST, un essai mobile sur appareil, le hors-ligne après redémarrage et une course entre connexions PostgreSQL indépendantes.
+Pour la procédure locale à jour, suivre [M05.8B](M05_8B_finalisation.md). La suite `M05_2_plan_surveillance_test.sql` ouvre une transaction puis annule ses fixtures. Elle s’exécute avec `psql -v ON_ERROR_STOP=1 -f <fichier>` uniquement sur PostgreSQL jetable.
 
 ## M05.3 · État à la publication GitHub
 

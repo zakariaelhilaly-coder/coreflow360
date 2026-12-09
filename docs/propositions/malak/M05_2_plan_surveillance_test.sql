@@ -1,4 +1,4 @@
--- Jouer sur une base jetable après les migrations MSA/SPC de develop, le seed et le candidat Plan.
+-- Jouer sur une base jetable après les migrations jusqu'au Plan 20261210000500 et le seed.
 begin;
 
 create function pg_temp.exige(ok boolean, message text) returns void language plpgsql as $$
@@ -116,29 +116,30 @@ select pg_temp.fixture_pfmea('m052:pfmea-ambigue', 2);
 insert into public.instrument (id, site_id, code, type) values
   (md5('m052:instrument-tiers')::uuid, md5('demo:site-b')::uuid, 'TIERS', 'micrometre');
 
-set local role authenticated;
-select pg_temp.acteur('demo:qualite-a');
-select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
-  md5('demo:revision')::uuid, 'Micromètre', 'Axe production')->>'reason' = 'resolver_pending',
-  'pont privé absent : aucune qualification favorable ni lecture directe des preuves');
-reset role;
+-- Études approuvées sur des données jetables, lues par le véritable résolveur MSA.
+create function pg_temp.preuve_msa(nom text, domaine text, effet timestamptz, decision text)
+returns void language plpgsql as $$
+declare dossier uuid := md5('m052:msa-doc:' || nom)::uuid;
+declare version uuid := md5('m052:msa-version:' || nom)::uuid;
+begin
+  insert into public.document(id,projet_id,type,libelle) values(dossier,pg_temp.projet(),'msa','Recette M05.8B ' || nom);
+  insert into public.version_document(id,document_id,projet_id,numero) values(version,dossier,pg_temp.projet(),1);
+  insert into public.etude_msa(id,instrument_id,site_id,projet_id,revision_caracteristique_id,version_id,methode,
+    decision,date_effet,echeance,methode_mesure,domaine_validite,restrictions)
+  values (md5('m052:etude:' || nom)::uuid,md5('demo:instrument')::uuid,md5('demo:site-a')::uuid,pg_temp.projet(),
+    md5('demo:revision')::uuid,version,'anova',decision,effet,now() + interval '2 hours','Micromètre',domaine,
+    case when decision='conditionnel' then 'Contrôle supplémentaire' end);
+  update public.version_document set statut='verification' where id=version;
+  insert into public.approbation(version_id,utilisateur_id,etape,decision,signature) values
+    (version,md5('demo:verification-a')::uuid,'verification','accepte','{"fixture":true}'),
+    (version,md5('m052:approbateur')::uuid,'approbation','accepte','{"fixture":true}');
+  update public.version_document set statut='approuve' where id=version;
+end $$;
 
--- Double transactionnel du contrat privé en attente. Il teste la frontière Plan, pas le moteur MSA.
-create function coreflow_private.msa_qualification_plan(uuid,uuid,uuid,text,text,timestamptz)
-returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('instrument',$1,'project',$2,'revision',$3,'measurementMethod',$4,
-    'domain',case when $5 = 'Preuve décalée' then 'Ancien domaine' else $5 end,'evaluatedAt',$6,
-    'status',case when $1 <> md5('demo:instrument')::uuid or $2 <> md5('demo:projet-a')::uuid
-      or $3 <> md5('demo:revision')::uuid or $4 <> 'Micromètre' then 'preuve_insuffisante'
-      when current_setting('m052.qualification_status', true) = 'conditionnel' then 'conditionnel'
-      when $5 not in ('Axe production','Axe révisé','Preuve décalée') then 'preuve_insuffisante'
-      when $6 >= now() + interval '2 hours' then 'expire' else 'accepte' end,
-    'study',md5('demo:msa')::uuid,'version',md5('demo:version-msa')::uuid,
-    'calibration',md5('demo:etalonnage')::uuid,'calibrationExpiresAt',now() + interval '2 hours',
-    'restrictions','réservé à la preuve de recette')
-$$;
-revoke execute on function coreflow_private.msa_qualification_plan(uuid,uuid,uuid,text,text,timestamptz)
-  from public, anon, authenticated, service_role;
+update public.instrument set statut_operationnel='disponible' where id=md5('demo:instrument')::uuid;
+select pg_temp.preuve_msa('prod-initiale','Axe production',now()-interval '1 day','accepte');
+select pg_temp.preuve_msa('rev','Axe révisé',now()-interval '1 day','accepte');
+select pg_temp.preuve_msa('refus','Axe refusé',now()-interval '1 day','refuse');
 
 set local role anon;
 select pg_temp.refuse('select public.plan_surveillance_lire(pg_temp.projet())','42501');
@@ -149,6 +150,12 @@ select pg_temp.acteur('demo:qualite-a');
 select pg_temp.refuse($q$select public.plan_surveillance_lire(md5('demo:projet-b')::uuid)$q$,'42501');
 select pg_temp.refuse($q$select public.plan_surveillance_lire(md5('demo:projet-c')::uuid)$q$,'42501');
 select pg_temp.refuse('select * from coreflow_private.plan_contenu','42501');
+select public.plan_surveillance_creer(pg_temp.projet(), md5('m052:type:' || type)::uuid,
+  'Recette type ' || type, type, '')
+from unnest(array['prototype','pre_lancement','production','safe_launch']) type;
+select pg_temp.exige((select count(distinct item->>'type') = 4
+  from jsonb_array_elements(public.plan_surveillance_lire(pg_temp.projet())->'plans') item
+  where item->>'label' like 'Recette type %'), 'quatre types du CDC relus sous le droit Plan');
 select set_config('m052.version', public.plan_surveillance_creer(pg_temp.projet(), md5('m052:plan')::uuid,
   'Plan M05.2', 'safe_launch', '')::text, true);
 select pg_temp.exige(public.plan_surveillance_creer(pg_temp.projet(), md5('m052:plan')::uuid,
@@ -203,20 +210,32 @@ select pg_temp.refuse($q$select public.plan_surveillance_qualifier(pg_temp.proje
   md5('demo:revision')::uuid, 'Micromètre', 'Axe production')$q$,'42501');
 select pg_temp.refuse($q$select coreflow_private.msa_qualification_plan(md5('demo:instrument')::uuid,pg_temp.projet(),
   md5('demo:revision')::uuid,'Micromètre','Axe production',now())$q$,'42501');
+select pg_temp.refuse($q$select public.msa_qualification(md5('demo:instrument')::uuid,pg_temp.projet(),
+  md5('demo:revision')::uuid,'Micromètre','Axe production',now())$q$,'42501');
 
 select pg_temp.acteur('demo:suspendu-a');
 select pg_temp.refuse('select public.plan_surveillance_lire(pg_temp.projet())','42501');
 select pg_temp.acteur('demo:qualite-a');
-select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
-  md5('demo:revision')::uuid, 'Micromètre', '  Axe production  ', now())->>'state' = 'qualified',
-  'transmission de la méthode et du domaine normalisé');
+select pg_temp.exige((select preuve->>'state' = 'qualified'
+  and preuve->>'instrumentId' = md5('demo:instrument')::uuid::text
+  and preuve->>'revisionId' = md5('demo:revision')::uuid::text
+  and preuve->>'measurementMethod' = 'Micromètre' and preuve->>'msaDomain' = 'Axe production'
+  and (preuve->>'checkedAt')::timestamptz = now()
+  and preuve->>'msaId' = md5('m052:etude:prod-initiale')::uuid::text
+  from public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
+    md5('demo:revision')::uuid, 'Micromètre', '  Axe production  ', now()) preuve),
+  'contexte qualifié complet et preuve exacte');
 select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
   md5('demo:revision')::uuid, 'Micromètre', 'Axe production', now() + interval '2 hours')->>'state' = 'expired',
   'transmission de la date à la borne d’expiration');
 select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
   md5('m052:revision-bis')::uuid, 'Micromètre', 'Axe production')->>'state' = 'missing', 'révision exacte transmise');
 select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
-  md5('demo:revision')::uuid, 'Micromètre', 'Preuve décalée')->>'state' = 'missing', 'preuve d’un autre domaine bloquée');
+  md5('demo:revision')::uuid, 'Micromètre', 'Autre domaine')->>'state' = 'missing', 'absence de preuve pour un autre domaine');
+select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
+  md5('demo:revision')::uuid, 'Pied à coulisse', 'Axe production')->>'state' = 'missing', 'absence de preuve pour une autre méthode');
+select pg_temp.exige(public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
+  md5('demo:revision')::uuid, 'Micromètre', 'Axe refusé')->>'state' = 'rejected', 'décision MSA refusée');
 select pg_temp.refuse($q$select public.plan_surveillance_qualifier(pg_temp.projet(), md5('m052:instrument-tiers')::uuid,
   md5('demo:revision')::uuid, 'Micromètre', 'Axe production')$q$,'42501');
 select pg_temp.refuse($q$select public.plan_surveillance_qualifier(pg_temp.projet(), md5('demo:instrument')::uuid,
@@ -230,19 +249,31 @@ select pg_temp.refuse($q$select pg_temp.action(2,'verifier','{"attested":true}')
 
 select pg_temp.acteur('demo:verification-a');
 select pg_temp.refuse($q$select pg_temp.action(2,'verifier',null)$q$,'23514');
-select set_config('m052.qualification_status','conditionnel',true);
+reset role;
+select pg_temp.preuve_msa('cond-verification','Axe production',now()-interval '6 seconds','conditionnel');
+set local role authenticated;
 select pg_temp.refuse($q$select pg_temp.action(2,'verifier','{"attested":true}')$q$,'23514','plan_unqualified');
-select set_config('m052.qualification_status','',true);
+reset role;
+select pg_temp.preuve_msa('prod-verifiee','Axe production',now()-interval '5 seconds','accepte');
+set local role authenticated;
 select pg_temp.exige(pg_temp.action(2,'verifier','{"attested":true,"actor":"faux"}') ? 'id', 'décision du vérificateur');
 select pg_temp.refuse($q$select pg_temp.action(2,'approuver','{"attested":true}')$q$,'23514');
 select pg_temp.acteur('m052:approbateur');
-select set_config('m052.qualification_status','conditionnel',true);
+reset role;
+select pg_temp.preuve_msa('cond-approbation','Axe production',now()-interval '4 seconds','conditionnel');
+set local role authenticated;
 select pg_temp.refuse($q$select pg_temp.action(2,'approuver','{"attested":true}')$q$,'23514','plan_unqualified');
-select set_config('m052.qualification_status','',true);
+reset role;
+select pg_temp.preuve_msa('prod-approuvee','Axe production',now()-interval '3 seconds','accepte');
+set local role authenticated;
 select pg_temp.exige(pg_temp.action(2,'approuver','{"attested":true}') ? 'id', 'décision d’un troisième acteur');
-select set_config('m052.qualification_status','conditionnel',true);
+reset role;
+select pg_temp.preuve_msa('cond-publication','Axe production',now()-interval '2 seconds','conditionnel');
+set local role authenticated;
 select pg_temp.refuse($q$select pg_temp.action(2,'publier',jsonb_build_object('effective',now()))$q$,'23514','plan_unqualified');
-select set_config('m052.qualification_status','',true);
+reset role;
+select pg_temp.preuve_msa('prod-publiee','Axe production',now()-interval '1 second','accepte');
+set local role authenticated;
 select pg_temp.exige(pg_temp.action(2,'publier',jsonb_build_object('effective',now())) ? 'id', 'publication effective');
 select pg_temp.exige(pg_temp.action(2,'publier',jsonb_build_object('effective',now())) ? 'id', 'rejeu publication');
 
@@ -264,7 +295,8 @@ select set_config('m052.next', pg_temp.action(2,'reviser')->>'id', true);
 select pg_temp.exige(current_setting('m052.next')::uuid <> pg_temp.version(), 'nouvelle version distincte');
 select pg_temp.refuse($q$select pg_temp.action(2,'reviser')$q$,'23514');
 select pg_temp.exige(public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,0,'soumettre',
-  jsonb_set(pg_temp.donnees(),'{rows,0,msaDomain}','"  Axe révisé  "')) ? 'id',
+  jsonb_set(jsonb_set(pg_temp.donnees(),'{rows,0,msaDomain}','"  Axe révisé  "'),
+    '{rows,0,station}',to_jsonb(md5('m052:poste-a2')::uuid))) ? 'id',
   'soumission de la révision');
 select pg_temp.acteur('demo:verification-a');
 select pg_temp.refuse($q$select public.plan_surveillance_action(pg_temp.projet(),current_setting('m052.next')::uuid,1,'refuser',
@@ -292,6 +324,11 @@ select pg_temp.exige((select p.version_id from public.version_document v
 select pg_temp.exige((select p.version_id from public.version_document v
   cross join lateral coreflow_private.plan_publication_applicable(v.document_id, now() + interval '1 hour') p
   where v.id=pg_temp.version()) = current_setting('m052.next')::uuid, 'bascule exacte à la borne');
+select pg_temp.exige((select array_agg(l.poste_id) = array[md5('m052:poste-a2')::uuid]
+  from public.version_document v
+  cross join lateral coreflow_private.plan_publication_applicable(v.document_id, now() + interval '1 hour') p
+  join public.ligne_controle l on l.version_id=p.version_id
+  where v.id=pg_temp.version()), 'R06 le nouveau poste reçoit la ligne à la borne et l’ancien poste est retiré');
 select pg_temp.exige(coreflow_private.spc_plan_applicable(pg_temp.version(), now() + interval '59 minutes')
   and not coreflow_private.spc_plan_applicable(pg_temp.version(), now() + interval '1 hour')
   and coreflow_private.spc_plan_applicable(current_setting('m052.next')::uuid, now() + interval '1 hour'),
@@ -352,7 +389,7 @@ select md5('m052:groupe')::uuid, md5('m052:config-alignee')::uuid, pg_temp.proje
 from public.ligne_controle l where l.version_id = pg_temp.version();
 insert into public.qualification_sous_groupe (groupe_id, instrument_id, etalonnage_id, msa_id, decision)
 values (md5('m052:groupe')::uuid, md5('demo:instrument')::uuid, md5('demo:etalonnage')::uuid,
-  md5('demo:msa')::uuid, 'accepte');
+  md5('m052:etude:prod-publiee')::uuid, 'accepte');
 update public.operation_sync set etat = 'accepte', resultat_serveur = jsonb_build_object('groupe_id', md5('m052:groupe')::uuid)
 where uuid = md5('m052:sync')::uuid;
 set constraints all immediate;
