@@ -1,0 +1,35 @@
+.qn {
+  --qn-navy:#1f3a5f;
+  --qn-blue:#4f7ea1;
+  --qn-cyan:#a7cdd0;
+  --qn-bg:#eef3ef;
+  --qn-coral:#e63946;
+  --qn-muted:#425d71;
+  --qn-border:#d2dfdf;
+  --qn-white:#fff;
+  --qn-radius:10px;
+  --qn-space:clamp(12px, 2.1vw, 32px);
+  color:var(--qn-navy);
+  font-family:ui-sans-serif,system-ui,sans-serif;
+}
+.qn h1,.qn h2,.qn h3 { line-height:1.15; letter-spacing:-.025em }
+.qn h1 { font-size:clamp(1.55rem,3.3vw,2.35rem); font-weight:770 }
+.qn h2 { font-size:1.12rem; font-weight:750 }
+.qn h3 { font-size:1rem; font-weight:740 }
+.qn button:not(:disabled),.qn summary { cursor:pointer }
+.qn :is(button,a,input,select,summary):focus-visible { outline:2px solid var(--qn-blue); outline-offset:3px }
+.qn-button,.qn-primary { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; border-radius:7px; padding:7px 12px; font-weight:650; }
+.qn-button { background:var(--qn-white); border:1px solid var(--qn-border); color:var(--qn-navy); }
+.qn-primary { background:var(--qn-navy); border:1px solid var(--qn-navy); color:var(--qn-white); }
+.qn-button:hover { background:#e7f0f1 }
+.qn-card { min-width:0; padding:clamp(12px,1.6vw,22px); border:1px solid var(--qn-border); border-radius:var(--qn-radius); background:var(--qn-white); }
+.qn-muted,.qn-card small,.qn-empty { color:var(--qn-muted) }
+.qn-empty { padding:12px 0; }
+.qn-badge { display:inline-flex; padding:3px 8px; border-radius:20px; background:#e4eef0; color:#294761; font-size:.75rem; font-weight:700; }
+.qn-badge[data-tone=critical] { background:#fbe5e7; color:#8d2632; }
+.qn-alert { border:1px solid #efc5c9; border-left:4px solid var(--qn-coral); padding:12px; background:#fff5f5; border-radius:7px; }
+.qn-table { width:100%; border-collapse:collapse; text-align:start; font-size:.86rem; }
+.qn-table :is(td,th) { padding:9px; text-align:start; vertical-align:top; border-bottom:1px solid var(--qn-border); overflow-wrap:anywhere }
+.qn-table th { color:var(--qn-muted); font-size:.75rem; }
+.qn-table-wrap { max-width:100%; overflow:auto; }
+.qn-card a:not(.qn-primary),.qn-table a { text-decoration:underline; text-underline-offset:3px; }

@@ -47,6 +47,9 @@ export function AppRoutes() {
     <Route path="/reinitialiser" element={<AuthLayout><RecoveryPage auth={auth} /></AuthLayout>} />
     {emailInvitationsEnabled && <Route path="/invitation" element={<AuthLayout><RecoveryPage auth={auth} invitation /></AuthLayout>} />}
     <Route path="/espace" element={<PrivateHome auth={auth} />} />
+    <Route path="/espace/projets" element={<PrivateHome auth={auth} />} />
+    <Route path="/espace/actions" element={<PrivateHome auth={auth} />} />
+    <Route path="/espace/referentiels" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/intelligence" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/spc" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/msa" element={<PrivateHome auth={auth} />} />

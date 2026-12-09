@@ -39,12 +39,14 @@ const scenarios: Record<Scenario, [string, string]> = {
 }
 const icons = [Waypoints, ShieldCheck, GitBranch, Activity, ListTodo]
 
-export function IntelligenceDashboard({ snapshot, preview = false }: { snapshot: Snapshot; preview?: boolean }) {
+export function IntelligenceDashboard({ snapshot, preview = false, initialTab = 0, sourcePaths = routes }: {
+  snapshot: Snapshot; preview?: boolean; initialTab?: number; sourcePaths?: Partial<Record<ThreadNode['module'], string>>
+}) {
   const { i18n } = useTranslation()
   const [locale, setLocale] = useState<'fr' | 'en'>('fr')
   const lang = (preview ? locale : i18n.language ?? 'fr').startsWith('en') ? 1 : 0
   const t = (fr: string, en: string) => lang ? en : fr
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useState(initialTab)
   const revisions = snapshot.nodes.filter(node => node.kind === 'revision')
     .sort((a, b) => Number(b.version) - Number(a.version))
   const [selectedRevision, setSelectedRevision] = useState('')
@@ -98,7 +100,7 @@ export function IntelligenceDashboard({ snapshot, preview = false }: { snapshot:
         style: { stroke: '#739391', strokeWidth: 1.7, strokeDasharray: edge.from === revision?.id || edge.to === revision?.id ? undefined : '5 4' } }
     }) ?? []
   const source = (node: ThreadNode) => {
-    const href = node.module === 'plan' || ['flow', 'operation', 'station'].includes(node.kind) ? undefined : routes[node.module]
+    const href = ['flow', 'operation', 'station'].includes(node.kind) ? undefined : sourcePaths[node.module]
     return !preview && href ? <Link to={href}>{t('Ouvrir le module', 'Open module')} <ArrowUpRight size={14} /></Link> : null
   }
   const empty = <p className="qi-empty">{t('Aucun objet visible pour cette sélection.', 'No visible object for this selection.')}</p>
