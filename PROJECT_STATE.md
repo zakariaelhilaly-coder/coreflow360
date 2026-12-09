@@ -17,3 +17,9 @@
 **Candidat APQP 009.3.** Branche `feature/apqp-integration` depuis `b1ffa58`. Création depuis modèle, pilotage, jalons, révisions et référentiels. Migration et concurrence vérifiées sur PostgreSQL local. Voir le [rapport de recette](docs/mission-009-3-apqp.md). La validation distante reste à coordonner.
 
 **Suites de reprise.** [PR APQP #8](https://github.com/zakariaelhilaly-coder/coreflow360/pull/8) avec 67 Vitest et recette PostgreSQL/navigateur locale. [PR MSA–Plan #9](https://github.com/zakariaelhilaly-coder/coreflow360/pull/9) à `175a651`, testée avec le vrai candidat M05.7 de Malak à `91c4bb7`.
+
+
+## Mission 009.5 — 9 décembre 2026
+
+- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-apqp.md).

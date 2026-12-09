@@ -19,3 +19,9 @@
 
 - Recette manuelle APQP-001 à 006 reprise dans la PR #8. Reproduction Atlas v3 et règles de création vérifiées sur mock et SQL.
 - Contrat MSA–Plan publié dans la PR #9. Suivre en priorité son intégration avec Malak après validation.
+
+
+## Mission 009.5 — 9 décembre 2026
+
+- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-apqp.md).

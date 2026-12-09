@@ -10,3 +10,9 @@
 | Vérification Realtime de bout en bout | Attendre le signal de disponibilité Postgres Changes avant la confirmation Edge et corréler l’événement au même UUID. Le tunnel MSA est limité à une étude fictive et nettoyé après le test. |
 | Workflow APQP différentiel | Conserver les identifiants intermodules, versionner les modèles et révisions, et sérialiser les écritures projet avec jeton de révision. Une attestation de session trace la décision sans automatiser son approbation. |
 | Planification par modèle | Les poids répartissent les jours calendaires au-delà du minimum de cinq. Les jalons et livrables sont instanciés depuis les données du modèle. Aucun lien de dépendance n’est déduit de l’ordre des phases. |
+
+
+## Mission 009.5 — 9 décembre 2026
+
+- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-apqp.md).
