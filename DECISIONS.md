@@ -10,3 +10,9 @@
 | Vérification Realtime de bout en bout | Attendre le signal de disponibilité Postgres Changes avant la confirmation Edge et corréler l’événement au même UUID. Le tunnel MSA est limité à une étude fictive et nettoyé après le test. |
 
 | Contrat MSA–Plan | Une règle de qualification commune. Les droits Plan restent sur les entrées Plan. Le domaine SPC est comparé au snapshot applicable. |
+
+
+## Mission 009.5 — 9 décembre 2026
+
+- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).

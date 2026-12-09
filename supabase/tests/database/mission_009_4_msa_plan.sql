@@ -14,7 +14,7 @@ declare
   source uuid:=md5('demo:controle')::uuid;
   msadoc uuid:=gen_random_uuid(); msaver uuid:=gen_random_uuid(); etude uuid:=gen_random_uuid();
   d uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); l uuid:=gen_random_uuid();
-  preuve jsonb; instant timestamptz:=now(); valide uuid;
+  preuve jsonb; instant timestamptz:=now(); valide uuid; nouveau_cal uuid:=gen_random_uuid(); origine_cal uuid; publication_initiale uuid;
   reference jsonb:='{"chart":"Xbar-R","size":3,"version":"1.0.0"}';
 begin
   perform pg_temp.require(not has_function_privilege('authenticated','coreflow_private.msa_qualification_plan(uuid,uuid,uuid,text,text,timestamptz)','EXECUTE'),'private Plan contract');
@@ -120,6 +120,23 @@ begin
       if sqlerrm<>'spc_plan_msa_domain_missing_or_ambiguous' then raise; end if;
     end;
   end loop;
+
+  -- R03: re-calibrate without revising the publication; read before and at effect.
+  origine_cal:=md5('demo:etalonnage')::uuid;
+  publication_initiale:=(select version_plan_id from public.configuration_spc where id=valide);
+  insert into public.etalonnage(id,instrument_id,date_effet,echeance,certificat,decision)
+    values(nouveau_cal,i,instant+interval '1 hour',instant+interval '8 hours',
+      'certificats/'||site||'/'||nouveau_cal||'/certificat.pdf','accepte');
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',q,'session_id',qs)::text,true);
+  perform pg_temp.require(public.plan_surveillance_qualifier(p,i,r,'Micromètre','Axe production',instant+interval '59 minutes')
+    ->>'calibrationId'=origine_cal::text,'R03 old calibration before new effect');
+  perform pg_temp.require(public.plan_surveillance_qualifier(p,i,r,'Micromètre','Axe production',instant+interval '1 hour')
+    ->>'calibrationId'=nouveau_cal::text,'R03 renewal exactly at new effect');
+  perform pg_temp.require(public.plan_surveillance_qualifier(p,i,r,'Micromètre','Axe production',instant+interval '8 hours')
+    ->>'state'='expired','R03 expiry exactly at boundary');
+  perform pg_temp.require((select qualification->source::text->>'calibrationId'=origine_cal::text
+    from public.plan_publication where version_id=publication_initiale),'R03 publication keeps exact previous calibration');
+  perform set_config('request.jwt.claims','{}',true);
 
   msadoc:=gen_random_uuid();msaver:=gen_random_uuid();
   insert into public.document(id,projet_id,type,libelle) values(msadoc,p,'msa','Conditional fixture');
