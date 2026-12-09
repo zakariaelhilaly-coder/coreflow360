@@ -40,7 +40,9 @@ begin
   perform pg_temp.require(public.msa_enregistrer_etalonnage(certificate_id,now(),now()+interval '1 day','accepte')=certificate_id,
     'private object finalizes once');
   perform pg_temp.require(not coreflow_private.msa_peut_deposer(reserved->>'path'),'finalized reservation is consumed');
-  perform pg_temp.require(public.msa_preparer_echeances(interval '2 days')=1,'upcoming event prepared');
+  perform public.msa_preparer_echeances(interval '2 days');
+  perform pg_temp.require((select count(*)=1 from public.outbox_evenement
+    where objet_id=certificate_id and type='echeance_etalonnage'),'upcoming event prepared');
   perform pg_temp.require(public.msa_preparer_echeances(interval '2 days')=0,'deadline preparation idempotent');
   perform public.msa_versionner_criteres(project_id,'anova','{"maxPercentRR":10}','fixture revision 1');
   perform public.msa_versionner_criteres(project_id,'anova','{"maxPercentRR":15}','fixture revision 2');
