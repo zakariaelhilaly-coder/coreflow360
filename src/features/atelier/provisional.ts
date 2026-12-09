@@ -33,8 +33,8 @@ export function provisionalPoint(permit: Permit, input: unknown) {
 }
 
 export function pointSignals(permit: Permit, sample: Measurement['sample']) {
-  if (!permit.reference || !permit.rules) return undefined
-  return evaluateSeries(permit.reference, [sample], permit.rules).signals.map(signal => signal.series + ':' + signal.rule)
+  if (permit.reference?.version !== engineVersion || !permit.rules) return undefined
+  return evaluateSeries({ ...permit.reference, version: engineVersion }, [sample], permit.rules).signals.map(signal => signal.series + ':' + signal.rule)
 }
 
 export function makeMeasurement(permit: Permit, input: unknown, scope: Scope, time: number): Measurement {
