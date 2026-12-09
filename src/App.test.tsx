@@ -232,19 +232,19 @@ test('une affectation sans droit Plan ne peut pas appeler les RPC Plan via la ro
 })
 
 test.each([
-  ['apqp:R', '/espace/apqp'],
-  ['ppap:R', '/espace/ppap'],
-  ['amdec:R', '/espace/amdec'],
-  ['plan:R', '/espace/plan'],
-  ['modeles:G', '/espace/amdec'],
-])('la navigation donne accès au module prévu par %s', async (right, allowedPath) => {
+  ['apqp:R', ['/espace/apqp']],
+  ['ppap:R', ['/espace/ppap']],
+  ['amdec:R', ['/espace/amdec']],
+  ['plan:R', ['/espace/plan']],
+  ['modeles:G', ['/espace/apqp', '/espace/amdec']],
+])('la navigation donne accès au module prévu par %s', async (right, allowedPaths) => {
   service.initial = userSession
   service.access.mockResolvedValue({ contexts: [{ ...site, droits: [right] }], catalogue: [] })
   open('/espace')
   await screen.findByRole('option', { name: /Atlas/ })
   const moduleLinks = screen.getAllByRole('link').map(link => link.getAttribute('href'))
     .filter(href => href?.startsWith('/espace/'))
-  expect(moduleLinks).toEqual([allowedPath])
+  expect(moduleLinks).toEqual(allowedPaths)
   if (right === 'modeles:G') {
     fireEvent.click(screen.getByRole('link', { name: 'Études AMDEC' }))
     expect(await screen.findByText('Sélectionnez un projet.')).toBeTruthy()
