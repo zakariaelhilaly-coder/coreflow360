@@ -1,17 +1,15 @@
 # État du projet
 
-État de reprise au 9 décembre 2026. Les références ci-dessous sont des repères vérifiés lors de la dernière recette, à contrôler sur GitHub avant toute intégration.
+État après intégration du 9 décembre 2026. Vérifier la tête distante avec `git ls-remote origin refs/heads/develop`.
 
-| Référence | Dernier état vérifié |
+| Référence | État vérifié |
 |---|---|
-| `develop` | `b21347e`, socle et Mission 005 AMDEC |
-| `feature/spc` | `a55d5ef`, [PR #5](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5) |
-| `work/msa-closure` | `c456e2e`, [PR #6](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6), depuis `feature/msa` à `ec9051b` |
+| `develop` | Intégration applicative MSA–SPC à `e0ca516`, suivie de la mise à jour documentaire |
+| MSA | [PR #6 fusionnée](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6) à `c65e352`, tête `c456e2e` |
+| SPC | [PR #5 fusionnée](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5) à `e0ca516`, tête synchronisée `ac37746` |
 | Plan de surveillance de Malak | `feature/control-plan` à `449f052`. Contrat de publication effective consulté |
-| Proposition MSA de Malak | `backup/malak-msa` à `807d3ec`. Jeux indépendants et éléments métrologiques repris dans la PR #6 |
+| Proposition MSA de Malak | `backup/malak-msa` à `807d3ec`. Jeux et éléments métrologiques repris dans la PR #6 |
 
-**Recette locale.** SPC seul, 57 tests Vitest. Candidat combiné, 63 Vitest et 9 tests Python MSA. Lint, build, vérification Deno et oracle statistique SPC passés. Les suites SQL SPC/MSA et les courses entre deux sessions ont passé sur PostgreSQL 17.12. Prévisualisation fictive au port 4182, vérifiée dans Chrome à 1920, 1440, 768 et 390 px.
+**Contrôles.** Lint, build, 63 tests Vitest et Deno passés sur le candidat combiné. Les migrations et sources Edge correspondent à la recette validée. La [clôture 009.2](docs/mission-009-2-cloture-msa-spc.md) documente les essais Edge MSA Python et SPC Realtime sur `q-nexus-test`. Le déploiement sur la base partagée reste à coordonner.
 
-**Intégration.** Les migrations MSA de clôture et SPC sont appliquées sur q-nexus-test. confirmer-spc est déployée sur cette seule cible. Les deux essais Edge ont passé sur cette cible. Voir [la clôture 009.2](docs/mission-009-2-cloture-msa-spc.md). Les PR attendent la validation de fusion.
-
-[Rapport SPC](https://github.com/zakariaelhilaly-coder/coreflow360/blob/feature/spc/docs/mission-008-spc.md) · [Rapport MSA](https://github.com/zakariaelhilaly-coder/coreflow360/blob/work/msa-closure/docs/cloture-msa-malak.md)
+[Rapport SPC](docs/mission-008-spc.md) · [Rapport MSA](docs/cloture-msa-malak.md)
