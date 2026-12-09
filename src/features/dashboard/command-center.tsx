@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, CalendarClock, CircleAlert, ClipboardList, ShieldCheck, Waypoints } from 'lucide-react'
+import type { ProjectStatuses } from '@/services/workspace/project-statuses'
 import type { Snapshot, ThreadNode } from '@/services/coherence/contracts'
 import { contextKey, type AccessContext } from '@/services/permissions/access'
 import { navigation, type WorkspacePage } from '@/layouts/workspace-navigation'
@@ -19,10 +20,12 @@ const availability = {
   denied: ['Accès restreint', 'Restricted'], unavailable: ['Indisponible', 'Unavailable'],
 }
 
-export function CommandCenter({ name, active, contexts, snapshot, waiting, error, contextsKnown = true, en, pages, object, onRetry }: {
-  name: string; active?: AccessContext; contexts: AccessContext[]; snapshot?: Snapshot; waiting?: boolean; error?: boolean; contextsKnown?: boolean;
+export function CommandCenter({ name, active, contexts, snapshot, waiting, error, contextsKnown = true, projectStatuses, en, pages, object, onRetry }: {
+  name: string; active?: AccessContext; contexts: AccessContext[]; snapshot?: Snapshot; waiting?: boolean; error?: boolean; contextsKnown?: boolean; projectStatuses?: ProjectStatuses;
   en: boolean; pages: WorkspacePage[]; object?: string | null; onRetry?: () => void;
 }) {
+  const activeCount = projectStatuses?.states.size
+    ? [...projectStatuses.states.values()].filter(status => ['actif', 'en_cours'].includes(status)).length : null
   const summary = snapshot && commandSummary(snapshot)
   const projectCount = new Set(contexts.flatMap(context => context.projet_id ?? [])).size
   const apqpLate = summary && snapshot?.availability.apqp === 'available'
@@ -51,6 +54,8 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
   }
   const kpis = [
     { name: t('Projets accessibles','Accessible projects'), value: contextsKnown ? projectCount : null, source: t('Affectations autorisées','Authorized assignments'), icon: ClipboardList },
+    { name: t('Projets actifs visibles','Visible active projects'), value: activeCount,
+      source: projectStatuses ? t('Projets · ','Projects · ') + timeLabel(projectStatuses.evaluatedAt, en) : t('États de projet indisponibles','Project status unavailable'), icon: ClipboardList },
     { name: t('Blocages identifiés','Identified blockers'), value: summary?.blockers.length ?? null, source: t('Contrôles de cohérence','Consistency checks'), icon: ShieldCheck },
     { name: t('Livrables APQP en retard','Late APQP deliverables'), value: apqpLate, source: t('Livrables visibles','Visible deliverables'), icon: CalendarClock },
     { name: t('Alertes SPC sans réaction','SPC alerts awaiting reaction'), value: alerts, source: t('Alertes visibles','Visible alerts'), icon: CircleAlert },
@@ -123,12 +128,12 @@ function ObjectCard({ object, en, pages }: { object: ThreadNode; en: boolean; pa
   </section>
 }
 
-export function ProjectDirectory({ contexts, select, en }: { contexts: AccessContext[]; select: (key: string) => void; en: boolean }) {
+export function ProjectDirectory({ contexts, select, en, statuses }: { contexts: AccessContext[]; select: (key: string) => void; en: boolean; statuses?: ProjectStatuses }) {
   return <section className="qn-card"><div className="qn-table-wrap"><table className="qn-table">
-    <thead><tr><th>{en ? 'Project' : 'Projet'}</th><th>{en ? 'Company' : 'Entreprise'}</th><th>Site</th></tr></thead>
+    <thead><tr><th>{en ? 'Project' : 'Projet'}</th><th>{en ? 'Company' : 'Entreprise'}</th><th>Site</th><th>{en ? 'Status' : 'État'}</th></tr></thead>
     <tbody>{contexts.filter(item => item.projet_id).map(item => <tr key={contextKey(item)}>
       <td><Link to={navigation.home.path} onClick={() => select(contextKey(item))}>{item.projet}</Link></td>
-      <td>{item.entreprise}</td><td>{item.site}</td></tr>)}</tbody>
+      <td>{item.entreprise}</td><td>{item.site}</td><td>{statuses?.states.get(contextKey(item)) ?? '—'}</td></tr>)}</tbody>
   </table></div></section>
 }
 

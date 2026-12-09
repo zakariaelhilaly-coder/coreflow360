@@ -5,7 +5,7 @@ import { CommandCenter, ProjectDirectory, ReferenceData } from '@/features/dashb
 import { workspaceSearch } from '@/features/dashboard/command-data'
 import { WorkspaceShell } from '@/layouts/workspace-shell'
 import { allowedPages, workspacePage } from '@/layouts/workspace-navigation'
-import type { AccessContext } from '@/services/permissions/access'
+import { contextKey, type AccessContext } from '@/services/permissions/access'
 import { fixture } from '../intelligence/fixture'
 import { demoContext } from '../apqp/preview-data'
 import { ppapPreviewContext } from '../ppap/preview-data'
@@ -24,6 +24,7 @@ const context: AccessContext = {
   projet_id: fixture.scope.project, projet: 'e-Drive Gen 3', droits: ['apqp:R','amdec:R','plan:R','msa:R','spc:R','ppap:R'],
 }
 const contexts = [context]
+const projectStatuses = { states: new Map([[contextKey(context), 'en_cours']]), evaluatedAt: fixture.evaluatedAt }
 const pages = allowedPages(contexts, context)
 
 export function Preview() {
@@ -37,11 +38,11 @@ export function Preview() {
     page={page} search={workspaceSearch(contexts, context, fixture, pages, en)} demo>
     {page === 'home' && <>
       <CommandCenter name="Camille Martin" contexts={contexts} active={context} snapshot={fixture} en={en}
-        pages={pages} object={params.get('objet')} />
+        pages={pages} projectStatuses={projectStatuses} object={params.get('objet')} />
       <p className="qn-empty">{en ? 'Control Plan and user administration are unavailable in this preview. Core Tool pages use their own isolated sample data.'
         : 'Le Plan et l’administration des utilisateurs sont indisponibles dans cet aperçu. Les modules utilisent leurs propres données de démonstration isolées.'}</p>
     </>}
-    {page === 'projects' && <ProjectDirectory contexts={contexts} select={() => {}} en={en} />}
+    {page === 'projects' && <ProjectDirectory contexts={contexts} select={() => {}} en={en} statuses={projectStatuses} />}
     {page === 'references' && <ReferenceData snapshot={fixture} en={en} pages={pages} />}
     <Suspense fallback={<p role="status">{en ? 'Loading…' : 'Chargement…'}</p>}>
       {page === 'thread' && <Intelligence key="thread" snapshot={fixture} />}

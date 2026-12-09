@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { SignOut } from '@/features/auth/auth-forms'
 import { CommandCenter, ProjectDirectory, ReferenceData } from '@/features/dashboard/command-center'
 import { scopedProjection, workspaceSearch } from '@/features/dashboard/command-data'
+import { useProjectStatuses } from '@/hooks/use-project-statuses'
 import { useQualityProjection } from '@/hooks/use-quality-projection'
 import { useWorkspaceContext } from '@/hooks/use-workspace-context'
 import { WorkspaceShell } from '@/layouts/workspace-shell'
@@ -27,6 +28,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const [params] = useSearchParams()
   const page = workspacePage(pathname)
   const { access, contexts, context, retry, select } = useWorkspaceContext(userId, token)
+  const projectStatuses = useProjectStatuses(contexts, Boolean(access) && (page === 'home' || page === 'projects'))
   const pages = allowedPages(contexts, context)
   const quality = canReadQuality(context)
   const { snapshot: fetched, retry: retryProjection } = useQualityProjection(context, quality)
@@ -48,8 +50,8 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
     {access === null && <div className="qn-alert" role="alert">{t('contextUnavailable')}
       <button className="qn-button" type="button" onClick={retry}>{t('retry')}</button></div>}
     {page === 'home' && <CommandCenter name={name} contexts={contexts} active={context} snapshot={snapshot} waiting={waiting}
-      error={error} contextsKnown={Boolean(access)} onRetry={retryProjection} object={params.get('objet')} pages={pages} en={en} />}
-    {page === 'projects' && access && <ProjectDirectory contexts={contexts} select={select} en={en} />}
+      error={error} contextsKnown={Boolean(access)} projectStatuses={projectStatuses} onRetry={retryProjection} object={params.get('objet')} pages={pages} en={en} />}
+    {page === 'projects' && access && <ProjectDirectory contexts={contexts} select={select} en={en} statuses={projectStatuses} />}
     {page === 'references' && access && (snapshot ? <ReferenceData snapshot={snapshot} pages={pages} en={en} /> : qualityLoad)}
     {(page === 'thread' || page === 'actions') && access && (snapshot
       ? <Suspense fallback={loading}><IntelligenceDashboard key={revocationKey + page} snapshot={snapshot}
