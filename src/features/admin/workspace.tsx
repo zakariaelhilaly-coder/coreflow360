@@ -8,6 +8,7 @@ import { can, canAdministerSite, contextKey, loadAccess, type AccessData } from 
 import { UserAdministration } from './user-administration'
 import './workspace.css'
 
+const SpcWorkspace = lazy(() => import('@/features/spc/workspace').then(module => ({ default: module.SpcWorkspace })))
 const GridAdmin = lazy(() => import('@/features/amdec/grid-admin').then(module => ({ default: module.GridAdmin })))
 const StudyList = lazy(() => import('@/features/amdec/study-list').then(module => ({ default: module.StudyList })))
 const APQPWorkspace = lazy(() => import('@/features/apqp/apqp-workspace').then(module => ({ default: module.APQPWorkspace })))
@@ -22,6 +23,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const [selected, setSelected] = useState(() => sessionStorage.getItem(storageKey) ?? '')
   const [loaded, setLoaded] = useState<{ token: string; data: AccessData | null }>()
   const [revision, setRevision] = useState(0)
+  const spc = pathname === '/espace/spc'
   const amdec = pathname === '/espace/amdec'
   const admin = pathname === '/administration/utilisateurs'
   const apqp = pathname === '/espace/apqp'
@@ -57,6 +59,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   if (msa && access && !canReadMsa) return <Navigate to="/espace" replace />
   const canReadAmdec = can(current, 'amdec', 'R')
   const canManageGrids = can(current, 'modeles', 'G')
+  if (spc && access && !can(current, 'spc', 'R')) return <Navigate to="/espace" replace />
   if (amdec && access && !canReadAmdec && !canManageGrids) return <Navigate to="/espace" replace />
   if (admin && access && !canAdminister) return <Navigate to="/espace" replace />
   if ((apqp || ppap) && access && !current) return <Navigate to="/espace" replace />
@@ -84,12 +87,13 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
           setLoaded(undefined)
           setRevision(value => value + 1)
         }}>{t('retry')}</button></div>}
-      {(admin || amdec || msa) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
+      {(admin || amdec || spc || msa) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {apqp && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {ppap && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {admin && current && canAdminister && access &&
         <UserAdministration key={current.site_id} context={current} catalogue={access.catalogue} actor={userId} />}
       <Suspense fallback={<p role="status">{t('contextLoading')}</p>}>
+      {spc && current && access && <SpcWorkspace key={contextKey(current)} context={current} />}
       {apqp && current && access && <APQPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
       {ppap && current && access && <PPAPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
       {msa && current && canReadMsa && <MsaWorkspace key={contextKey(current)} context={current} />}
@@ -97,7 +101,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
       {amdec && canManageGrids && !canReadAmdec && (current?.projet_id
         ? <GridAdmin key={current.projet_id} project={current.projet_id} /> : <p>{t('amdecSelectProject')}</p>)}
       </Suspense>
-      {!admin && !amdec && !apqp && !ppap && !msa && <section className="workspace-home">
+      {!admin && !amdec && !apqp && !ppap && !spc && !msa && <section className="workspace-home">
         <p>{t('workspace')}</p>
         <h1>{t('welcome', { name })}</h1>
         <p>{t('connected')}</p>
@@ -111,6 +115,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
         {current && (can(current, 'ppap', 'R') || can(current, 'ppap', 'C')) && <Link className="workspace-link" to="/espace/ppap">
           <FileCheck2 size={18} />{t('ppapTitle')}
         </Link>}
+        {current && can(current, 'spc', 'R') && <Link className="workspace-link" to="/espace/spc">SPC</Link>}
         {(canReadAmdec || canManageGrids) && <Link className="workspace-link" to="/espace/amdec">
           <ClipboardList size={18} />{t('amdecStudies')}
         </Link>}
