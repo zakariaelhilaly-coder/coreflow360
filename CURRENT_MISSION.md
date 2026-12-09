@@ -7,5 +7,6 @@
 
 ## Mission 009.5 — 9 décembre 2026
 
-- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Assemblage local des PR #9, #3 et #8 validé. Coordination et numéro Plan confirmés. Recette Cloud reportée.
 - Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
+- Mission close après intégration de la PR #9 et publication du suivi. Reprise M05.8B côté Malak. Toute opération Supabase est reportée.

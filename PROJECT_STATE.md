@@ -19,5 +19,6 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 
 ## Mission 009.5 — 9 décembre 2026
 
-- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Assemblage local des PR #9, #3 et #8 validé. Coordination et numéro Plan confirmés. Recette Cloud reportée.
 - Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
+- Contrat MSA–Plan–SPC intégré à develop via la PR #9 (fusion 739afda). Recette locale 009.5 validée, 94/94 Vitest et suites SQL validées.
