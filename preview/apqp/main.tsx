@@ -13,7 +13,7 @@ export function Preview() {
     <header className="workspace-header"><Brand /><LanguageControl /></header>
     <div className="apqp-preview-banner" role="note">
       <strong>Prévisualisation locale</strong>
-      <span>Données fictives isolées · aucune connexion Supabase · aucune sauvegarde</span>
+      <span>Données fictives isolées · création simulée en mémoire · aucune connexion Supabase</span>
     </div>
     <div className="workspace-body"><APQPWorkspace context={demoContext} /></div>
   </main>

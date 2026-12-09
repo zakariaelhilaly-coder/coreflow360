@@ -8,7 +8,11 @@
 - Intégration validée dans `develop` · #6 à `c65e352`, synchronisation SPC à `ac37746`, puis #5 à `e0ca516`. Lint, build, 63 tests Vitest et Deno passés.
 - Workflow Codex · règles et fichiers de reprise créés, rapports intégrés au dépôt.
 
+- Mission 009.3 · candidat APQP et référentiels, tests locaux et captures. Voir le [rapport](docs/mission-009-3-apqp.md).
+
 ## À reprendre
+
+- [ ] Coordonner la recette APQP PostgREST sur q-nexus-test avant intégration.
 
 - [ ] Coordonner le déploiement partagé dans l’ordre socle → MSA → SPC. Vérifier la cible et le plan de migrations avant intervention.
 - [ ] Recetter USB/Bluetooth, le hors-ligne après redémarrage et les notifications. Valider la politique MSA conditionnelle.

@@ -1,3 +1,4 @@
+import { CatalogueOperations, ProjectOperations } from './apqp-operations'
 import { useEffect, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import {
@@ -11,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { AccessContext } from '@/services/permissions/access'
 import { can } from '@/services/permissions/access'
-import { loadAPQP, type APQPData, type APQPProject, type APQPPhase, type APQPRevision } from '@/features/apqp/apqp-service'
+import { apqpCall, loadAPQP, type APQPData, type APQPProject, type APQPPhase, type APQPRevision } from '@/features/apqp/apqp-service'
 import './apqp.css'
 
 type View = 'overview' | 'plan' | 'milestones' | 'characteristics'
@@ -39,7 +40,7 @@ function safeChecklist(value: unknown): ChecklistItem[] {
     const data = item as Record<string, unknown>
     const label = typeof data.label === 'string' ? data.label : typeof data.libelle === 'string' ? data.libelle : ''
     if (!label) return []
-    return [{ label, completed: data.completed === true || data.termine === true }]
+    return [{ label, completed: data.done === true || data.completed === true || data.termine === true }]
   })
 }
 function signatureDetails(value: unknown): { signer?: string; date?: string; decision?: string } {
@@ -73,6 +74,8 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
   const [status, setStatus] = useState('all')
   const [selectedId, setSelectedId] = useState('')
   const [view, setView] = useState<View>('overview')
+  const [saveStatus, setSaveStatus] = useState('')
+  const [saving, setSaving] = useState(false)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState<Draft>({ project: '', client: '', product: '', model: '', owner: '', start: '', due: '' })
 
@@ -94,7 +97,7 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
   const canCreate = !context.projet_id && can(context, 'apqp', 'C')
   const visibleProjects = projects.filter(project => {
     const product = data?.products.find(item => item.id === project.produit_id)
-    const searchable = normalizeSearch(`${product?.designation ?? ''} ${product?.reference ?? ''} ${project.client ?? ''}`)
+    const searchable = normalizeSearch(`${project.titre_apqp ?? ''} ${product?.designation ?? ''} ${product?.reference ?? ''} ${project.client ?? ''}`)
     const textMatch = !normalizeSearch(query) || searchable.includes(normalizeSearch(query))
     const statusMatch = status === 'all' || project.statut.toLowerCase() === status
     return textMatch && statusMatch
@@ -116,8 +119,19 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
     setDraft({ project: '', client: '', product: '', model: '', owner: '', start: '', due: '' })
   }
 
-  function preventSave(event: FormEvent<HTMLFormElement>) {
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!data?.catalogue || !canCreate || saving) return
+    setSaving(true); setSaveStatus('')
+    try {
+      const id = await apqpCall('apqp_creer', {
+        p_site:context.site_id,p_modele:draft.model,p_produit:draft.product,p_titre:draft.project,p_client:draft.client,
+        p_responsable:draft.owner||null,p_debut:draft.start||null,p_fin:draft.due||null,
+      })
+      setCreating(false);setSelectedId(id);setReload(value=>value+1)
+    } catch {
+      setSaveStatus(i18n.language.startsWith('en')?'Project save refused. Check template, scope and dates.':'Création refusée. Vérifiez le modèle, le périmètre et les dates.')
+    } finally { setSaving(false) }
   }
 
   const backToList = () => { setCreating(false); setSelectedId('') }
@@ -128,7 +142,7 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
     <Button variant="outline" onClick={() => { setLoading(true); setError(false); setReload(value => value + 1) }}>{t('retry')}</Button>
   </div></section>
 
-  return <section className="apqp-shell" aria-labelledby="apqp-title">
+  return <section className={data.catalogue ? "apqp-shell apqp-connected" : "apqp-shell"} aria-labelledby="apqp-title">
     <header className="apqp-heading">
       <div>
         <div className="apqp-eyebrow"><Factory size={15} />{t('apqpEyebrow')}</div>
@@ -136,18 +150,20 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
         <p>{t('apqpIntro')}</p>
       </div>
       <div className="apqp-heading-actions">
-        <span className="apqp-readonly"><ShieldCheck size={15} />{t('apqpReadOnly')}</span>
+        {(!data.catalogue || !can(context,'apqp','U')) && <span className="apqp-readonly"><ShieldCheck size={15} />{t('apqpReadOnly')}</span>}
         <Button onClick={beginCreate}><Plus size={17} />{t('apqpNewProject')}</Button>
       </div>
     </header>
 
-    {creating ? <ProjectForm data={data} draft={draft} setDraft={setDraft} onSubmit={preventSave} onCancel={backToList} canCreate={canCreate} />
+    {creating ? <ProjectForm data={data} draft={draft} setDraft={setDraft} onSubmit={event=>void saveProject(event)} onCancel={backToList} canCreate={canCreate} saving={saving} status={saveStatus} />
       : selectedProject ? <>
         <button type="button" className="apqp-back" onClick={backToList}><ArrowLeft size={16} />{t('apqpBackProjects')}</button>
         <ProjectDetail project={selectedProject} product={data.products.find(product => product.id === selectedProject.produit_id)} phases={projectPhases} deliverables={projectDeliverables} owners={data.owners}
           milestones={projectMilestones} characteristics={projectCharacteristics} revisions={projectRevisions}
           view={view} setView={setView} language={i18n.language} canWrite={can(context, 'apqp', 'U')} />
+        {data.catalogue && <ProjectOperations key={selectedProject.id} data={data} project={selectedProject} context={context} view={view} refresh={()=>setReload(value=>value+1)} />}
       </> : <>
+        {data.catalogue && <CatalogueOperations data={data} context={context} refresh={()=>setReload(value=>value+1)} />}
         <div className="apqp-metrics">
           <Metric icon={<FolderKanban />} label={t('apqpMetricProjects')} value={projects.length} hint={t('apqpMetricProjectsHint')} />
           <Metric icon={<Gauge />} label={t('apqpMetricProgress')} value={`${completion}%`} hint={t('apqpProgressBasis', { done: completedDeliverables, total: totalDeliverables })} />
@@ -178,7 +194,7 @@ export function APQPWorkspace({ context }: { context: AccessContext }) {
             const late = deliverables.filter(item => !isComplete(item.statut) && item.echeance && item.echeance < todayISO()).length
             return <button type="button" className="apqp-project-card" key={project.id} onClick={() => setSelectedId(project.id)}>
               <span className="apqp-project-top"><span className="apqp-project-icon"><Layers3 size={18} /></span><Status status={project.statut} t={t} /><ArrowRight size={16} /></span>
-              <strong>{product?.designation ?? project.client ?? t('apqpUntitled')}</strong>
+              <strong>{project.titre_apqp ?? product?.designation ?? project.client ?? t('apqpUntitled')}</strong>
               <span className="apqp-project-customer">{project.client}{product ? ` · ${product.reference}` : ''}</span>
               <span className="apqp-project-meta">{countLabel(t, phases.length, 'apqpPhaseCountOne', 'apqpPhaseCount')}<i />{countLabel(t, deliverables.length, 'apqpDeliverableCountOne', 'apqpDeliverableCount')}</span>
               <span className="apqp-progress-label"><span>{t('apqpProgress')}</span><strong>{progress}%</strong></span>
@@ -218,22 +234,24 @@ function SignatureRecord({ value, decision, language, t }: { value: unknown; dec
   </div>
 }
 
-function ProjectForm({ data, draft, setDraft, onSubmit, onCancel, canCreate }: {
-  data: APQPData; draft: Draft; setDraft: (draft: Draft) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; canCreate: boolean
+function ProjectForm({ data, draft, setDraft, onSubmit, onCancel, canCreate, saving, status }: {
+  data: APQPData; draft: Draft; setDraft: (draft: Draft) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; canCreate: boolean; saving:boolean; status:string
 }) {
   const { t } = useTranslation()
   return <Card className="apqp-form-card">
     <div className="apqp-form-heading"><div className="apqp-section-icon"><Plus size={19} /></div><div><h2>{t('apqpCreateHeading')}</h2><p>{t('apqpCreateIntro')}</p></div></div>
-    <div className="apqp-rpc-notice"><ShieldCheck size={18} /><div><strong>{t('apqpWritesUnavailable')}</strong><p>{canCreate ? t('apqpWritesUnavailableBody') : t('apqpCreatePermissionBody')}</p></div></div>
+    {!data.catalogue && <div className="apqp-rpc-notice"><ShieldCheck size={18} /><div><strong>{t('apqpWritesUnavailable')}</strong><p>{canCreate ? t('apqpWritesUnavailableBody') : t('apqpCreatePermissionBody')}</p></div></div>}
+    {data.catalogue&&<h3>Smart Project Builder</h3>}
+    {status&&<p role="alert">{status}</p>}
     <form onSubmit={onSubmit}>
       <div className="apqp-form-grid">
         <label>{t('apqpProjectName')}<input value={draft.project} onChange={event => setDraft({ ...draft, project: event.target.value })} placeholder={t('apqpProjectPlaceholder')} required /></label>
         <label>{t('apqpCustomer')}<input value={draft.client} onChange={event => setDraft({ ...draft, client: event.target.value })} placeholder={t('apqpCustomerPlaceholder')} required /></label>
-        <label>{t('apqpProduct')}<select value={draft.product} onChange={event => setDraft({ ...draft, product: event.target.value })}>
+        <label>{t('apqpProduct')}<select aria-label={t('apqpProduct')} value={draft.product} onChange={event => setDraft({ ...draft, product: event.target.value })}>
           <option value="">{t('apqpSelectProduct')}</option>{data.products.map(product => <option key={product.id} value={product.id}>{product.reference} · {product.designation}</option>)}
         </select>{!data.products.length && <small>{t('apqpProductsUnavailable')}</small>}</label>
-        <label>{t('apqpTemplate')}<select value={draft.model} onChange={event => setDraft({ ...draft, model: event.target.value })}>
-          <option value="">{t('apqpSelectTemplate')}</option>{data.models.map(model => <option key={model.id} value={model.id}>{model.client} · {model.type} · v{model.version}</option>)}
+        <label>{t('apqpTemplate')}<select aria-label={t('apqpTemplate')} value={draft.model} onChange={event => setDraft({ ...draft, model: event.target.value })}>
+          <option value="">{t('apqpSelectTemplate')}</option>{data.models.filter(model=>!data.catalogue||model.statut_apqp==='approuve').map(model => <option key={model.id} value={model.id}>{model.client} · {model.type} · v{model.version}</option>)}
           <option value="aiag">AIAG APQP</option><option value="as9145">AS9145</option><option value="customer">{t('apqpCustomerTemplate')}</option>
         </select></label>
         <label>{t('apqpProjectOwner')}<select value={draft.owner} onChange={event => setDraft({ ...draft, owner: event.target.value })}>
@@ -243,8 +261,9 @@ function ProjectForm({ data, draft, setDraft, onSubmit, onCancel, canCreate }: {
         <label>{t('apqpProjectDue')}<input type="date" value={draft.due} onChange={event => setDraft({ ...draft, due: event.target.value })} /></label>
       </div>
       <div className="apqp-form-note"><CalendarDays size={16} /><span>{t('apqpCreatePhaseNote')}</span></div>
+      <ol>{data.models.find(model=>model.id===draft.model)?.contenu?.phases.map((phase,index)=><li key={index}>{phase.label}</li>)}</ol>
       <div className="apqp-form-actions"><Button type="button" variant="outline" onClick={onCancel}>{t('apqpCancel')}</Button>
-        <Button type="submit" disabled title={t('apqpWritesUnavailable')}>{t('apqpSaveDisabled')}</Button></div>
+        <Button type="submit" disabled={!canCreate || !data.catalogue || saving || !draft.model || !draft.product}>{data.catalogue ? t('apqpNewProject') : t('apqpSaveDisabled')}</Button></div>
     </form>
   </Card>
 }
@@ -261,10 +280,10 @@ function ProjectDetail({ project, product, phases, deliverables, owners, milesto
     { id: 'characteristics', icon: <Target size={16} />, label: t('apqpCharacteristics') },
   ]
   return <>
-    <div className="apqp-detail-heading"><div><span className="apqp-eyebrow">{t('apqpProjectLabel')}</span><h2>{product?.designation ?? project.client ?? t('apqpUntitled')}</h2>
+    <div className="apqp-detail-heading"><div><span className="apqp-eyebrow">{t('apqpProjectLabel')}</span><h2>{project.titre_apqp ?? product?.designation ?? project.client ?? t('apqpUntitled')}</h2>
       {product && <p className="apqp-customer-line">{project.client} · {product.reference}</p>}
       <div className="apqp-detail-meta"><span><Factory size={15} />{t('apqpSiteProject')}</span><Status status={project.statut} t={t} /></div></div>
-      <div className="apqp-detail-actions"><Button variant="outline" disabled title={t('apqpWritesUnavailable')}><Plus size={16} />{t('apqpEditProject')}</Button></div></div>
+      <div className="apqp-detail-actions"><Button variant="outline" disabled title={t('apqpWritesUnavailable')} data-legacy-write><Plus size={16} />{t('apqpEditProject')}</Button></div></div>
     <nav className="apqp-tabs" aria-label={t('apqpProjectNavigation')}>
       {tabs.map(tab => <button key={tab.id} type="button" className={view === tab.id ? 'is-active' : ''} aria-current={view === tab.id ? 'page' : undefined} onClick={() => setView(tab.id)}>{tab.icon}{tab.label}</button>)}
     </nav>
@@ -323,7 +342,7 @@ function Planning({ phases, deliverables, owners, language, canWrite }: { phases
   const chosen = ganttItems.find(item => item.id === selected)
   return <div className="apqp-detail-content">
     <div className="apqp-planning-heading"><div><h3>{t('apqpFivePhases')}</h3><p>{t('apqpPlanningIntro')}</p></div>
-      <Button disabled title={t('apqpWritesUnavailable')}><Plus size={16} />{t('apqpAddDeliverable')}</Button></div>
+      <Button disabled title={t('apqpWritesUnavailable')} data-legacy-write><Plus size={16} />{t('apqpAddDeliverable')}</Button></div>
     {!phases.length && <div className="apqp-state"><Layers3 size={22} /><p>{t('apqpNoPhases')}</p></div>}
     <div className="apqp-phase-management">{phaseLabels.map((label, index) => {
       const phase = phases.find(item => item.numero === index + 1)
@@ -332,7 +351,7 @@ function Planning({ phases, deliverables, owners, language, canWrite }: { phases
         <div className="apqp-phase-card-top"><span className="apqp-phase-number">0{index + 1}</span>{phase ? <Status status={phase.statut} t={t} /> : <span className="apqp-status-pill status-missing">{t('apqpMissing')}</span>}</div>
         <h4>{phase?.libelle ?? t(label)}</h4><p>{countLabel(t, items.length, 'apqpDeliverableCountOne', 'apqpDeliverableCount')}</p>
         <div className="apqp-phase-dates"><span><CalendarDays size={14} />{formatDate(phase?.debut, language)}</span><ArrowRight size={14} /><span>{formatDate(phase?.echeance, language)}</span></div>
-        <button type="button" className="apqp-inline-edit" disabled title={t('apqpWritesUnavailable')}><UsersRound size={14} />{phase?.responsable_id ? owners[phase.responsable_id] ?? t('apqpResponsibleAssigned') : t('apqpAssignResponsible')}</button>
+        <button type="button" className="apqp-inline-edit" disabled title={t('apqpWritesUnavailable')} data-legacy-write><UsersRound size={14} />{phase?.responsable_id ? owners[phase.responsable_id] ?? t('apqpResponsibleAssigned') : t('apqpAssignResponsible')}</button>
         <button type="button" className="apqp-phase-details-toggle" aria-expanded={expandedPhase === phase?.id} disabled={!phase} onClick={() => phase && setExpandedPhase(expandedPhase === phase.id ? '' : phase.id)}>{t(expandedPhase === phase?.id ? 'apqpHidePhaseDetails' : 'apqpViewPhaseDetails')} <ChevronDown size={14} /></button>
       </CardContent></Card>
     })}</div>
@@ -355,12 +374,12 @@ function Planning({ phases, deliverables, owners, language, canWrite }: { phases
         <span>{formatDate(chosen.start, language)} – {formatDate(chosen.end, language)}</span><span>{t('apqpResponsible')}: {chosen.owner}</span><button type="button" onClick={() => setSelected('')} aria-label={t('apqpClearSelection')}>×</button></div>}
     </Card>
     <Card className="apqp-panel apqp-deliverables-table"><div className="apqp-panel-heading"><div><h3>{t('apqpDeliverables')}</h3><p>{t('apqpDeliverablesSubtitle')}</p></div>
-      <Button disabled title={t('apqpWritesUnavailable')}><Plus size={16} />{t('apqpAddDeliverable')}</Button></div>
+      <Button disabled title={t('apqpWritesUnavailable')} data-legacy-write><Plus size={16} />{t('apqpAddDeliverable')}</Button></div>
       {deliverables.length ? <div className="apqp-table-scroll"><table><thead><tr><th>{t('apqpDeliverable')}</th><th>{t('apqpPhase')}</th><th>{t('apqpResponsible')}</th><th>{t('apqpDueDate')}</th><th>{t('apqpStatus')}</th><th></th></tr></thead><tbody>
-        {deliverables.map(item => <tr key={item.id}><td><strong>{item.libelle}</strong></td><td>{phases.find(phase => phase.id === item.phase_id)?.libelle ?? '—'}</td><td>{item.responsable_id ? owners[item.responsable_id] ?? t('apqpResponsibleAssigned') : '—'}</td><td>{formatDate(item.echeance, language)}</td><td><Status status={item.statut} t={t} /></td><td><button className="apqp-row-action" disabled title={t('apqpWritesUnavailable')}><ChevronDown size={15} /></button></td></tr>)}
+        {deliverables.map(item => <tr key={item.id}><td><strong>{item.libelle}</strong></td><td>{phases.find(phase => phase.id === item.phase_id)?.libelle ?? '—'}</td><td>{item.responsable_id ? owners[item.responsable_id] ?? t('apqpResponsibleAssigned') : '—'}</td><td>{formatDate(item.echeance, language)}</td><td><Status status={item.statut} t={t} /></td><td><button className="apqp-row-action" disabled title={t('apqpWritesUnavailable')} data-legacy-write><ChevronDown size={15} /></button></td></tr>)}
       </tbody></table></div> : <EmptyInline text={t('apqpNoDeliverables')} />}
     </Card>
-    <div className="apqp-rpc-notice compact"><ShieldCheck size={17} /><span>{canWrite ? t('apqpWriteReadyNotice') : t('apqpReadOnlyNotice')}</span></div>
+    <div className="apqp-rpc-notice compact" data-legacy-write><ShieldCheck size={17} /><span>{canWrite ? t('apqpWriteReadyNotice') : t('apqpReadOnlyNotice')}</span></div>
   </div>
 }
 
@@ -398,7 +417,7 @@ function Gantt({ items, range, language, selected, onSelect }: { items: GanttIte
 function Milestones({ phases, milestones, owners, language, canWrite }: { phases: APQPPhase[]; milestones: APQPData['milestones']; owners: Record<string, string>; language: string; canWrite: boolean }) {
   const { t } = useTranslation()
   return <div className="apqp-detail-content">
-    <div className="apqp-planning-heading"><div><h3>{t('apqpGateReviews')}</h3><p>{t('apqpMilestoneReviewIntro')}</p></div><Button disabled title={t('apqpWritesUnavailable')}><Plus size={16} />{t('apqpAddMilestone')}</Button></div>
+    <div className="apqp-planning-heading"><div><h3>{t('apqpGateReviews')}</h3><p>{t('apqpMilestoneReviewIntro')}</p></div><Button disabled title={t('apqpWritesUnavailable')} data-legacy-write><Plus size={16} />{t('apqpAddMilestone')}</Button></div>
     {milestones.length ? <div className="apqp-milestone-list">{milestones.map(item => {
       const checklist = safeChecklist(item.checklist)
       return <Card className="apqp-milestone-card" key={item.id}><CardContent>
@@ -410,14 +429,14 @@ function Milestones({ phases, milestones, owners, language, canWrite }: { phases
           {checklist.length ? <ul>{checklist.map((entry, index) => <li key={`${entry.label}-${index}`}><span className={entry.completed ? 'is-checked' : ''}>{entry.completed && <Check size={12} />}</span>{entry.label}</li>)}</ul> : <p className="apqp-inline-empty">{t('apqpNoChecklist')}</p>}
         </div>
         {Boolean(item.signature) && <SignatureRecord value={item.signature} decision={item.decision} language={language} t={t} />}
-        <div className="apqp-decision-actions"><span>{t('apqpGateDecision')}</span>
-          <Button variant="outline" disabled title={t('apqpWritesUnavailable')}>{t('apqpDecisionGo')}</Button>
-          <Button variant="outline" disabled title={t('apqpWritesUnavailable')}>{t('apqpDecisionReserve')}</Button>
-          <Button variant="outline" disabled title={t('apqpWritesUnavailable')}>{t('apqpDecisionStop')}</Button>
+        <div className="apqp-decision-actions" data-legacy-write><span>{t('apqpGateDecision')}</span>
+          <Button variant="outline" disabled title={t('apqpWritesUnavailable')} data-legacy-write>{t('apqpDecisionGo')}</Button>
+          <Button variant="outline" disabled title={t('apqpWritesUnavailable')} data-legacy-write>{t('apqpDecisionReserve')}</Button>
+          <Button variant="outline" disabled title={t('apqpWritesUnavailable')} data-legacy-write>{t('apqpDecisionStop')}</Button>
         </div>
       </CardContent></Card>
     })}</div> : <div className="apqp-empty"><div className="apqp-empty-icon"><Flag size={24} /></div><h3>{t('apqpNoMilestones')}</h3><p>{t('apqpNoMilestonesBody')}</p></div>}
-    <div className="apqp-rpc-notice compact"><ShieldCheck size={17} /><span>{canWrite ? t('apqpWorkflowNotice') : t('apqpReadOnlyNotice')}</span></div>
+    <div className="apqp-rpc-notice compact" data-legacy-write><ShieldCheck size={17} /><span>{canWrite ? t('apqpWorkflowNotice') : t('apqpReadOnlyNotice')}</span></div>
   </div>
 }
 
@@ -426,7 +445,7 @@ function Characteristics({ characteristics, revisions, canWrite }: { characteris
   const categories = ['CC', 'SC', 'KC']
   return <div className="apqp-detail-content">
     <div className="apqp-characteristic-summary">{categories.map(category => { const count = revisions.filter(item => item.categorie === category).length; return <div className={`apqp-category-stat category-${category.toLowerCase()}`} key={category}><span>{category}</span><strong>{count}</strong><small>{countLabel(t, count, 'apqpSpecialCategoryOne', 'apqpSpecialCategory')}</small></div> })}
-      <Button disabled title={t('apqpWritesUnavailable')}><Plus size={16} />{t('apqpNewCharacteristic')}</Button></div>
+      <Button disabled title={t('apqpWritesUnavailable')} data-legacy-write><Plus size={16} />{t('apqpNewCharacteristic')}</Button></div>
     {characteristics.length ? <Card className="apqp-characteristics-card"><div className="apqp-table-scroll"><table><thead><tr><th>{t('apqpCharacteristic')}</th><th>{t('apqpCategory')}</th><th>{t('apqpCustomerSymbol')}</th><th>{t('apqpSpecification')}</th><th>{t('apqpRevision')}</th><th>{t('apqpStatus')}</th></tr></thead><tbody>
       {characteristics.map(characteristic => {
         const revisionsFor = revisions.filter(item => item.caracteristique_id === characteristic.id)
@@ -437,7 +456,7 @@ function Characteristics({ characteristics, revisions, canWrite }: { characteris
           <td>{revision ? `R${revision.numero}` : '—'}</td><td>{revision ? <Status status={revision.statut} t={t} /> : <span className="apqp-status-pill status-missing">{t('apqpMissing')}</span>}</td></tr>
       })}
     </tbody></table></div></Card> : <div className="apqp-empty"><div className="apqp-empty-icon"><Target size={24} /></div><h3>{t('apqpNoCharacteristics')}</h3><p>{t('apqpNoCharacteristicsBody')}</p></div>}
-    <Card className="apqp-characteristic-form"><div className="apqp-panel-heading"><div><h3>{t('apqpCharacteristicRegister')}</h3><p>{t('apqpCharacteristicRegisterIntro')}</p></div><Sparkles size={19} /></div>
+    <Card className="apqp-characteristic-form" data-legacy-write><div className="apqp-panel-heading"><div><h3>{t('apqpCharacteristicRegister')}</h3><p>{t('apqpCharacteristicRegisterIntro')}</p></div><Sparkles size={19} /></div>
       <div className="apqp-form-grid">
         <label>{t('apqpCharacteristicReference')}<input placeholder="CC-001" disabled /></label>
         <label>{t('apqpDesignation')}<input placeholder={t('apqpDesignationPlaceholder')} disabled /></label>
@@ -448,7 +467,7 @@ function Characteristics({ characteristics, revisions, canWrite }: { characteris
         <label>{t('apqpUnit')}<input placeholder="mm" disabled /></label>
         <label>{t('apqpMeasurementType')}<select disabled><option>{t('apqpVariable')}</option><option>{t('apqpAttribute')}</option></select></label>
       </div>
-      <div className="apqp-rpc-notice compact"><ShieldCheck size={17} /><span>{canWrite ? t('apqpWriteReadyNotice') : t('apqpReadOnlyNotice')}</span></div>
+      <div className="apqp-rpc-notice compact" data-legacy-write><ShieldCheck size={17} /><span>{canWrite ? t('apqpWriteReadyNotice') : t('apqpReadOnlyNotice')}</span></div>
     </Card>
   </div>
 }

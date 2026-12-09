@@ -278,3 +278,10 @@
   .apqp-gantt-selection button { align-self: flex-end; margin-top: -28px; }
 }
 @media (prefers-reduced-motion: reduce) { .apqp-spinner { animation: none; } .apqp-project-card, .apqp-progress-track span { transition: none; } }
+
+.apqp-operation { margin: .8rem 0; padding: .9rem; border: 1px solid #d6e3eb; background: #fff; border-radius: .65rem }
+.apqp-operation summary { cursor: pointer; font-weight: 600 }
+.apqp-operation fieldset { border: 0; padding: .65rem 0; min-width: 0 }
+.apqp-operation textarea { width: 100%; border: 1px solid #a7cdd0; border-radius: .4rem; padding: .5rem }
+.apqp-operation small[role=status] { display: block; margin-top: .4rem }
+.apqp-connected [data-legacy-write] { display: none }
