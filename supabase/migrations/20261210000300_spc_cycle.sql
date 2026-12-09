@@ -22,7 +22,7 @@ begin
     raise exception 'spc_access_denied' using errcode='42501';
   end if;
   select * into r from public.revision_caracteristique where id=l.revision_caracteristique_id;
-  if not exists(select 1 from public.version_document where id=l.version_id and statut='publie')
+  if not coreflow_private.spc_plan_applicable(l.version_id,now())
     or (r.type='variable') is distinct from (p_reference->>'chart' in ('Xbar-R','Xbar-S','I-MR'))
     or (p_reference->>'size')::int is distinct from l.echantillon
     or nullif(btrim(p_reference_nom),'') is null or nullif(btrim(p_domaine),'') is null then

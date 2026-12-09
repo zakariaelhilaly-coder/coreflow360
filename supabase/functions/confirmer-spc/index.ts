@@ -1,10 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { z } from 'npm:zod@4.6.7'
 import { engineVersion, establish } from '../../../packages/spc-engine/index.ts'
-import { allRules, evaluateSeries } from '../../../src/features/spc/evaluate.ts'
+import { allRules, evaluateSeries, ruleSeverity } from '../../../src/features/spc/evaluate.ts'
 
 const uuid = z.uuid()
-const sample = z.union([z.array(z.number().finite()).min(1).max(1000),
+const sample = z.union([z.array(z.number().min(-1e50).max(1e50)).min(1).max(1000),
   z.strictObject({ count: z.int().min(0).max(2147483647), size: z.int().min(1).max(2147483647) })])
 const payloadSchema = z.strictObject({
   syncId: uuid, configurationId: uuid, lineId: uuid, orderId: uuid, instrumentId: uuid,
@@ -113,7 +113,7 @@ Deno.serve(async request => {
       (snapshot.spec.upper !== null && value > snapshot.spec.upper)) ? [index + 1] : [])
     const commit = await server.rpc('spc_confirmer', {
       ...identity, p_payload: payload, p_hash: hash, p_snapshot: snapshot.snapshot,
-      p_resultat: { engineVersion, point: evaluation.points.at(-1), signals: evaluation.signals.map(signal => ({ ...signal,
+      p_resultat: { engineVersion, point: evaluation.points.at(-1), signals: evaluation.signals.map(signal => ({ ...signal, severity: ruleSeverity(signal.rule),
         referencePoints: signal.pointIndices.map(index => snapshot.history[index]?.id ?? payload.syncId) })), outOfSpec },
     })
     if (commit.error?.code === '40001') continue

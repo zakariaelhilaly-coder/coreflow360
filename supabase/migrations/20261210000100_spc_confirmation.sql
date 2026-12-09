@@ -14,6 +14,28 @@ end $$;
 create trigger figer_configuration_spc before update or delete on public.configuration_spc
 for each row execute function coreflow_private.figer_configuration_spc();
 
+-- Use the Plan selector when its candidate is integrated. In the shared base, keep
+-- existing published plans readable; publication history is unavailable there.
+create function coreflow_private.spc_plan_applicable(p_version uuid,p_date timestamptz)
+returns boolean language plpgsql stable set search_path='' as $$
+declare version_plan public.version_document; applicable uuid; publication_trackee boolean;
+begin
+  select * into version_plan from public.version_document where id=p_version and statut='publie';
+  if not found then return false; end if;
+  if to_regprocedure('coreflow_private.plan_publication_applicable(uuid,timestamptz)') is null
+    or to_regclass('public.plan_publication') is null then
+    return true;
+  end if;
+  execute 'select exists (select 1 from public.plan_publication p join public.version_document v
+    on v.id=p.version_id where v.document_id=$1)'
+    into publication_trackee using version_plan.document_id;
+  if not publication_trackee then return true; end if;
+  execute 'select p.version_id from coreflow_private.plan_publication_applicable($1,$2) p'
+    into applicable using version_plan.document_id,p_date;
+  return applicable is not distinct from p_version;
+end $$;
+revoke all on function coreflow_private.spc_plan_applicable(uuid,timestamptz) from public,anon,authenticated,service_role;
+
 create function coreflow_private.spc_acteur(p_configuration uuid, p_acteur uuid, p_session uuid)
 returns public.configuration_spc
 language plpgsql set search_path = '' as $$
@@ -88,6 +110,7 @@ begin
   select * into l from public.ligne_controle where id=(p_payload->>'lineId')::uuid and projet_id=c.projet_id;
   select * into r from public.revision_caracteristique where id=c.revision_caracteristique_id;
   if c.statut <> 'active' or l.id is null or l.instrument_id <> instrument
+    or not coreflow_private.spc_plan_applicable(l.version_id,date_mesure)
     or (c.version_plan_id is not null and l.version_id <> c.version_plan_id)
     or c.domaine_msa is null or l.revision_caracteristique_id <> r.id
     or c.version_moteur is distinct from p_resultat->>'engineVersion'

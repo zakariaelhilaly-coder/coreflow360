@@ -23,15 +23,18 @@ begin
     join public.configuration_spc c on c.id=p_configuration and c.revision_caracteristique_id=l.revision_caracteristique_id
     join public.suivi_spc s on s.id=c.suivi_id and s.operation_id=l.operation_id and s.poste_id=l.poste_id
     join public.instrument i on i.id=l.instrument_id
-    where l.projet_id=p_projet and v.statut='publie' and coreflow_private.lit_version(v.id);
+    where l.projet_id=p_projet and v.statut='publie' and coreflow_private.lit_version(v.id)
+      and coreflow_private.spc_plan_applicable(v.id,now())
+      and (c.version_plan_id is null or c.version_plan_id=v.id);
   select coalesce(jsonb_agg(jsonb_build_object('id',l.id,'label',r.designation,'station',l.poste_id,
       'operation',l.operation_id,'size',l.echantillon,'type',r.type,'plan',l.version_id)
       order by r.designation,l.id),'[]') into publiables
   from public.ligne_controle l join public.version_document v on v.id=l.version_id
   join public.revision_caracteristique r on r.id=l.revision_caracteristique_id
   where l.projet_id=p_projet and v.statut='publie' and coreflow_private.lit_version(v.id)
+    and coreflow_private.spc_plan_applicable(v.id,now())
     and not exists (select 1 from public.version_document v2 where v2.document_id=v.document_id
-      and v2.statut='publie' and v2.numero>v.numero);
+      and v2.statut='publie' and v2.numero>v.numero and coreflow_private.spc_plan_applicable(v2.id,now()));
   select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'code',o.code,'lot',o.lot) order by o.code),'[]')
     into ordres from public.ordre_fabrication o where o.projet_id=p_projet;
   select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'group',a.groupe_id,'code',a.regle,'state',a.etat,

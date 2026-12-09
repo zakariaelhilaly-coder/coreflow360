@@ -6,8 +6,9 @@ import { supabase } from '@/lib/supabase'
 import type { AccessContext } from '@/services/permissions/access'
 import { can } from '@/services/permissions/access'
 import { ConfigurationForm } from './configuration-form.tsx'
+import { allRules, ruleExplanation } from './evaluate.ts'
 import { CauseGraph } from './cause-graph.tsx'
-import { capability, histogram, normality } from '../../../packages/spc-engine/index.ts'
+import { capability, histogram, normality, mean } from '../../../packages/spc-engine/index.ts'
 import { ControlChart } from './control-chart.tsx'
 import './spc.css'
 
@@ -107,19 +108,25 @@ export function SpcWorkspace({ context }: { context: AccessContext }) {
     dispersion: group.result?.point?.spread, dLower: group.result?.point?.spreadLimits?.lower,
     dUpper: group.result?.point?.spreadLimits?.upper, dCenter: group.result?.point?.spreadLimits?.center,
   }))
+  const pendingFields = input.trim().split(/[;\s]+/).filter(Boolean).map(item => Number(item.replace(',', '.')))
+  const validFields = !!config && pendingFields.every(Number.isFinite) &&
+    (variable ? pendingFields.length === config.size : pendingFields.length === 2 && pendingFields.every(Number.isSafeInteger)
+      && pendingFields[0] >= 0 && pendingFields[1] > 0
+      && (!['p','np'].includes(config.chart) || pendingFields[0] <= pendingFields[1])
+      && (!['np','c'].includes(config.chart) || pendingFields[1] === config.size))
+  const provisional = validFields ? (variable ? mean(pendingFields)
+    : config.chart === 'np' || config.chart === 'c' ? pendingFields[0] : pendingFields[0]/pendingFields[1]) : null
   async function submit() {
     if (!supabase || !config || !line || !orderId || busy || (!pending && !identified)) return
     setError('')
-    const fields = input.trim().split(/[;\s]+/).filter(Boolean).map(item => Number(item.replace(',', '.')))
-    if (!pending && (fields.some(value => !Number.isFinite(value)) ||
-      (variable ? fields.length !== config.size : fields.length !== 2 || fields.some(value => !Number.isInteger(value))))) {
+    if (!pending && !validFields) {
       setError('invalid')
       return
     }
     const payload: Pending = pending ?? {
       syncId: crypto.randomUUID(), configurationId, lineId, orderId, instrumentId: line.instrument,
       measuredAt: new Date().toISOString(), unit: config.unit,
-      sample: variable ? fields : { count: fields[0], size: fields[1] },
+      sample: variable ? pendingFields : { count: pendingFields[0], size: pendingFields[1] },
     }
     setPending(payload)
     setBusy(true)
@@ -217,15 +224,18 @@ export function SpcWorkspace({ context }: { context: AccessContext }) {
         <p>{t('Les signaux statistiques et les mesures hors spécification sont comptés séparément.',
           'Statistical signals and out-of-spec readings are counted separately.')}</p>
         <p>{t('Hors spécification', 'Out of spec')} · {displayed.reduce((sum, group) => sum + (group.result?.outOfSpec?.length ?? 0), 0)}</p>
-        <ul className="spc-signals">{state?.alerts.filter(alert => displayed.some(group => group.id === alert.group)).slice(0, 8).map(alert =>
-          <li key={alert.id}><strong>{alert.code} · {alert.state}</strong><span>{new Date(alert.date).toLocaleString()}</span>
+        <ul className="spc-signals">{state?.alerts.filter(alert => displayed.some(group => group.id === alert.group)).slice(0, 8).map(alert => {
+          const rule = allRules.find(item => alert.code.endsWith(':' + item))
+          return <li key={alert.id}><strong>{alert.code} · {alert.state}</strong><span>{new Date(alert.date).toLocaleString()}</span>
+            {rule && <span>{ruleExplanation[rule][i18n.resolvedLanguage === 'en' ? 1 : 0]} · {config?.reference}</span>}
             <span>{alert.plan}</span>{alert.reaction && <span>{alert.reaction}</span>}
             {can(context,'reaction','C') && alert.state === 'ouverte' && <button onClick={() => void updateAlert(alert.id,'accuser')}>{t('Accuser réception','Acknowledge')}</button>}
             {can(context,'reaction','C') && alert.state === 'accusee' && <form onSubmit={event => { event.preventDefault(); void updateAlert(alert.id,'reagir') }}>
               <label>{t('Réaction','Reaction')}<input required value={reaction} onChange={event => setReaction(event.target.value)} /></label>
               <button>{t('Tracer la réaction','Record reaction')}</button></form>}
             {can(context,'reaction','V') && alert.state === 'reaction_saisie' && <button onClick={() => void updateAlert(alert.id,'valider')}>{t('Valider et clôturer','Validate and close')}</button>}
-          </li>)}</ul>
+          </li>
+        })}</ul>
       </section>
       {state && can(context,'spc','U') && <ConfigurationForm lines={state.configurable} en={i18n.resolvedLanguage === 'en'} submit={async activation => {
         const response = await supabase?.functions.invoke('confirmer-spc',{ body: activation })
@@ -250,6 +260,7 @@ export function SpcWorkspace({ context }: { context: AccessContext }) {
               <input value={input} required onChange={e => setInput(e.target.value)} /></label>
             <label>{t('Importer un sous-groupe CSV ou Excel', 'Import one CSV or Excel subgroup')}<input type="file" accept=".csv,.xlsx" onChange={e => void loadFile(e.target.files?.[0])} /></label>
           </fieldset>
+          {provisional !== null && <p role="status">{t('Point provisoire, qualification à confirmer','Provisional point, qualification pending')} · {provisional.toFixed(5)}</p>}
           <button disabled={busy}>{pending ? t('Réessayer', 'Retry') : t('Confirmer avec Smart Gate', 'Confirm via Smart Gate')}</button>
         </form>
         {resultState && <p role="status">{resultState.status === 'confirmed'

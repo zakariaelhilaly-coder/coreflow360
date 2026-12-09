@@ -3,7 +3,7 @@ import { Activity, Factory, Play, Pause, RotateCcw, ShieldCheck } from 'lucide-r
 import { CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from 'recharts'
 import { CauseGraph } from './cause-graph.tsx'
 import { capability, establish, histogram, normality, type Chart, type Sample } from '../../../packages/spc-engine/index.ts'
-import { allRules, evaluateSeries } from './evaluate.ts'
+import { allRules, evaluateSeries, ruleExplanation, ruleSeverity } from './evaluate.ts'
 import { ControlChart } from './control-chart.tsx'
 import './spc.css'
 
@@ -184,6 +184,7 @@ export function SpcDemo() {
           <p>{t('Un signal indique une anomalie statistique à investiguer.', 'A signal marks a statistical anomaly to investigate.')}</p>
           <ul className="spc-signals">{signals.slice(-8).reverse().map(signal =>
             <li key={signal.id}><strong>{signal.rule} · {chart} · {signal.series === 'primary' ? t('principale', 'primary') : t('dispersion', 'dispersion')}</strong>
+              <span>{ruleExplanation[signal.rule][en ? 1 : 0]} · {ruleSeverity(signal.rule) === 'limit' ? t('Priorité haute','High priority') : t('À examiner','Review')}</span>
               <span>{t('Points', 'Points')} {signal.pointIndices.join(', ')} · v{reference.version}</span>
               <span>{t('Vérifier le lot, le réglage et le moyen de mesure.', 'Check the batch, setup and measuring instrument.')}</span>
               {reactions[signal.id] && <span>{t('Réaction', 'Reaction')} · {reactions[signal.id]}</span>}
