@@ -17,3 +17,7 @@
 - Assemblage local des PR #9, #3 et #8 validé. Coordination et numéro Plan confirmés. Recette Cloud reportée.
 - Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
 - Malak a confirmé la coordination et la réservation du numéro Plan 20261210000500, entre le contrat 20261210000400 et APQP 20261211000100. Les PR #3 et #8 restent ouvertes.
+
+## Mission 010
+
+La simulation est en lecture seule. Les données insuffisantes limitent le score. Les gates métiers gardent leur autorité. Migration 20261212000100 après Plan et APQP. [Rapport](docs/mission-010-quality-intelligence.md).

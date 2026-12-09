@@ -8,6 +8,14 @@ type ModifyAssignment = Functions['admin_modifier_affectation']
 export type AdministrationDatabase = Omit<Database, 'public'> & {
   public: Omit<Database['public'], 'Functions'> & {
     Functions: MsaFunctions & Omit<Functions, 'admin_modifier_affectation'> & {
+      plan_surveillance_lire: {
+        Args: { p_projet: string; p_pfmea?: string }
+        Returns: unknown
+      }
+      qualite_contexte_spc: {
+        Args: { p_entreprise: string; p_site: string; p_projet: string; p_configuration: string; p_ligne: string; p_date: string }
+        Returns: { plan: string; domain: string; revision: string }
+      }
       admin_modifier_affectation: Omit<ModifyAssignment, 'Args'> & {
         Args: Omit<ModifyAssignment['Args'], 'p_projet'> & { p_projet: string | null }
       }
