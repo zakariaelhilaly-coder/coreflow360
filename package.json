@@ -13,7 +13,8 @@
     "preview:ppap": "vite --config vite.ppap-preview.config.ts",
     "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
     "preview": "vite preview",
-    "preview:amdec": "vite --config vite.amdec-preview.config.ts"
+    "preview:amdec": "vite --config vite.amdec-preview.config.ts",
+    "preview:spc": "vite --config vite.spc-preview.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

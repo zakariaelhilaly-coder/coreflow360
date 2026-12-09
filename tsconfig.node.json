@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite.amdec-preview.config.ts"]
+  "include": ["vite.config.ts", "vite.amdec-preview.config.ts", "vite.spc-preview.config.ts"]
 }
