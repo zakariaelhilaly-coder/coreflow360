@@ -18,3 +18,9 @@ Pour M05.8B, reprendre les scénarios R01–R06 de M05.8A et publier le candidat
 La PR 011 est empilée sur la PR #10. Le registre de navigation réserve la destination Plan, qui reste invisible en l’absence du module. Dans le candidat combiné, l’activation reprend la route privée /espace/plan, le droit plan:R et le composant ControlPlanWorkspace chargé à la demande avec son contexte et son acteur. Utiliser le paramètre planEnabled de allowedPages seulement quand la route et le composant sont raccordés. Reprendre aussi les droits site modèles et comptes d’APQP après la PR #8.
 
 Après M05.8B, préserver les routes et le nouveau WorkspaceShell lors de la synchro. Rejouer la navigation Plan FR/EN avec RPC indisponible, le refus sans plan:R et les scénarios d’accès Plan du rapport M05.8A. Confirmer séparément la recette Cloud. Les validations 011 sont locales et les versions de migration restent inchangées.
+
+## Mission 012 — Atelier et reprise Android
+
+L’atelier réutilise spc_atelier pour les sélections. La migration 20261213000100 ajoute mobile_preparer_spc en lecture seule, après contrat, Plan, APQP et Intelligence. La saisie durable conserve le tuple exact et passe par confirmer-spc. LocalStore v1 expose list et save conditionnelle. Dexie et SQLite native stockent le même format chiffré.
+
+Pour M05.8B, raccorder l’entrée au vrai poste et à la publication applicable. Garder les rappels et le cache Plan existants. Ne pas charger de preuve d’une autre version pour prolonger la fenêtre hors ligne. Pour PPAP et les réactions, définir avec leurs modules un contrat idempotent et autorisé avant une éventuelle mise en file. Reprendre R06–R10 avec les migrations dans l’ordre, de vraies sessions et un Android autorisé. Voir [instructions d’installation et matrice](mission-012-mobile-offline.md).

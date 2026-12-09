@@ -1,5 +1,10 @@
 # Mission courante
 
+## Mission 012
+
+Mission 012 préparée en PR empilée sur la mission 011. Reprendre R06–R10 avec la coordination Plan, les sessions réelles et le matériel. [Rapport](docs/mission-012-mobile-offline.md).
+
+
 ## Mission 011
 
 Mission 011 publiée en PR dépendante de la #10. Recette locale terminée. Rattacher à develop après l’intégration 010. [Rapport](docs/mission-011-command-center.md).

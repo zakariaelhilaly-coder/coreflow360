@@ -25,3 +25,7 @@ La simulation est en lecture seule. Les données insuffisantes limitent le score
 ## Mission 011
 
 Recherche sur les contextes autorisés et la projection du projet actif. Entrée privée chargée après authentification. Le vrai Plan seul active sa route. [Rapport](docs/mission-011-command-center.md).
+
+## Mission 012
+
+Fenêtre de saisie hors ligne proposée de cinq minutes dans une session déjà vérifiée. Démarrage privé à froid bloqué. LocalStore v1 conserve la mesure chiffrée jusqu’à réconciliation. [Rapport](docs/mission-012-mobile-offline.md).
