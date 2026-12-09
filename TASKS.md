@@ -12,3 +12,11 @@
 
 - [ ] Coordonner le déploiement partagé dans l’ordre socle → MSA → SPC. Vérifier la cible et le plan de migrations avant intervention.
 - [ ] Recetter USB/Bluetooth, le hors-ligne après redémarrage et les notifications. Valider la politique MSA conditionnelle.
+
+- [ ] Valider et intégrer le contrat 009.4 avant le candidat Plan. Recette Auth/PostgREST à coordonner.
+
+
+## Mission 009.5 — 9 décembre 2026
+
+- Assemblage local des PR #9, #3 et #8. Recette Cloud en attente du créneau exclusif et de la validation du numéro Plan avec Malak.
+- Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
