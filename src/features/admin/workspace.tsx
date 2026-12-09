@@ -14,6 +14,7 @@ const StudyList = lazy(() => import('@/features/amdec/study-list').then(module =
 const APQPWorkspace = lazy(() => import('@/features/apqp/apqp-workspace').then(module => ({ default: module.APQPWorkspace })))
 const PPAPWorkspace = lazy(() => import('@/features/ppap/ppap-workspace').then(module => ({ default: module.PPAPWorkspace })))
 
+const IntelligenceWorkspace = lazy(() => import('@/features/dashboard/intelligence-workspace').then(module => ({ default: module.IntelligenceWorkspace })))
 const MsaWorkspace = lazy(() => import('@/features/msa/workspace').then(module => ({ default: module.MsaWorkspace })))
 
 export function Workspace({ name, userId, token }: { name: string; userId: string; token: string }) {
@@ -23,6 +24,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const [selected, setSelected] = useState(() => sessionStorage.getItem(storageKey) ?? '')
   const [loaded, setLoaded] = useState<{ token: string; data: AccessData | null }>()
   const [revision, setRevision] = useState(0)
+  const intelligence = pathname === '/espace/intelligence'
   const spc = pathname === '/espace/spc'
   const amdec = pathname === '/espace/amdec'
   const admin = pathname === '/administration/utilisateurs'
@@ -54,6 +56,8 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const access = loaded?.token === token ? loaded.data : undefined
   const contexts = access?.contexts ?? []
   const current = contexts.find(context => contextKey(context) === selected) ?? contexts[0]
+  const canReadIntelligence = Boolean(current?.projet_id && ['apqp', 'plan', 'spc'].some(module => can(current, module, 'R')))
+  if (intelligence && access && !canReadIntelligence) return <Navigate to="/espace" replace />
   const canAdminister = canAdministerSite(contexts, current)
   const canReadMsa = can(current, 'msa', 'R')
   if (msa && access && !canReadMsa) return <Navigate to="/espace" replace />
@@ -87,12 +91,13 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
           setLoaded(undefined)
           setRevision(value => value + 1)
         }}>{t('retry')}</button></div>}
-      {(admin || amdec || spc || msa) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
+      {(admin || amdec || spc || msa || intelligence) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {apqp && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {ppap && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {admin && current && canAdminister && access &&
         <UserAdministration key={current.site_id} context={current} catalogue={access.catalogue} actor={userId} />}
       <Suspense fallback={<p role="status">{t('contextLoading')}</p>}>
+      {intelligence && current && access && canReadIntelligence && <IntelligenceWorkspace key={contextKey(current) + token + current.droits.join()} context={current} />}
       {spc && current && access && <SpcWorkspace key={contextKey(current)} context={current} />}
       {apqp && current && access && <APQPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
       {ppap && current && access && <PPAPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
@@ -101,11 +106,12 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
       {amdec && canManageGrids && !canReadAmdec && (current?.projet_id
         ? <GridAdmin key={current.projet_id} project={current.projet_id} /> : <p>{t('amdecSelectProject')}</p>)}
       </Suspense>
-      {!admin && !amdec && !apqp && !ppap && !spc && !msa && <section className="workspace-home">
+      {!admin && !amdec && !apqp && !ppap && !spc && !msa && !intelligence && <section className="workspace-home">
         <p>{t('workspace')}</p>
         <h1>{t('welcome', { name })}</h1>
         <p>{t('connected')}</p>
         {access && !current && <p>{t('noContext')}</p>}
+        {canReadIntelligence && <Link className="workspace-link" to="/espace/intelligence">Quality Intelligence</Link>}
         {canAdminister && <Link className="workspace-link" to="/administration/utilisateurs">
           <UsersRound size={18} />{t('users')}
         </Link>}
