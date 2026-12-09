@@ -1,0 +1,269 @@
+{
+  "method": "anova",
+  "components": {
+    "repeatability": {
+      "variance": 8.96446153846107e-06,
+      "stddev": 0.002994071064363882,
+      "contributionPct": 0.2996879298653228,
+      "studyVariationPct": 5.474376036274114,
+      "tolerancePct": 8.982213193091646
+    },
+    "interaction": {
+      "variance": 0.0,
+      "stddev": 0.0,
+      "contributionPct": 0.0,
+      "studyVariationPct": 0.0,
+      "tolerancePct": 0.0
+    },
+    "operator": {
+      "variance": 1.3254384615384277e-05,
+      "stddev": 0.0036406571680651662,
+      "contributionPct": 0.44310292034620086,
+      "studyVariationPct": 6.656597632020437,
+      "tolerancePct": 10.921971504195497
+    },
+    "part": {
+      "variance": 0.0029690466153846364,
+      "stddev": 0.05448895865571883,
+      "contributionPct": 99.25720914978847,
+      "studyVariationPct": 99.62791232871864,
+      "tolerancePct": 163.46687596715648
+    },
+    "reproducibility": {
+      "variance": 1.3254384615384277e-05,
+      "stddev": 0.0036406571680651662,
+      "contributionPct": 0.44310292034620086,
+      "studyVariationPct": 6.656597632020437,
+      "tolerancePct": 10.921971504195497
+    },
+    "gage": {
+      "variance": 2.2218846153845345e-05,
+      "stddev": 0.0047136871081824416,
+      "contributionPct": 0.7427908502115236,
+      "studyVariationPct": 8.61853148866745,
+      "tolerancePct": 14.141061324547323
+    },
+    "total": {
+      "variance": 0.002991265461538482,
+      "stddev": 0.05469246256604727,
+      "contributionPct": 100.00000000000001,
+      "studyVariationPct": 100.0,
+      "tolerancePct": 164.0773876981418
+    }
+  },
+  "ndc": 16,
+  "studyMultiplier": 6,
+  "warnings": [],
+  "anova": {
+    "part": {
+      "df": 9,
+      "ss": 0.24057345600000168,
+      "ms": 0.026730384000000187
+    },
+    "operator": {
+      "df": 2,
+      "ss": 0.0008131919999999788,
+      "ms": 0.0004065959999999894
+    },
+    "interaction": {
+      "df": 18,
+      "ss": 3.16799999999773e-06,
+      "ms": 1.7599999999987389e-07
+    },
+    "error": {
+      "df": 60,
+      "ss": 0.0006960599999999657,
+      "ms": 1.1600999999999429e-05
+    }
+  },
+  "interactionP": 0.9999999999998835,
+  "pooled": true,
+  "alpha": 0.05,
+  "design": [
+    10,
+    3,
+    3
+  ],
+  "points": [
+    {
+      "part": "P00",
+      "operator": "A",
+      "mean": 19.9061,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P00",
+      "operator": "B",
+      "mean": 19.9096,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P00",
+      "operator": "C",
+      "mean": 19.9131,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P01",
+      "operator": "A",
+      "mean": 19.9241,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P01",
+      "operator": "B",
+      "mean": 19.928,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P01",
+      "operator": "C",
+      "mean": 19.9319,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P02",
+      "operator": "A",
+      "mean": 19.9421,
+      "range": 0.007199999999997431
+    },
+    {
+      "part": "P02",
+      "operator": "B",
+      "mean": 19.9464,
+      "range": 0.007200000000000983
+    },
+    {
+      "part": "P02",
+      "operator": "C",
+      "mean": 19.9495,
+      "range": 0.007199999999997431
+    },
+    {
+      "part": "P03",
+      "operator": "A",
+      "mean": 19.9601,
+      "range": 0.007799999999999585
+    },
+    {
+      "part": "P03",
+      "operator": "B",
+      "mean": 19.9636,
+      "range": 0.007799999999999585
+    },
+    {
+      "part": "P03",
+      "operator": "C",
+      "mean": 19.967100000000002,
+      "range": 0.007799999999999585
+    },
+    {
+      "part": "P04",
+      "operator": "A",
+      "mean": 19.9781,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P04",
+      "operator": "B",
+      "mean": 19.982,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P04",
+      "operator": "C",
+      "mean": 19.9859,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P05",
+      "operator": "A",
+      "mean": 19.996100000000002,
+      "range": 0.006600000000002382
+    },
+    {
+      "part": "P05",
+      "operator": "B",
+      "mean": 20.0004,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P05",
+      "operator": "C",
+      "mean": 20.0035,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P06",
+      "operator": "A",
+      "mean": 20.0141,
+      "range": 0.007200000000000983
+    },
+    {
+      "part": "P06",
+      "operator": "B",
+      "mean": 20.017599999999998,
+      "range": 0.007200000000000983
+    },
+    {
+      "part": "P06",
+      "operator": "C",
+      "mean": 20.0211,
+      "range": 0.007200000000000983
+    },
+    {
+      "part": "P07",
+      "operator": "A",
+      "mean": 20.0321,
+      "range": 0.007800000000003138
+    },
+    {
+      "part": "P07",
+      "operator": "B",
+      "mean": 20.036,
+      "range": 0.007799999999999585
+    },
+    {
+      "part": "P07",
+      "operator": "C",
+      "mean": 20.039900000000003,
+      "range": 0.007799999999999585
+    },
+    {
+      "part": "P08",
+      "operator": "A",
+      "mean": 20.0501,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P08",
+      "operator": "B",
+      "mean": 20.0544,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P08",
+      "operator": "C",
+      "mean": 20.0575,
+      "range": 0.006000000000000227
+    },
+    {
+      "part": "P09",
+      "operator": "A",
+      "mean": 20.0681,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P09",
+      "operator": "B",
+      "mean": 20.0716,
+      "range": 0.006599999999998829
+    },
+    {
+      "part": "P09",
+      "operator": "C",
+      "mean": 20.075100000000003,
+      "range": 0.006599999999998829
+    }
+  ]
+}

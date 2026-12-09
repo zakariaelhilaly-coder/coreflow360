@@ -1,0 +1,14 @@
+# Tâches
+
+## Terminées
+
+- SPC · sept cartes, saisie atelier, confirmation serveur, alertes, corrections et démonstration isolée. [PR #5](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5).
+- MSA · moteur Python officiel, comparaison avec les jeux de Malak, qualification partagée, certificat privé, critères et échéances. [PR #6](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6).
+- Missions 009.1 et 009.2 · recettes sur `q-nexus-test`. [Rapport initial](docs/mission-009-1-recette-msa-spc.md) · [Clôture Edge](docs/mission-009-2-cloture-msa-spc.md).
+- Intégration validée dans `develop` · #6 à `c65e352`, synchronisation SPC à `ac37746`, puis #5 à `e0ca516`. Lint, build, 63 tests Vitest et Deno passés.
+- Workflow Codex · règles et fichiers de reprise créés, rapports intégrés au dépôt.
+
+## À reprendre
+
+- [ ] Coordonner le déploiement partagé dans l’ordre socle → MSA → SPC. Vérifier la cible et le plan de migrations avant intervention.
+- [ ] Recetter USB/Bluetooth, le hors-ligne après redémarrage et les notifications. Valider la politique MSA conditionnelle.

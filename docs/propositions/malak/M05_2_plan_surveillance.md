@@ -146,3 +146,16 @@ La recette finale dans Edge (Chromium) utilise des réponses Auth/PostgREST simu
 | Adaptateur SQLite natif prévu par V0.5 | `src/offline/local-store/`, `src/offline/sqlite/`, et dépendances ou configuration Capacitor du plugin. Définir le contrat partagé et ses tests de parité avant de le raccorder au Plan. Le cache courant est propre au Plan. |
 
 Le raccordement MSA de production et la politique de validité des preuves restent à convenir avec Aya. Avec Zakaria, valider la recette Auth/PostgREST, le périmètre de poste, le traitement des versions historiques et l’ordre d’activation du candidat Plan. Conserver la lecture locale en mode consultatif tant que l’autorisation hors ligne n’a pas été revue.
+
+## Synchronisation M05.6 avec `develop` à `b1ffa58`
+
+Le commit `c892ca7` sauvegarde les onze fichiers M05.6. La résolution de fusion dans `src/features/admin/workspace.tsx` conserve les routes et les contrôles d’accès du Plan, du MSA et du SPC. Les modules métier d’Aya et les migrations proviennent de `develop` sans retouche. Le candidat Plan reste dans ce dossier.
+
+| Interconnexion | Contrat intégré et raccordement restant |
+| --- | --- |
+| AMDEC → Plan | `amdec_workflow` projette la version de PFMEA via `amdec_projeter`. Le candidat suit le contrôle de prévention ou de détection vers le risque, le nœud 4M et la révision APQP exacte. La recette rejoue la génération et le rejet des sources manquantes ou ambiguës. |
+| MSA → Plan | `public.msa_qualification(instrument, projet, révision, méthode de mesure, domaine, date)` fournit verdict, motif, restrictions, étude et version, certificat et échéances. Le droit public est `msa:R`. Le résolveur privé distingue actuellement `msa:R` et `spc:C`. Le Plan doit convenir d’une projection minimale sous ses propres droits et d’un domaine MSA par contrôle. Le candidat conserve pour l’instant son calcul distinct. |
+| Métrologie → Plan | Le registre porte le statut opérationnel et l’applicabilité du MSA et de l’étalonnage. La réserve de certificat, le dépôt privé, l’enregistrement de l’étalonnage et les échéances relèvent du MSA. Le Plan doit consommer les références et le verdict applicables à la date d’usage. |
+| Plan → SPC | `spc_plan_applicable(version, date)` détecte déjà le sélecteur privé `plan_publication_applicable(document, date)`. `spc_activer` lie la configuration à la version et au domaine, avec décision de comparabilité lors d’un changement. La confirmation appelle MSA avec la méthode de la ligne, le domaine de la configuration et la date de mesure. Avant activation du Plan, vérifier les transitions depuis les publications historiques sans date d’effet et les règles de qualification du Plan. |
+
+La recette PostgreSQL locale jetable a passé sur 17.12 après les 27 migrations de `develop` et le seed. Elle couvre le candidat et sa suite M05.2, le workflow AMDEC réel jusqu’au Plan et les deux scénarios concurrents de génération et d’écriture. Elle ne remplace pas la recette Auth/PostgREST ni celle sur appareil.
