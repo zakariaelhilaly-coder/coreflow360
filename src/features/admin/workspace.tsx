@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Building2, ClipboardList, FileCheck2, FolderKanban, UsersRound } from 'lucide-react'
+import { ArrowLeft, Gauge, Building2, ClipboardList, FileCheck2, FolderKanban, UsersRound } from 'lucide-react'
 import { SignOut } from '@/features/auth/auth-forms'
 import { Brand, LanguageControl } from '@/features/auth/auth-layout'
 import { can, canAdministerSite, contextKey, loadAccess, type AccessData } from '@/services/permissions/access'
@@ -13,6 +13,8 @@ const GridAdmin = lazy(() => import('@/features/amdec/grid-admin').then(module =
 const StudyList = lazy(() => import('@/features/amdec/study-list').then(module => ({ default: module.StudyList })))
 const APQPWorkspace = lazy(() => import('@/features/apqp/apqp-workspace').then(module => ({ default: module.APQPWorkspace })))
 const PPAPWorkspace = lazy(() => import('@/features/ppap/ppap-workspace').then(module => ({ default: module.PPAPWorkspace })))
+
+const MsaWorkspace = lazy(() => import('@/features/msa/workspace').then(module => ({ default: module.MsaWorkspace })))
 
 export function Workspace({ name, userId, token }: { name: string; userId: string; token: string }) {
   const { t } = useTranslation()
@@ -26,6 +28,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const admin = pathname === '/administration/utilisateurs'
   const apqp = pathname === '/espace/apqp'
   const ppap = pathname === '/espace/ppap'
+  const msa = pathname === '/espace/msa'
 
   useEffect(() => {
     let live = true
@@ -52,6 +55,8 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const contexts = access?.contexts ?? []
   const current = contexts.find(context => contextKey(context) === selected) ?? contexts[0]
   const canAdminister = canAdministerSite(contexts, current)
+  const canReadMsa = can(current, 'msa', 'R')
+  if (msa && access && !canReadMsa) return <Navigate to="/espace" replace />
   const canReadAmdec = can(current, 'amdec', 'R')
   const canManageGrids = can(current, 'modeles', 'G')
   if (spc && access && !can(current, 'spc', 'R')) return <Navigate to="/espace" replace />
@@ -82,7 +87,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
           setLoaded(undefined)
           setRevision(value => value + 1)
         }}>{t('retry')}</button></div>}
-      {(admin || amdec || spc) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
+      {(admin || amdec || spc || msa) && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {apqp && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {ppap && <Link to="/espace" className="workspace-link"><ArrowLeft size={16} />{t('backWorkspace')}</Link>}
       {admin && current && canAdminister && access &&
@@ -91,11 +96,12 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
       {spc && current && access && <SpcWorkspace key={contextKey(current)} context={current} />}
       {apqp && current && access && <APQPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
       {ppap && current && access && <PPAPWorkspace key={`${current.site_id}:${current.projet_id ?? 'site'}`} context={current} />}
+      {msa && current && canReadMsa && <MsaWorkspace key={contextKey(current)} context={current} />}
       {amdec && current && canReadAmdec && <StudyList key={contextKey(current)} context={current} />}
       {amdec && canManageGrids && !canReadAmdec && (current?.projet_id
         ? <GridAdmin key={current.projet_id} project={current.projet_id} /> : <p>{t('amdecSelectProject')}</p>)}
       </Suspense>
-      {!admin && !amdec && !apqp && !ppap && !spc && <section className="workspace-home">
+      {!admin && !amdec && !apqp && !ppap && !spc && !msa && <section className="workspace-home">
         <p>{t('workspace')}</p>
         <h1>{t('welcome', { name })}</h1>
         <p>{t('connected')}</p>
@@ -113,6 +119,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
         {(canReadAmdec || canManageGrids) && <Link className="workspace-link" to="/espace/amdec">
           <ClipboardList size={18} />{t('amdecStudies')}
         </Link>}
+        {canReadMsa && <Link className="workspace-link" to="/espace/msa"><Gauge size={18} />MSA</Link>}
         <SignOut />
       </section>}
     </div>

@@ -1,0 +1,44 @@
+.msa{color:#1f3a5f;background:#eef3ef;padding:clamp(.75rem,2.5vw,2rem);border-radius:1.25rem;min-width:0;line-height:1.5}
+.msa-hero{display:flex;gap:1rem;justify-content:space-between;align-items:flex-start;background:#1f3a5f;color:white;border-radius:1rem;padding:clamp(1rem,3.5vw,2.6rem);background-image:linear-gradient(115deg,#1f3a5f 50%,#2c5876)}
+.msa-hero h1{font-size:clamp(1.55rem,4vw,3rem);letter-spacing:-.045em;margin:.4rem 0;font-weight:720}
+.msa-hero p{color:#d5e5ed;margin:0}
+.msa-context{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:#bce1e4;font-weight:650}
+.msa-context span{font-weight:400;color:#d5e5ed}
+.msa-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1rem 0}
+.msa-kpis>div,.msa-panel{background:white;border-radius:.9rem;border:1px solid #dce7e5;padding:clamp(.8rem,1.8vw,1.3rem);min-width:0}
+.msa-kpis strong,.msa-kpis span{display:block}.msa-kpis strong{font-size:1.8rem;line-height:1.2}.msa-kpis span{font-size:.86rem;color:#41637e;margin-bottom:.25rem}
+.msa-tabs,.msa-toolbar,.msa-heading{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.msa-tabs{margin-bottom:1rem;background:#e0ebe9;padding:.45rem;border-radius:.8rem}
+.msa button,.msa select,.msa input:not([type=range]){border:1px solid #bdcfda;border-radius:.55rem;padding:.5rem .72rem;font:inherit}
+.msa input,.msa select,.msa button{min-width:0;max-width:100%}
+.msa button{cursor:pointer;background:white;color:#1f3a5f;display:inline-flex;gap:.4rem;align-items:center}
+.msa button:disabled{cursor:wait;opacity:.65}
+.msa button:focus-visible,.msa input:focus-visible,.msa select:focus-visible{outline:2px solid #4f7ea1;outline-offset:2px}
+.msa .msa-primary,.msa-tabs button[aria-pressed=true]{background:#1f3a5f;color:white;border-color:#1f3a5f}
+.msa-tabs button:not([aria-pressed=true]){background:transparent;border-color:transparent}
+.msa-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem}
+.msa h2{font-size:1.23rem;margin:0 0 .65rem;font-weight:700}
+.msa h3{font-size:1rem;margin:.8rem 0 .25rem;font-weight:700}
+.msa-heading{justify-content:space-between;margin-bottom:.7rem}.msa-heading h2{margin:0}
+.msa-search{display:flex;align-items:center;gap:.4rem;flex:1 1 10rem;min-width:0}.msa-search input{width:100%}
+.msa-list{display:grid;gap:.45rem;margin-top:.8rem}
+.msa-list button{width:100%;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+.msa-list button[aria-pressed=true]{background:#e4f0ef;border-color:#82b4ba}
+.msa-list small{display:block;color:#41637e}
+.msa-status{background:#eef3ef;padding:.18rem .45rem;border-radius:.4rem;font-size:.75rem}
+.msa-status-disponible,.msa-gate{background:#d8eeeb}.msa-status-hors_service,.msa-alert{color:#a52036;background:#ffe6e9}
+.msa dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .6rem;margin:.75rem 0;font-size:.88rem}
+.msa dd{margin:0;font-weight:650}.msa-panel p{overflow-wrap:anywhere;margin:.45rem 0 .75rem}
+.msa-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.6rem;align-items:end;margin:.8rem 0}
+.msa-form label{display:grid;gap:.2rem;font-size:.87rem;font-weight:600}
+.msa-form input[type=range]{accent-color:#1f3a5f}
+.msa-table{overflow:auto}.msa table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+.msa th,.msa td{padding:.55rem .7rem;border-bottom:1px solid #e2eae8}
+.msa-chart{height:240px;min-width:0}
+.msa-demo,.msa-gate{padding:.6rem .75rem;border-radius:.55rem;background:#dfeceb;margin:.7rem 0;overflow-wrap:anywhere}
+.msa-thread{display:grid;gap:.55rem;overflow-wrap:anywhere;list-style:decimal inside;padding:0}
+@media(max-width:800px){.msa-split{grid-template-columns:1fr}}
+@media(max-width:540px){.msa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.msa-hero{flex-direction:column}.msa-tabs button{font-size:.8rem}.msa-demo{font-size:.85rem}}
+.msa-qr{margin:.7rem 0}.msa-qr canvas{display:block;margin:.45rem 0}.msa-scan{width:min(100%,22rem);border-radius:.6rem;flex-basis:100%}
+.msa [hidden]{display:none}
+.msa-rules{padding:0;list-style:none;display:grid;gap:.5rem}.msa-rules li{background:#eef3ef;border-radius:.5rem;padding:.55rem .7rem}.msa-rules p{margin:.25rem 0}

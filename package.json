@@ -14,7 +14,8 @@
     "supabase:check": "node --env-file=.env.local scripts/check-supabase.mjs",
     "preview": "vite preview",
     "preview:amdec": "vite --config vite.amdec-preview.config.ts",
-    "preview:spc": "vite --config vite.spc-preview.config.ts"
+    "preview:spc": "vite --config vite.spc-preview.config.ts",
+    "preview:msa": "vite --config vite.msa-preview.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -31,6 +32,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.88.0",
+    "qrcode.react": "4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
