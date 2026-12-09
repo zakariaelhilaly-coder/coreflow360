@@ -1,10 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AuthForm, RecoveryPage, SignOut } from '@/features/auth/auth-forms'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { useAuth, type AuthState } from '@/features/auth/use-auth'
-import { Workspace } from '@/features/admin/workspace'
 import '@/i18n'
+
+const Workspace = lazy(() => import('@/features/admin/workspace').then(module => ({ default: module.Workspace })))
 
 const emailInvitationsEnabled = import.meta.env.VITE_QNEXUS_EMAIL_INVITES === 'true'
 
@@ -35,8 +37,10 @@ function PrivateHome({ auth }: { auth: AuthState }) {
   }
   if (auth.recovery) return <Navigate to="/reinitialiser" replace />
   if (auth.access?.kind !== 'allowed' || !auth.session) return <Navigate to="/connexion" replace />
-  return <Workspace key={auth.session.user.id} name={auth.access.name} userId={auth.session.user.id}
-    token={auth.session.access_token} />
+  return <Suspense fallback={<AuthLayout><p role="status">{t('loading')}</p></AuthLayout>}>
+    <Workspace key={auth.session.user.id} name={auth.access.name} userId={auth.session.user.id}
+      token={auth.session.access_token} />
+  </Suspense>
 }
 
 export function AppRoutes() {
