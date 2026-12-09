@@ -66,6 +66,8 @@ export function ControlRow({ project, row, index, data, source, evidence, editab
           <Options values={data.instruments} placeholder={tr('select')} />
         </select></label>
         <label>{tr('method')}<input value={row.method ?? ''} maxLength={4000} onChange={event => update({ method: event.target.value })} /></label>
+        <label>{tr('msaDomain')}<input value={row.msaDomain ?? ''} maxLength={4000}
+          onChange={event => update({ msaDomain: event.target.value })} /></label>
         <label>{tr('sampling')}<input type="number" min="1" max="999999999" value={row.sampling ?? ''}
           onChange={event => update({ sampling: event.target.value === '' ? null : event.target.valueAsNumber })} /></label>
         <label>{tr('frequency')}<input value={row.frequency ?? ''} maxLength={4000} onChange={event => update({ frequency: event.target.value })} /></label>
@@ -78,13 +80,15 @@ export function ControlRow({ project, row, index, data, source, evidence, editab
         <div><strong>{tr('station')}</strong><p>{display(station?.label ?? row.stationLabel)}</p></div>
         <div><strong>{tr('instrument')}</strong><p>{display(instrument?.label ?? row.instrumentLabel)}</p></div>
         <div><strong>{tr('method')}</strong><p>{display(row.method)}</p></div>
+        <div><strong>{tr('msaDomain')}</strong><p>{display(row.msaDomain)}</p></div>
         <div><strong>{tr('sampling')}</strong><p>{display(row.sampling)}</p></div>
         <div><strong>{tr('frequency')}</strong><p>{display(row.frequency)}</p></div>
         <div><strong>{tr('reminder')}</strong><p>{display(row.reminder)}</p></div>
         <div><strong>{tr('reaction')}</strong><p>{display(row.reaction)}</p></div>
       </>}
     </div>
-    {canCheck && row.instrument && <Button type="button" variant="outline" onClick={() => void check()}>{tr('check')}</Button>}
+    {canCheck && row.instrument && <Button type="button" variant="outline"
+      disabled={!row.method?.trim() || !row.msaDomain?.trim()} onClick={() => void check()}>{tr('check')}</Button>}
     {failure && <p role="alert">{tr(failure)}</p>}
     {evidence && <QualificationDetails result={evidence} historical />}
     {result && <QualificationDetails result={result} />}
@@ -97,10 +101,13 @@ function QualificationDetails({ result, historical }: { result: Qualification; h
   return <div className="control-plan-qualification" role="status">
       <strong>{historical && <>{tr('recordedQualification')} ? </>}{tr('states.' + result.state)}</strong>
       {result.checkedAt && <p>{new Date(result.checkedAt).toLocaleString(i18n.language)}</p>}
-      <p>{tr('msa')} · {tr('states.' + result.msaState)} {result.msaId && <small>{result.msaId}</small>}</p>
+      {result.reason === 'resolver_pending' && <p>{tr('qualificationPending')}</p>}
+      {(result.msaState || result.msaId) && <p>{tr('msa')}
+        {result.msaState && <> · {tr('states.' + result.msaState)}</>} {result.msaId && <small>{result.msaId}</small>}</p>}
       {result.msaVersionId && <p>{tr('msa')} · {tr('version')} <small>{result.msaVersionId}</small></p>}
       {result.msaDue && <p>{tr('msa')} · {tr('due')} · {new Date(result.msaDue).toLocaleString(i18n.language)}</p>}
-      <p>{tr('calibration')} · {tr('states.' + result.calibrationState)} {result.calibrationId && <small>{result.calibrationId}</small>}</p>
+      {(result.calibrationState || result.calibrationId) && <p>{tr('calibration')}
+        {result.calibrationState && <> · {tr('states.' + result.calibrationState)}</>} {result.calibrationId && <small>{result.calibrationId}</small>}</p>}
       {result.calibrationDue && <p>{tr('due')} · {new Date(result.calibrationDue).toLocaleString(i18n.language)}</p>}
       {result.restrictions && <p>{result.restrictions}</p>}
     </div>

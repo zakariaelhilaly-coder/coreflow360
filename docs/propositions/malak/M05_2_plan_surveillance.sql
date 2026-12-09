@@ -1,4 +1,4 @@
--- M05.5B | Candidat à appliquer uniquement dans une base jetable avant revue.
+-- M05.7 | Candidat à appliquer uniquement dans une base jetable avant revue.
 begin;
 
 -- Le brouillon privé reprend le principe de l'instantané sans exposer ses notes
@@ -169,58 +169,46 @@ language sql stable set search_path = '' as $$
 $$;
 
 create function coreflow_private.plan_qualification(
-  p_site uuid, p_projet uuid, p_instrument uuid, p_revision uuid, p_date timestamptz, p_justification text
+  p_projet uuid, p_instrument uuid, p_revision uuid, p_methode text, p_domaine text, p_date timestamptz
 ) returns jsonb language plpgsql stable set search_path = '' as $$
 declare
-  moyen public.instrument;
-  etal public.etalonnage;
-  msa public.etude_msa;
-  etat_msa text;
-  etat_etal text;
+  preuve jsonb;
   etat text;
+  motif text;
 begin
-  select * into moyen from public.instrument where id = p_instrument and site_id = p_site;
-  if not found then return jsonb_build_object('state', 'missing', 'msaState', 'missing', 'calibrationState', 'missing'); end if;
-
-  if moyen.etalonnage_applicable then
-    select * into etal from public.etalonnage
-      where instrument_id = moyen.id and date_effet <= p_date order by date_effet desc limit 1;
-    etat_etal := case when not found then 'missing' when etal.decision = 'refuse' then 'rejected'
-      when etal.echeance <= p_date then 'expired' else 'qualified' end;
+  if p_date is null or not isfinite(p_date) then
+    raise exception 'plan_invalid' using errcode = '23514';
+  end if;
+  if nullif(p_methode, '') is null or nullif(p_domaine, '') is null then
+    motif := 'configuration_missing';
+  elsif to_regprocedure('coreflow_private.msa_qualification_plan(uuid,uuid,uuid,text,text,timestamptz)') is null then
+    motif := 'resolver_pending';
   else
-    etat_etal := case when nullif(btrim(p_justification), '') is null then 'missing' else 'not_applicable' end;
+    -- Point d'intégration privé à fournir par MSA. Le Plan ne sélectionne aucune preuve.
+    execute 'select coreflow_private.msa_qualification_plan($1,$2,$3,$4,$5,$6)'
+      into preuve using p_instrument, p_projet, p_revision, p_methode, p_domaine, p_date;
+    if preuve->'instrument' is distinct from to_jsonb(p_instrument)
+       or preuve->'project' is distinct from to_jsonb(p_projet)
+       or preuve->'revision' is distinct from to_jsonb(p_revision)
+       or preuve->>'measurementMethod' is distinct from p_methode
+       or preuve->>'domain' is distinct from p_domaine
+       or preuve->'evaluatedAt' is distinct from to_jsonb(p_date) then
+      preuve := null;
+      motif := 'proof_context_mismatch';
+    else
+      motif := preuve->>'reason';
+    end if;
   end if;
 
-  if moyen.msa_applicable then
-    -- Adaptateur du socle. Sans méthode/domaine métier, plusieurs méthodes rendent la preuve ambiguë.
-    select m.* into msa from public.etude_msa m join public.version_document v on v.id = m.version_id
-      where m.instrument_id = moyen.id and m.revision_caracteristique_id = p_revision
-        and m.projet_id = p_projet and v.statut in ('approuve','publie') and m.date_effet <= p_date
-      order by m.date_effet desc, m.id limit 1;
-    etat_msa := case when not found then 'missing'
-      when exists (select 1 from public.etude_msa m join public.version_document v on v.id = m.version_id
-        where m.instrument_id = moyen.id and m.revision_caracteristique_id = p_revision and m.projet_id = p_projet
-          and v.statut in ('approuve','publie') and m.date_effet <= p_date and m.id <> msa.id
-          and (m.methode <> msa.methode or m.date_effet = msa.date_effet)) then 'missing'
-      when msa.decision = 'refuse' then 'rejected'
-      when msa.echeance <= p_date then 'expired'
-      when msa.decision = 'conditionnel' or nullif(btrim(msa.restrictions), '') is not null then 'conditional'
-      when msa.decision = 'accepte' then 'qualified' else 'missing' end;
-  else
-    etat_msa := case when nullif(btrim(p_justification), '') is null then 'missing' else 'not_applicable' end;
-  end if;
-
-  etat := case when 'rejected' in (etat_msa, etat_etal) then 'rejected'
-    when 'expired' in (etat_msa, etat_etal) then 'expired'
-    when 'missing' in (etat_msa, etat_etal) then 'missing'
-    when etat_msa = 'conditional' then 'conditional'
-    when 'not_applicable' in (etat_msa, etat_etal) then 'not_applicable'
-    else 'qualified' end;
-  return jsonb_build_object('state', etat, 'msaState', etat_msa, 'calibrationState', etat_etal,
-    'msaId', msa.id, 'msaVersionId', msa.version_id, 'msaMethod', msa.methode, 'msaDue', msa.echeance,
-    'calibrationId', etal.id, 'restrictions', msa.restrictions,
-    'checkedAt', p_date, 'calibrationDue', etal.echeance, 'justification', p_justification,
-    'instrumentId', moyen.id, 'revisionId', p_revision, 'provider', 'coreflow-baseline');
+  etat := case preuve->>'status'
+    when 'accepte' then 'qualified' when 'non_applicable' then 'not_applicable'
+    when 'conditionnel' then 'conditional' when 'refuse' then 'rejected'
+    when 'expire' then 'expired' else 'missing' end;
+  return jsonb_build_object('state', etat, 'reason', motif, 'checkedAt', p_date,
+    'instrumentId', p_instrument, 'revisionId', p_revision, 'measurementMethod', p_methode, 'msaDomain', p_domaine,
+    'msaId', preuve->'study', 'msaVersionId', preuve->'version', 'msaDue', preuve->'studyExpiresAt',
+    'calibrationId', preuve->'calibration', 'calibrationDue', preuve->'calibrationExpiresAt',
+    'restrictions', preuve->'restrictions', 'exemption', preuve->'exemption');
 end $$;
 
 -- Un poste est choisi parmi les postes actifs du site. Le 4M ne fournit pas d'affectation au poste.
@@ -306,16 +294,22 @@ begin
       where p.projet_id = projet.id and x.versions is not null), '[]'));
 end $$;
 
-create function public.plan_surveillance_qualifier(p_projet uuid, p_instrument uuid, p_revision uuid, p_justification text default null)
+create function public.plan_surveillance_qualifier(p_projet uuid, p_instrument uuid, p_revision uuid,
+  p_methode text, p_domaine text, p_date timestamptz default statement_timestamp())
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare projet public.projet := coreflow_private.plan_projet(p_projet, 'U');
+declare projet public.projet := coreflow_private.plan_projet(p_projet, 'R');
 begin
-  if not exists (select 1 from public.revision_caracteristique where id = p_revision and projet_id = projet.id
-    and statut in ('approuve', 'publie')) then
+  if not (coreflow_private.autorise(projet.entreprise_id, projet.site_id, projet.id, 'plan', 'U')
+      or coreflow_private.autorise(projet.entreprise_id, projet.site_id, projet.id, 'plan', 'V'))
+    or not exists (select 1 from public.revision_caracteristique where id = p_revision and projet_id = projet.id
+      and statut in ('approuve', 'publie'))
+    or not exists (select 1 from public.instrument where id = p_instrument and site_id = projet.site_id) then
     raise exception 'plan_access' using errcode = '42501';
   end if;
-  return coreflow_private.plan_qualification(projet.site_id, projet.id, p_instrument, p_revision, now(),
-    case when coreflow_private.autorise(projet.entreprise_id, projet.site_id, projet.id, 'plan', 'V') then p_justification end);
+  if greatest(length(p_methode), length(p_domaine)) > 4000 then
+    raise exception 'plan_invalid' using errcode = '23514';
+  end if;
+  return coreflow_private.plan_qualification(projet.id, p_instrument, p_revision, btrim(p_methode), btrim(p_domaine), p_date);
 end $$;
 
 create function public.plan_surveillance_creer(p_projet uuid, p_document uuid, p_label text, p_type text, p_criteria text)
@@ -461,7 +455,7 @@ begin
       where jsonb_typeof(x.row) is distinct from 'object'
         or exists (select 1 from unnest(array['source','operation','revision','station','instrument']) k
           where x.row->>k is not null and not pg_input_is_valid(x.row->>k, 'uuid'))
-        or exists (select 1 from unnest(array['frequency','method','reaction','justification']) k
+        or exists (select 1 from unnest(array['frequency','method','msaDomain','reaction','justification']) k
           where x.row->>k is not null and jsonb_typeof(x.row->k) <> 'string')
     ) then raise exception 'plan_invalid' using errcode = '23514'; end if;
     if jsonb_array_length(lignes) <> jsonb_array_length(contenu->'rows')
@@ -477,6 +471,7 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('source', j->>'source', 'operation', j->>'operation',
       'revision', j->>'revision', 'station', j->>'station', 'instrument', j->>'instrument', 'sampling', j->'sampling',
       'frequency', btrim(j->>'frequency'), 'method', btrim(j->>'method'), 'reaction', btrim(j->>'reaction'),
+      'msaDomain', nullif(btrim(j->>'msaDomain'), ''),
       'reminder', j->'reminder', 'justification', nullif(btrim(j->>'justification'), '')) order by j->>'source'), '[]')
       into lignes from jsonb_array_elements(lignes) j;
     for ligne in select value from jsonb_array_elements(lignes) loop
@@ -496,13 +491,13 @@ begin
          or (ligne->>'reminder' is not null and (jsonb_typeof(ligne->'reminder') <> 'number'
            or ligne->>'reminder' !~ '^[1-9][0-9]{0,5}$'))
          or greatest(length(ligne->>'frequency'), length(ligne->>'method'), length(ligne->>'reaction'),
-           length(ligne->>'justification')) > 4000 then
+           length(ligne->>'msaDomain'), length(ligne->>'justification')) > 4000 then
         raise exception 'plan_invalid' using errcode = '23514';
       end if;
       if p_action = 'soumettre' then
         if ligne->>'station' is null or ligne->>'instrument' is null or ligne->>'sampling' is null
           or nullif(ligne->>'frequency', '') is null or nullif(ligne->>'method', '') is null
-          or nullif(ligne->>'reaction', '') is null then
+          or ligne->>'msaDomain' is null or nullif(ligne->>'reaction', '') is null then
           raise exception 'plan_incomplete' using errcode = '23514';
         end if;
         insert into public.ligne_controle (version_id, projet_id, site_id, revision_caracteristique_id,
@@ -532,8 +527,8 @@ begin
     end if;
     if p_action <> 'refuser' then
       for ligne in select value from jsonb_array_elements(contenu->'rows') loop
-        qualification := coreflow_private.plan_qualification(projet.site_id, projet.id,
-          (ligne->>'instrument')::uuid, (ligne->>'revision')::uuid, now(), ligne->>'justification');
+        qualification := coreflow_private.plan_qualification(projet.id, (ligne->>'instrument')::uuid,
+          (ligne->>'revision')::uuid, ligne->>'method', ligne->>'msaDomain', statement_timestamp());
         if qualification->>'state' not in ('qualified','not_applicable') then
           raise exception 'plan_unqualified' using errcode = '23514', detail = ligne->>'source';
         end if;
@@ -567,8 +562,8 @@ begin
         and site_id = projet.site_id and statut = 'actif') then
         raise exception 'plan_incomplete' using errcode = '23514';
       end if;
-      qualification := coreflow_private.plan_qualification(projet.site_id, projet.id,
-        (ligne->>'instrument')::uuid, (ligne->>'revision')::uuid, greatest(now(), effet_demande), ligne->>'justification');
+      qualification := coreflow_private.plan_qualification(projet.id, (ligne->>'instrument')::uuid,
+        (ligne->>'revision')::uuid, ligne->>'method', ligne->>'msaDomain', greatest(statement_timestamp(), effet_demande));
       if qualification->>'state' not in ('qualified','not_applicable') then
         raise exception 'plan_unqualified' using errcode = '23514', detail = ligne->>'source';
       end if;
@@ -604,6 +599,8 @@ create function coreflow_private.plan_verifier_ligne_spc()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare ligne_version public.version_document;
 declare applicable uuid;
+declare domaine_plan text;
+declare domaine_spc text;
 begin
   select v.* into ligne_version from public.ligne_controle l
     join public.version_document v on v.id = l.version_id where l.id = new.ligne_id;
@@ -612,8 +609,21 @@ begin
     from coreflow_private.plan_publication_applicable(ligne_version.document_id, new.date_mesure) pub;
   if (applicable is not null and applicable <> ligne_version.id)
      or (applicable is null and exists
-       (select 1 from public.plan_publication pub where pub.version_id = ligne_version.id)) then
+       (select 1 from public.plan_publication pub join public.version_document v on v.id = pub.version_id
+        where v.document_id = ligne_version.document_id)) then
     raise exception 'plan_spc_effective' using errcode = '23514';
+  end if;
+  if applicable = ligne_version.id then
+    select j->>'msaDomain' into domaine_plan
+    from coreflow_private.plan_contenu c
+    join public.source_controle s on s.ligne_id = new.ligne_id
+    cross join lateral jsonb_array_elements(c.snapshot->'rows') j
+    where c.version_id = applicable and j->>'source' = s.controle_amdec_id::text;
+    select c.domaine_msa into domaine_spc from public.configuration_spc c
+      where c.id = new.configuration_id and c.projet_id = new.projet_id;
+    if domaine_plan is null or domaine_plan is distinct from domaine_spc then
+      raise exception 'plan_spc_msa_domain' using errcode = '23514';
+    end if;
   end if;
   return new;
 end $$;
@@ -647,8 +657,8 @@ begin
     join public.operation o on o.id = l.operation_id
     join public.revision_caracteristique r on r.id = l.revision_caracteristique_id
     join public.instrument i on i.id = l.instrument_id
-    cross join lateral (select coreflow_private.plan_qualification(projet.site_id, projet.id, i.id, r.id, now(),
-      j->>'justification') as result) q
+    cross join lateral (select coreflow_private.plan_qualification(projet.id, i.id, r.id,
+      l.methode, j->>'msaDomain', statement_timestamp()) as result) q
     where d.projet_id = projet.id and d.type = 'plan'
   ), '[]');
 end $$;
@@ -657,12 +667,12 @@ revoke execute on function
   coreflow_private.plan_projet(uuid,text), coreflow_private.plan_sources(uuid,uuid),
   coreflow_private.plan_comparer(uuid,uuid,uuid,jsonb),
   coreflow_private.plan_publication_applicable(uuid,timestamptz),
-  coreflow_private.plan_verifier_ligne_spc(), coreflow_private.plan_qualification(uuid,uuid,uuid,uuid,timestamptz,text), coreflow_private.plan_lignes(uuid),
-  public.plan_surveillance_lire(uuid,uuid), public.plan_surveillance_qualifier(uuid,uuid,uuid,text),
+  coreflow_private.plan_verifier_ligne_spc(), coreflow_private.plan_qualification(uuid,uuid,uuid,text,text,timestamptz), coreflow_private.plan_lignes(uuid),
+  public.plan_surveillance_lire(uuid,uuid), public.plan_surveillance_qualifier(uuid,uuid,uuid,text,text,timestamptz),
   public.plan_surveillance_creer(uuid,uuid,text,text,text),
   public.plan_surveillance_action(uuid,uuid,integer,text,jsonb), public.plan_surveillance_poste(uuid,uuid)
 from public, anon, authenticated, service_role;
-grant execute on function public.plan_surveillance_lire(uuid,uuid), public.plan_surveillance_qualifier(uuid,uuid,uuid,text),
+grant execute on function public.plan_surveillance_lire(uuid,uuid), public.plan_surveillance_qualifier(uuid,uuid,uuid,text,text,timestamptz),
   public.plan_surveillance_creer(uuid,uuid,text,text,text), public.plan_surveillance_action(uuid,uuid,integer,text,jsonb),
   public.plan_surveillance_poste(uuid,uuid) to authenticated;
 

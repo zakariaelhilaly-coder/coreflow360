@@ -23,7 +23,7 @@ const context: AccessContext = {
   projet_id: project, projet: 'Axe pilote', droits: ['plan:R', 'plan:C', 'plan:U', 'plan:V', 'amdec:R'],
 }
 const row = { source: id(5), operation: id(6), revision: id(7), station: id(8), instrument: id(9), sampling: 3,
-  frequency: 'Horaire', method: 'Diamètre', reaction: 'Arrêter', reminder: 60 }
+  frequency: 'Horaire', method: 'Diamètre', msaDomain: 'Production axe', reaction: 'Arrêter', reminder: 60 }
 const draft: PlanData['plans'][number]['versions'][number] = {
   id: id(10), number: 1, status: 'brouillon', etag: 1, pfmea: id(11), author: actor,
   criteria: 'Valider en fin de série', rows: [row], decisions: [], effective: null,
@@ -76,6 +76,23 @@ test('soumet les lignes complètes avec leur source et recharge la version proje
   await waitFor(() => expect(services.actOnPlan).toHaveBeenCalledWith(project, draft.id, draft.etag,
     'soumettre', { criteria: draft.criteria, rows: [row] }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Soumettre à vérification' })).toBeNull())
+  expect(await screen.findByText('Production axe')).toBeTruthy()
+})
+
+test('exige un domaine pour soumettre et vérifier, puis transmet le domaine saisi à la qualification', async () => {
+  await open()
+  const domain = screen.getByLabelText('Domaine MSA')
+  const check = screen.getByRole<HTMLButtonElement>('button', { name: 'Vérifier le moyen' })
+  fireEvent.change(domain, { target: { value: '   ' } })
+  expect(check.disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Soumettre à vérification' }))
+  expect(screen.getByRole('alert').textContent).toContain('domaine MSA')
+  expect(services.actOnPlan).not.toHaveBeenCalled()
+  services.checkQualification.mockResolvedValue({ state: 'missing', reason: 'resolver_pending' })
+  fireEvent.change(domain, { target: { value: 'Série pilote' } })
+  fireEvent.click(check)
+  expect(await screen.findByText(/en attente de raccordement/)).toBeTruthy()
+  expect(services.checkQualification).toHaveBeenCalledWith(project, { ...row, msaDomain: 'Série pilote' })
 })
 
 test.each(['Enregistrer', 'Soumettre à vérification'])('signale un rappel hors limites avant %s', async action => {
@@ -169,7 +186,7 @@ test('consomme la lecture au poste en anglais sans actions d’écriture pour l�
   fireEvent.click(screen.getByRole('button', { name: 'Workstation controls' }))
   fireEvent.change(screen.getByLabelText('Workstation', { exact: true }), { target: { value: id(8) } })
   expect(await screen.findByText('Hold lot')).toBeTruthy()
-  expect(screen.getByText('Calibration expired')).toBeTruthy()
+  expect(screen.getByText('Expired evidence')).toBeTruthy()
   expect(services.loadStationControls).toHaveBeenCalledWith(project, id(8))
 })
 
@@ -190,7 +207,7 @@ test('conserve la consultation en lecture seule pendant la coupure puis actualis
     network.mockReturnValue(true)
     fireEvent(window, new Event('online'))
     expect(await screen.findByText('Plan en vigueur · Version 2')).toBeTruthy()
-    expect(screen.getByText(/Étalonnage expiré/)).toBeTruthy()
+    expect(screen.getByText(/Preuve expirée/)).toBeTruthy()
     expect(screen.getByText('Versions téléchargées précédentes')).toBeTruthy()
   } finally {
     network.mockRestore()

@@ -11,7 +11,7 @@ type PlanFunctions = {
   plan_surveillance_lire: { Args: { p_projet: string; p_pfmea?: string }; Returns: Json }
   plan_surveillance_creer: { Args: { p_projet: string; p_document: string; p_label: string; p_type: string; p_criteria: string }; Returns: string }
   plan_surveillance_action: { Args: { p_projet: string; p_version: string; p_etag: number; p_action: PlanAction; p_input: Json }; Returns: Json }
-  plan_surveillance_qualifier: { Args: { p_projet: string; p_instrument: string; p_revision: string; p_justification?: string }; Returns: Json }
+  plan_surveillance_qualifier: { Args: { p_projet: string; p_instrument: string; p_revision: string; p_methode: string; p_domaine: string }; Returns: Json }
   plan_surveillance_poste: { Args: { p_projet: string; p_poste: string }; Returns: Json }
 }
 type PlanDatabase = {
@@ -66,7 +66,7 @@ export function draftPayload(rows: PlanRow[], criteria: string) {
 export async function checkQualification(project: string, row: PlanRow) {
   const { data, error } = await client().rpc('plan_surveillance_qualifier', {
     p_projet: project, p_instrument: z.guid().parse(row.instrument), p_revision: row.revision,
-    p_justification: row.justification ?? undefined,
+    p_methode: row.method?.trim() ?? '', p_domaine: row.msaDomain?.trim() ?? '',
   })
   if (error) throw error
   return qualificationResult.parse(data)

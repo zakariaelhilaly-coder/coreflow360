@@ -16,6 +16,7 @@ export const planRow = z.object({
   sampling: z.number().int().positive().max(999_999_999).nullish(),
   frequency: textField.nullish(),
   method: textField.nullish(),
+  msaDomain: textField.nullish(),
   reaction: textField.nullish(),
   reminder: z.number().int().positive().max(999_999).nullish(),
   justification: textField.nullish(),
@@ -32,10 +33,11 @@ const revisionSchema = option.extend({
   unit: z.string().nullable(), criterion: z.string().nullable(),
 })
 export const qualificationResult = z.object({
-  state: qualificationState, msaState: qualificationState, calibrationState: qualificationState,
+  state: qualificationState, msaState: qualificationState.optional(), calibrationState: qualificationState.optional(),
   msaId: id.nullish(), calibrationId: id.nullish(), restrictions: z.string().nullish(),
   calibrationDue: z.string().nullish(), checkedAt: z.string().nullish(),
   msaVersionId: id.nullish(), msaMethod: z.string().nullish(), msaDue: z.string().nullish(),
+  reason: z.string().nullish(),
 })
 const sourceChange = z.object({
   state: z.enum(['unchanged', 'modified', 'added', 'removed', 'ambiguous']),
@@ -92,6 +94,6 @@ export type PlanAction = 'generer' | 'enregistrer' | 'soumettre' | 'verifier' | 
 export function readyForReview(rows: PlanRow[], type: PlanType, criteria: string) {
   return rows.length > 0 && (type !== 'safe_launch' || Boolean(criteria.trim())) && rows.every(row =>
     row.instrument && row.station && row.sampling && Number.isInteger(row.sampling) && row.sampling > 0 &&
-    row.frequency?.trim() && row.reaction?.trim() && row.method?.trim(),
+    row.frequency?.trim() && row.reaction?.trim() && row.method?.trim() && row.msaDomain?.trim(),
   )
 }
