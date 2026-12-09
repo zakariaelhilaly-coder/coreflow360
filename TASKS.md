@@ -12,3 +12,5 @@
 
 - [ ] Coordonner le déploiement partagé dans l’ordre socle → MSA → SPC. Vérifier la cible et le plan de migrations avant intervention.
 - [ ] Recetter USB/Bluetooth, le hors-ligne après redémarrage et les notifications. Valider la politique MSA conditionnelle.
+
+- [ ] Valider et intégrer le contrat 009.4 avant le candidat Plan. Recette Auth/PostgREST à coordonner.

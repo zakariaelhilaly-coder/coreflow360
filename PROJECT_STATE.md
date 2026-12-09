@@ -13,3 +13,5 @@
 **Contrôles.** Lint, build, 63 tests Vitest et Deno passés sur le candidat combiné. Les migrations et sources Edge correspondent à la recette validée. La [clôture 009.2](docs/mission-009-2-cloture-msa-spc.md) documente les essais Edge MSA Python et SPC Realtime sur `q-nexus-test`. Le déploiement sur la base partagée reste à coordonner.
 
 [Rapport SPC](docs/mission-008-spc.md) · [Rapport MSA](docs/cloture-msa-malak.md)
+
+Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consulté à 91c4bb7. Le contrat et sa recette sont dans docs/mission-009-4-msa-plan.md.

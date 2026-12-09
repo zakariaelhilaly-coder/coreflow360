@@ -1,5 +1,5 @@
 # Mission courante
 
-**Mission 009.2 terminée.** MSA et SPC ont passé la recette sur `q-nexus-test` et sont intégrés dans `develop`. Voir le [rapport de clôture](docs/mission-009-2-cloture-msa-spc.md).
+**Mission 009.4** · Contrat privé MSA–Plan et cohérence de domaine à l’activation SPC. Voir [le contrat et la recette](docs/mission-009-4-msa-plan.md).
 
-**Prochaine intervention.** Coordonner séparément le déploiement sur la base partagée. Consulter [PROJECT_STATE.md](PROJECT_STATE.md) et [TASKS.md](TASKS.md), vérifier la tête distante et convenir de la cible et du plan de migrations.
+**Reprise.** Coordonner avec Malak la numérotation du Plan et la recette Auth/PostgREST sur q-nexus-test. La branche de contrat attend la validation avant toute fusion.
