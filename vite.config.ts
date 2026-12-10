@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
       apply: 'serve',
     },
     plugins: [react(), tailwindcss(), publicAppCache()],
+    // Keep responsive media queries compatible with the Android 33 reference WebView.
+    build: { cssTarget: 'chrome101' },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
