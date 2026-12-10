@@ -14,6 +14,8 @@ const service = vi.hoisted(() => ({
   profile: vi.fn(),
   membership: vi.fn(),
   access: vi.fn(),
+  planProjects: vi.fn(),
+  rpc: vi.fn(),
   directory: vi.fn(),
   changeAssignment: vi.fn(),
   listener: undefined as undefined | ((event: AuthChangeEvent, session: Session | null) => void),
@@ -34,7 +36,13 @@ vi.mock('@/lib/supabase', () => ({
       exchangeCodeForSession: service.exchange,
       updateUser: service.update,
     },
+    rpc: service.rpc,
     from: (table: string) => {
+      if (table === 'projet') {
+        const order = { order: service.planProjects }
+        const projectQuery = { select: () => projectQuery, eq: () => projectQuery, order: () => order }
+        return projectQuery
+      }
       const chain = {
         select: () => chain,
         eq: () => chain,
@@ -194,4 +202,59 @@ test('la route d’invitation est fermée dans la version commune', async () => 
   open('/invitation?token_hash=test')
   expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
   expect(service.exchange).not.toHaveBeenCalled()
+})
+
+test.each([
+  ['fr', 'Le service Plan de surveillance n’est pas encore activé', 'Nouveau plan', 'Retour à l’espace privé', /Bienvenue, Camille Test/],
+  ['en', 'The control plan service has not been activated yet', 'New plan', 'Back to private workspace', /Welcome, Camille Test/],
+])('les RPC Plan absentes préservent la navigation (%s)', async (language, notice, create, back, welcome) => {
+  await i18n.changeLanguage(language)
+  service.initial = userSession
+  const project = '00000000-0000-4000-8000-000000000099'
+  service.access.mockResolvedValue({ contexts: [{ ...site, projet_id: project, droits: ['plan:R', 'plan:C'] }], catalogue: [] })
+  service.planProjects.mockResolvedValue({ data: [{ id: project, client: 'Client de recette' }], error: null })
+  service.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Function not found in schema cache' } })
+  open('/espace/plan')
+  expect((await screen.findByRole('alert')).textContent).toContain(notice)
+  expect(service.rpc).toHaveBeenCalledWith('plan_surveillance_lire', { p_projet: project, p_pfmea: undefined })
+  expect(screen.queryByRole('button', { name: create })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: back }))
+  expect(await screen.findByRole('heading', { name: welcome })).toBeTruthy()
+})
+
+test('une affectation sans droit Plan ne peut pas appeler les RPC Plan via la route', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [site], catalogue: [] })
+  open('/espace/plan')
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.planProjects).not.toHaveBeenCalled()
+  expect(service.rpc).not.toHaveBeenCalled()
+})
+
+test.each([
+  ['apqp:R', '/espace/apqp'],
+  ['ppap:R', '/espace/ppap'],
+  ['amdec:R', '/espace/amdec'],
+  ['plan:R', '/espace/plan'],
+  ['modeles:G', '/espace/amdec'],
+])('la navigation donne accès au module prévu par %s', async (right, allowedPath) => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [{ ...site, droits: [right] }], catalogue: [] })
+  open('/espace')
+  await screen.findByRole('option', { name: /Atlas/ })
+  const moduleLinks = screen.getAllByRole('link').map(link => link.getAttribute('href'))
+    .filter(href => href?.startsWith('/espace/'))
+  expect(moduleLinks).toEqual([allowedPath])
+  if (right === 'modeles:G') {
+    fireEvent.click(screen.getByRole('link', { name: 'Études AMDEC' }))
+    expect(await screen.findByText('Sélectionnez un projet.')).toBeTruthy()
+  }
+})
+
+test.each(['/espace/apqp', '/espace/ppap', '/espace/amdec'])('un droit Plan seul ne donne pas accès à %s', async path => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [{ ...site, droits: ['plan:R'] }], catalogue: [] })
+  open(path)
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.rpc).not.toHaveBeenCalled()
 })

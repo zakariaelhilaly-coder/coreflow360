@@ -52,6 +52,7 @@ export function AppRoutes() {
     <Route path="/espace/amdec" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/apqp" element={<PrivateHome auth={auth} />} />
     <Route path="/espace/ppap" element={<PrivateHome auth={auth} />} />
+    <Route path="/espace/plan" element={<PrivateHome auth={auth} />} />
     <Route path="/administration/utilisateurs" element={<PrivateHome auth={auth} />} />
     <Route path="*" element={<Navigate to="/espace" replace />} />
   </Routes>
