@@ -66,6 +66,8 @@ type ProfileRpc = {
   ppap_psw_soumettre: { p_version: string; p_revision: number }
   ppap_psw_decider: { p_version: string; p_etape: string; p_decision: string; p_motif?: string }
   ppap_psw_reviser: { p_version: string }
+  ppap_fai_lire: { p_version: string }
+  ppap_fai_enregistrer: { p_version: string; p_revision: number; p_demande: string; p_donnees: Json }
 }
 
 export async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {

@@ -104,11 +104,11 @@ export function PswWorkspace({ dossier, version, editable, active }: {
         <p id={reason}>{t(reason)}</p>
       </li>)}</ul>
     </SubmissionPanel>
-    <PswPrint active={active} showPreview={showPreview} onToggle={() => setShowPreview(value => !value)}>{printable}</PswPrint>
+    <SubmissionPrint active={active} showPreview={showPreview} onToggle={() => setShowPreview(value => !value)}>{printable}</SubmissionPrint>
   </section>
 }
 
-function PswPrint({ active, showPreview, onToggle, children, printLabel = 'ppapPswPrint' }: {
+export function SubmissionPrint({ active, showPreview, onToggle, children, printLabel = 'ppapPswPrint' }: {
   active: boolean; showPreview: boolean; onToggle: () => void; children: ReactNode; printLabel?: string
 }) {
   const { t } = useTranslation()
@@ -289,13 +289,13 @@ export function VersionedPsw({ version, onChanged }: {
       {error && <div role="alert" className="ppap-notice">{t(error)} {error === 'ppapPswConcurrent' &&
         <Button type="button" variant="outline" onClick={() => { setError(''); setReload(value => value + 1) }}>{t('ppapRetry')}</Button>}</div>}
     </SubmissionPanel>
-    {psw.donnees && <PswPrint active showPreview={showPreview} printLabel="ppapPswPrintUnsigned" onToggle={() => setShowPreview(value => !value)}>
+    {psw.donnees && <SubmissionPrint active showPreview={showPreview} printLabel="ppapPswPrintUnsigned" onToggle={() => setShowPreview(value => !value)}>
       <header><p className="ppap-psw-draft-mark">{t('ppapPswUnsigned')}</p><h2>{t('ppapPswHeading')}</h2></header>
       <SubmissionValues entries={identification} />
       <SubmissionValues entries={[...persistedIdentification, ...persistedResults].map(field => [field.label, psw.donnees?.[field.key]])} />
       <section><h3>{t('ppapPswProofs')}</h3>{evidence}</section>
       <section><h3>{t('ppapPswWorkflow')}</h3>{decisions}</section>
       <p>{t('ppapPswPublicationBlocked')}</p>
-    </PswPrint>}
+    </SubmissionPrint>}
   </section>
 }

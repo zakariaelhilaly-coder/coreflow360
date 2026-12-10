@@ -5,6 +5,7 @@ import type { AccessContext } from '@/services/permissions/access'
 import type { PpapData, PpapDossier } from './ppap-types'
 import type { PpapProfile } from './ppap-profile-service'
 import type { Psw } from './ppap-psw-service'
+import type { FaiRecord } from './ppap-fai-service'
 import { PPAPWorkspace } from './ppap-workspace'
 import { afterEach } from 'vitest'
 
@@ -29,6 +30,8 @@ vi.mock('./ppap-psw-service', async importOriginal => ({
   ...await importOriginal<typeof import('./ppap-psw-service')>(),
   ...pswApi,
 }))
+const faiApi = vi.hoisted(() => ({ loadPpapFai: vi.fn(), savePpapFai: vi.fn() }))
+vi.mock('./ppap-fai-service', () => faiApi)
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const productId = '22222222-2222-4222-8222-222222222222'
@@ -130,6 +133,8 @@ describe('PPAPWorkspace', () => {
     pswApi.submitPsw.mockReset()
     pswApi.decidePsw.mockReset()
     pswApi.revisePsw.mockReset()
+    faiApi.loadPpapFai.mockReset()
+    faiApi.savePpapFai.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -575,6 +580,46 @@ describe('PPAPWorkspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Soumettre à vérification' }))
     expect(await screen.findByText(/Soumission bloquée/)).toBeTruthy()
     expect(pswApi.submitPsw).toHaveBeenCalledWith(versionId, 1)
+  })
+
+  it.each(['fr','en'])('recharge, corrige et imprime les trois formulaires FAI de la version exacte (%s)', async language => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    const draftDossier = dossier('fai-local', 'PPAP FAI', 'brouillon', 3, 0)
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draftDossier] })
+    const savedFai: FaiRecord = {
+      version: versionId, numero: 1, statut: 'brouillon', revision: 1, editable: true,
+      identification: { reference: 'PPAP FAI', piece: 'P-1', designation: 'Pièce FAI', client: 'Atlas Motors', dossier: projectId },
+      donnees: {
+        form1: { ppapFaiReport: 'FAI-42', ppapSupplier: 'Atelier', ppapFaiResponsibility: 'Contrôle A' },
+        form2: [{ id: projectId, values: { category: 'ppapFaiMaterial', ppapFaiItem: 'Matière contrôlée' }, preuve: versionId }],
+        form3: [{ id: documentId, values: { ppapFaiCharacteristic: 'Diamètre', ppapFaiSpecification: 'DP-02' } }],
+      },
+    }
+    faiApi.loadPpapFai.mockResolvedValue(savedFai)
+    faiApi.savePpapFai.mockImplementation(async (_, __, ___, donnees) => ({ ...savedFai, revision: 2, donnees }))
+    const print = vi.spyOn(window,'print').mockImplementation(() => undefined)
+    try {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: /PPAP FAI/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'FAI' }))
+      expect(await screen.findByDisplayValue('FAI-42')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapFaiFormNumber', { number: 3 }) }))
+      fireEvent.change(screen.getByLabelText(i18n.t('ppapFaiCharacteristic')), { target: { value: 'Diamètre confirmé' } })
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapFaiSave') }))
+      expect(await screen.findByText(i18n.t('ppapFaiSaved'))).toBeTruthy()
+      expect(faiApi.savePpapFai).toHaveBeenCalledWith(versionId, 1, expect.any(String), expect.objectContaining({
+        form3: [{ id: documentId, values: { ppapFaiCharacteristic: 'Diamètre confirmé', ppapFaiSpecification: 'DP-02' } }],
+      }))
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPswPreview') }))
+      const printable = document.querySelector('.ppap-psw-print')
+      for (const expected of ['FAI-42', 'Matière contrôlée', 'Diamètre confirmé', versionId, i18n.t('ppapFaiProvisional')])
+        expect(printable?.textContent).toContain(expected)
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPswPrintUnsigned') }))
+      expect(print).toHaveBeenCalledOnce()
+    } finally {
+      print.mockRestore()
+    }
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

@@ -273,7 +273,8 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
             setReload(value => value + 1)
           }} />
           : <p>{t('ppapSelectVersion')}</p>)}
-      <FaiWorkspace key={`fai:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} editable={canPrepare} active={tab === 'fai'} />
+      <FaiWorkspace key={`fai:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} version={selectedVersion}
+        previewOnly={Boolean(data?.previewOnly)} editable={canPrepare} active={tab === 'fai'} />
       <CustomerSubmission key={`customer:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} version={selectedVersion} previewOnly={Boolean(data?.previewOnly)} editable={canPrepare} active={tab === 'customer'} />
       {tab === 'history' && <PpapHistory dossier={selectedDossier} version={selectedVersion} setVersionId={setSelectedVersionId} previewOnly={Boolean(data?.previewOnly)} />}
     </>}

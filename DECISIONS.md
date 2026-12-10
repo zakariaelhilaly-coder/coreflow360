@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.5A
+
+- Le FAI est conservé par version PPAP et figé par le workflow du dossier. Les références documentaires et APQP sont explicites. Le FAI provisoire ne compte pas comme preuve PPAP. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
+
 ## Branche `feature/ppap` — M06.4
 
 - Le PSW partage le workflow documentaire de sa version PPAP. Les décisions internes restent traçables sans signature. La publication et la recevabilité du PSW en catégorie 18 attendent le contrat officiel. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)

@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.5A
+
+Les formulaires FAI sont enregistrés par version exacte du dossier PPAP et restent consultables après soumission. Le rendu demeure provisoire. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
+
 ## Branche `feature/ppap` — M06.4
 
 Le PSW fixe les données, le profil et les références lors de la soumission. Les décisions internes utilisent le workflow du dossier. La publication officielle reste bloquée. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
