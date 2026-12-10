@@ -43,3 +43,5 @@ L’activation des deux migrations est vérifiée sur `q-nexus-test`. La fusion 
 Réutiliser la recette SQL M06.7 de Malak sur le SHA correspondant. Réserver la recette Cloud aux sessions Auth réelles et dissocier les validations de fusion et de déploiement.
 
 Le rapport M06.9 couvre le candidat à 40 migrations. La configuration Vercel de recette est reprise sur une branche de livraison distincte. Les 11 migrations attendent une sauvegarde actualisée et une autorisation explicite d’application.
+
+Reporter le second poste et R06 après l’ouverture du parcours APQP. Présenter une autorisation unique avec SHA final, liste des migrations, sauvegarde actualisée et dry-run vérifié.
