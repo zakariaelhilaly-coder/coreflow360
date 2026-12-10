@@ -48,3 +48,5 @@
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
 - [ ] Créer les acteurs fictifs par le parcours administrateur autorisé et récupérer le candidat intégré publié par Malak.
 - [x] Préparer la procédure accélérée et les prérequis MSA Python et web. [Plan 013.3](docs/mission-013-3-cloture.md)
+- [x] Préparer le déploiement web de recette et le parcours de confirmation de l’identité Atlas existante.
+- [ ] Disposer d’un hébergement HTTPS approuvé, configurer les redirections et invitations, puis confirmer la session administrateur Atlas. [Procédure web et Auth](docs/mission-013-2-web-auth.md)

@@ -28,3 +28,5 @@ Clôture prioritaire. Faire créer les acteurs de recette par un administrateur 
 Le script de provisionnement utilise l’administration Q-NEXUS. Reprendre avec la session administrateur et le manifeste local des sept acteurs. [Déblocage Auth](docs/mission-013-2-activation-plan.md#déblocage-des-comptes-et-des-données)
 
 Atlas est renseigné dans le manifeste privé. La fonction d’invitation est déployée sur `q-nexus-test`, avec JWT obligatoire. L’identité Auth de l’administrateur, le domaine de redirection autorisé et le second poste de recette restent à confirmer.
+
+Identité Auth Atlas retrouvée. Reprendre avec la mise en ligne HTTPS de recette et la confirmation par courriel du compte existant. [Procédure web et Auth](docs/mission-013-2-web-auth.md)
