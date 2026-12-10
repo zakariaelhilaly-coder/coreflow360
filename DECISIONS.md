@@ -1,5 +1,12 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.2
+
+- Le rejeu d’une création PPAP est indexé par acteur et UUID de demande. Les droits sont revérifiés à chaque essai.
+- Le niveau seul ne détermine pas l’applicabilité. Le nouveau brouillon conserve les 18 catégories en attente et le workflow bloque la vérification. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+
+## Historique
+
 | Décision | Conséquence et preuve |
 |---|---|
 | Moteur Python officiel pour le MSA | Les jeux et le moteur TypeScript de Malak servent à la comparaison. Les écarts d₂ et κ restent documentés dans la [PR #6](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6). |

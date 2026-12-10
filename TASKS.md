@@ -1,5 +1,11 @@
 # Tâches
 
+## Branche `feature/ppap` — M06.2
+
+- [x] Créer un dossier, sa version 1 et les 18 catégories dans une transaction. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+- [ ] Après revue, mettre en place le profil client versionné et distinguer les preuves disponibles, manquantes, obsolètes et non applicables.
+- [ ] Raccorder l’élément 7 à la version documentaire exacte du Plan publié et recetter le parcours Auth/PostgREST.
+
 ## Terminées
 
 - SPC · sept cartes, saisie atelier, confirmation serveur, alertes, corrections et démonstration isolée. [PR #5](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5).

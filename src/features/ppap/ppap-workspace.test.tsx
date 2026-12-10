@@ -6,10 +6,10 @@ import type { PpapData, PpapDossier } from './ppap-types'
 import { PPAPWorkspace } from './ppap-workspace'
 import { afterEach } from 'vitest'
 
-const { loadPPAP, loadPPAPApprovals, downloadPPAPProof } = vi.hoisted(() => ({
-  loadPPAP: vi.fn(), loadPPAPApprovals: vi.fn(), downloadPPAPProof: vi.fn(),
+const { loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP } = vi.hoisted(() => ({
+  loadPPAP: vi.fn(), loadPPAPApprovals: vi.fn(), downloadPPAPProof: vi.fn(), createPPAP: vi.fn(),
 }))
-vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, downloadPPAPProof }))
+vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP }))
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const productId = '22222222-2222-4222-8222-222222222222'
@@ -71,6 +71,7 @@ describe('PPAPWorkspace', () => {
     loadPPAP.mockReset().mockResolvedValue(fixture)
     loadPPAPApprovals.mockReset().mockResolvedValue([])
     downloadPPAPProof.mockReset()
+    createPPAP.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -352,6 +353,43 @@ describe('PPAPWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /Détail du dossier PPAP EDR-42/ }))
     expect(screen.getAllByText('Approuv\u00e9').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/ne constitue pas une approbation officielle/).length).toBeGreaterThan(0)
+  })
+
+  it.each(['fr', 'en'])('ouvre le brouillon créé et conserve les exigences en attente (%s)', async (language) => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    const draft = dossier('dossier-cree', 'PPAP-TEST', 'brouillon', 3, 0)
+    draft.elements = draft.elements.map(element => ({ ...element, applicabilite: true, statut: 'applicabilite_a_definir' }))
+    const initial = { ...fixture, previewOnly: undefined, projects: [{ ...one.project!, peut_creer: true }] }
+    loadPPAP.mockResolvedValueOnce(initial).mockResolvedValue({ ...initial, dossiers: [draft] })
+    createPPAP.mockResolvedValue({ dossier: draft.id, version: draft.versions[0]!.id })
+
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t('ppapCreate') }))
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapProject')), { target: { value: projectId } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapReferenceForm')), { target: { value: 'PPAP-TEST' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapLevel')), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapCreateDraft') }))
+
+    expect(await screen.findByText(i18n.t('ppapCreated'))).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'PPAP-TEST' })).toBeTruthy()
+    expect(loadPPAP).toHaveBeenCalledTimes(2)
+    expect(createPPAP).toHaveBeenCalledTimes(1)
+  })
+
+  it('réutilise la demande après une réponse de création non confirmée', async () => {
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, projects: [{ ...one.project!, peut_creer: true }] })
+    createPPAP.mockRejectedValue(new Error('connection lost'))
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Préparer un dossier' }))
+    fireEvent.change(screen.getByLabelText('Projet APQP'), { target: { value: projectId } })
+    fireEvent.change(screen.getByLabelText('Référence (libellé du document)'), { target: { value: 'PPAP-TEST' } })
+    fireEvent.change(screen.getByLabelText('Niveau de soumission'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le brouillon' }))
+    expect(await screen.findByText(/La création n’a pas pu être confirmée/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le brouillon' }))
+    await waitFor(() => expect(createPPAP).toHaveBeenCalledTimes(2))
+    expect(createPPAP.mock.calls[1]).toEqual(createPPAP.mock.calls[0])
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

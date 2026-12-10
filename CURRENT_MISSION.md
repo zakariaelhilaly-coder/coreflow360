@@ -1,5 +1,9 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.2 (10 décembre 2026).** Création transactionnelle du brouillon PPAP et initialisation des 18 catégories. Reprendre avec le profil client applicable et l’assemblage des preuves après revue de [M06.2](docs/propositions/malak/M06_2_creation_ppap.md).
+
+## Historique de reprise
+
 **Mission 009.4** · Contrat privé MSA–Plan et cohérence de domaine à l’activation SPC. Voir [le contrat et la recette](docs/mission-009-4-msa-plan.md).
 
 **Reprise.** Coordonner avec Malak la numérotation du Plan et la recette Auth/PostgREST sur q-nexus-test. La branche de contrat attend la validation avant toute fusion.

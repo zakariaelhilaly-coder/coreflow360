@@ -37,6 +37,7 @@ export const ppapStatusLabels: Readonly<Record<string, string>> = {
   preuve_liee: 'ppapProofLinked', a_fournir: 'ppapToProvide', non_applicable: 'ppapNotApplicableShort',
   preuve_invalide: 'ppapInvalidProof', invalide: 'ppapInvalidProof', preuve_a_verifier: 'ppapProofToVerify',
   unknown: 'ppapElementUnavailable', refuse: 'ppapRefused',
+  applicabilite_a_definir: 'ppapApplicabilityPending',
 }
 
 export function displayPpapStatus(value: string, t: TFunction) {

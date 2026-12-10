@@ -1,5 +1,11 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.2
+
+La migration PPAP ajoute un brouillon versionné et un catalogue initialisé à la création. Le niveau est conservé. Le profil client et le raccordement de l’élément 7 à une version publiée du Plan restent à livrer. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+
+La recette PostgreSQL 17.12 sur base jetable a chargé les 29 migrations et exécuté six suites. L’essai Auth/PostgREST de bout en bout reste à faire.
+
 État après intégration du 9 décembre 2026. Vérifier la tête distante avec `git ls-remote origin refs/heads/develop`.
 
 | Référence | État vérifié |

@@ -2,7 +2,7 @@ import type { Database } from '@/types/database.types'
 
 type Tables = Database['public']['Tables']
 
-export type PpapProjectRow = Pick<Tables['projet']['Row'], 'id' | 'entreprise_id' | 'site_id' | 'produit_id' | 'client' | 'statut'>
+export type PpapProjectRow = Pick<Tables['projet']['Row'], 'id' | 'entreprise_id' | 'site_id' | 'produit_id' | 'client' | 'statut'> & { peut_creer?: boolean }
 export type PpapProductRow = Pick<Tables['produit']['Row'], 'id' | 'reference' | 'designation'>
 export type PpapDocumentRow = Pick<Tables['document']['Row'], 'id' | 'projet_id' | 'type' | 'libelle'>
 export type PpapVersionRow = Pick<Tables['version_document']['Row'], 'id' | 'document_id' | 'projet_id' | 'numero' | 'statut' | 'fichier'>
@@ -55,15 +55,13 @@ export type PpapCreationDraft = {
   reference: string
   niveau: number | ''
   motif: string
-  responsable: string
-  date_cible: string
-  commentaire: string
 }
 
 export const ppapTabKeys: PpapTab[] = ['overview', 'elements', 'requirements', 'psw', 'fai', 'customer', 'history']
 
 export function getPpapEvidenceStatus(element?: PpapElement) {
   if (!element) return 'unknown'
+  if (element.statut === 'applicabilite_a_definir') return 'applicabilite_a_definir'
   if (!element.applicabilite) return 'non_applicable'
   if (element.statut === 'preuve_invalide' || element.statut === 'invalide') return 'preuve_invalide'
   if (!element.proofs.length) return 'a_fournir'
