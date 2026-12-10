@@ -39,7 +39,7 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
   const t = (fr: string, english: string) => en ? english : fr
   const quick = pages.includes('admin') ? ['admin', 'references'] as const
     : pages.includes('apqp') ? ['apqp', 'projects'] as const
-    : pages.includes('spc') ? ['spc', 'actions'] as const : ['amdec', 'msa'] as const
+    : pages.includes('atelier') ? ['atelier', 'spc'] as const : pages.includes('spc') ? ['spc', 'actions'] as const : ['amdec', 'msa'] as const
   const counts = (kind: string, statuses?: string[]) => snapshot?.nodes.filter(node => node.kind === kind
     && (!statuses || statuses.includes(node.status ?? ''))).length ?? 0
   const qualified = summary?.findings.filter(row => row.code === 'MSA_QUALIFICATION' && row.state === 'pass').length ?? 0

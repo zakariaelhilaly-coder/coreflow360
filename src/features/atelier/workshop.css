@@ -1,0 +1,18 @@
+.mobile-workshop { display:grid; gap:12px; }
+.mobile-status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.mobile-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:12px; align-items:start; }
+.mobile-workshop section > h2 { display:flex; align-items:center; gap:7px; margin-bottom:12px; }
+.mobile-workshop :is(.qn-button,.qn-primary,a) { margin-block:5px; }
+.mobile-workshop .msa-scan { display:block; max-width:100%; }
+.mobile-workshop label { display:grid; gap:4px; color:var(--qn-muted); }
+.mobile-workshop :is(input,select) { width:100%; }
+.mobile-fields { display:grid; gap:7px; }
+.mobile-workshop dl { margin-block:9px; }
+.mobile-workshop dt { font-size:.75rem; color:var(--qn-muted); }
+.mobile-workshop dd { overflow-wrap:anywhere; margin:0 0 5px; }
+.mobile-queue { padding:0; list-style:none; }
+.mobile-queue li { border-top:1px solid var(--qn-border); display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; padding-block:9px; }
+.mobile-queue small { display:block; overflow-wrap:anywhere; }
+.mobile-queue li div { min-width:0; }
+.mobile-demo { min-height:100svh; padding:12px max(12px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background:var(--qn-bg); }
+.mobile-demo header { margin-bottom:10px; }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import type { Measurement } from '@/offline/sync/contracts'
 import type { AccessContext } from '@/services/permissions/access'
 import { can } from '@/services/permissions/access'
 import { ConfigurationForm } from './configuration-form.tsx'
@@ -33,8 +34,7 @@ const data = z.object({
   orders: z.array(z.object({ id: z.uuid(), code: z.string(), lot: z.string() })),
 })
 type Data = z.infer<typeof data>
-type Pending = { syncId: string; configurationId: string; lineId: string; orderId: string; instrumentId: string;
-  measuredAt: string; unit: string | null; sample: number[] | { count: number; size: number } }
+type Pending = Measurement
 
 export function SpcWorkspace({ context }: { context: AccessContext }) {
   const { i18n } = useTranslation()

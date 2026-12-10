@@ -13,6 +13,7 @@ import { can, contextKey } from '@/services/permissions/access'
 import { UserAdministration } from './user-administration'
 import './workspace.css'
 
+const AtelierWorkspace = lazy(() => import('@/features/atelier/workspace').then(module => ({ default: module.AtelierWorkspace })))
 const SpcWorkspace = lazy(() => import('@/features/spc/workspace').then(module => ({ default: module.SpcWorkspace })))
 const GridAdmin = lazy(() => import('@/features/amdec/grid-admin').then(module => ({ default: module.GridAdmin })))
 const StudyList = lazy(() => import('@/features/amdec/study-list').then(module => ({ default: module.StudyList })))
@@ -60,6 +61,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
         )} /></Suspense> : qualityLoad)}
     {context && access && <Suspense key={revocationKey} fallback={loading}>
       {page === 'admin' && <UserAdministration context={context} catalogue={access.catalogue} actor={userId} />}
+      {page === 'atelier' && <AtelierWorkspace context={context} actor={userId} />}
       {page === 'spc' && <SpcWorkspace context={context} />}
       {page === 'apqp' && <APQPWorkspace context={context} />}
       {page === 'ppap' && <PPAPWorkspace context={context} />}

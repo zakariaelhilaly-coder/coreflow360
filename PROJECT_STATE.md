@@ -30,3 +30,7 @@ Quality Intelligence sur feature/quality-intelligence. Parcours projet sous RLS 
 ## Mission 011
 
 Command Center et App Shell sur feature/quality-command-center, issus de la PR #10. Aperçu fictif en 4184. [Rapport](docs/mission-011-command-center.md).
+
+## Mission 012
+
+Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstration locale sur 4185. APK signé et qualifié en émulation. [Rapport](docs/mission-012-mobile-offline.md).

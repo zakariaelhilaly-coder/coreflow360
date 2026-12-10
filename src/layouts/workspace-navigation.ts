@@ -1,8 +1,9 @@
-import { Activity, BookOpen, ClipboardList, FileCheck2, FolderKanban, Gauge, LayoutDashboard, ListTodo, Settings2, Waypoints } from 'lucide-react'
+import { Activity, BookOpen, ClipboardList, Factory, FileCheck2, FolderKanban, Gauge, LayoutDashboard, ListTodo, Settings2, Waypoints } from 'lucide-react'
 import { can, canAdministerSite, type AccessContext } from '@/services/permissions/access'
 
 export const navigation = {
   home: { path: '/espace', name: ['Command Center', 'Command Center'], icon: LayoutDashboard, group: 'work' },
+  atelier: { path: '/espace/atelier', name: ['Atelier', 'Shop floor'], icon: Factory, group: 'work' },
   projects: { path: '/espace/projets', name: ['Projets', 'Projects'], icon: FolderKanban, group: 'work' },
   thread: { path: '/espace/intelligence', name: ['Digital Thread', 'Digital Thread'], icon: Waypoints, group: 'work' },
   actions: { path: '/espace/actions', name: ['Centre d’actions', 'Action center'], icon: ListTodo, group: 'work' },
@@ -30,6 +31,7 @@ export function allowedPages(contexts: AccessContext[], context: AccessContext |
   const quality = canReadQuality(context)
   const rules: Record<WorkspacePage, boolean> = {
     home: true,
+    atelier: Boolean(context?.projet_id && can(context, 'spc', 'R') && can(context, 'spc', 'C')),
     projects: contexts.some(item => Boolean(item.projet_id)),
     thread: quality,
     actions: quality,

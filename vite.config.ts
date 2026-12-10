@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { publicAppCache } from './scripts/pwa-assets.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -16,7 +17,9 @@ export default defineConfig(({ mode }) => {
       // Remove this `apply` property to enable devtools for build as well
       apply: 'serve',
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), publicAppCache()],
+    // Keep responsive media queries compatible with the Android 33 reference WebView.
+    build: { cssTarget: 'chrome101' },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

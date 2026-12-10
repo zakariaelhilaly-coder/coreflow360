@@ -29,3 +29,7 @@ Livré : fil, cohérence, simulation, maturité et actions. Restant : recette co
 ## Mission 011
 
 Livré : shell, tableau de bord, fil, actions et recherche. Restant : intégration coordonnée Plan et APQP, puis recette connectée. [Rapport](docs/mission-011-command-center.md).
+
+## Mission 012
+
+Livré : SPC provisoire, QR instrument, coffre durable et reprise de file. Restant : R06–R10 connectés, contrats réaction et média, qualification BLE/USB. [Rapport](docs/mission-012-mobile-offline.md).
