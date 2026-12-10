@@ -1,0 +1,32 @@
+# Candidat Q-NEXUS — Livraison de recette
+
+Candidat fonctionnel `integration/mission-013@d86acf4fc5eba62faef4f64ddc5479e04a9f64ba`. La branche de livraison reprend le code et les migrations de Malak à l’identique, ainsi que la configuration Vercel du projet de recette. La preuve M06.9 couvre les 40 migrations, quatre suites SQL, les 43 tests PPAP ciblés, TypeScript, lint et build. [Recette et écarts ouverts M06.9](propositions/malak/M06_9_candidat_integre.md)
+
+## Précontrôle du delta
+
+Les 29 fichiers SQL historiques sont identiques par chemin et empreinte Git. Les migrations suivantes sont les seules additions, toutes postérieures au Plan. La migration PPAP finale vérifie les codes client et le motif de rejet. Le déclencheur de refus du circuit client reste en vigueur tant que le mandat et le canal officiels sont à décider.
+
+| Ordre | Migrations additionnelles |
+| --- | --- |
+| 1 | `20261211000100_apqp_integration.sql` |
+| 2 | `20261212000100_quality_intelligence.sql` |
+| 3 | `20261213000100_mobile_spc_projection.sql` |
+| 4–11 | `20261213000200_ppap_creation.sql` à `20261213000900_ppap_codes_decision_client.sql`, dans l’ordre lexicographique |
+
+Les sauvegardes 013.1 précèdent les migrations Plan et les nouvelles écritures Auth de recette. Elles restent une preuve historique. Prévoir une sauvegarde 29 versions avec un créneau exclusif `q-nexus-test`, après les dernières écritures à couvrir. Avant chaque opération, contrôler la liaison à `vhctztszenvqumicitxm` et confirmer le périmètre avec l’équipe. Le worktree de livraison est livré sans liaison Supabase.
+
+1. Lier le worktree uniquement à `vhctztszenvqumicitxm` après confirmation du créneau. Utiliser `precontrole-013-candidat.ps1 -Phase Backup` avec les outils PostgreSQL, le certificat CA et le Session Pooler déjà validés, dans un nouveau dossier privé vide. Le script vérifie l’identité du lot par rapport au candidat, les 29 versions et la cible, puis archive schémas, données et rôles et inventorie Storage.
+2. Copier Storage via l’accès autorisé et vérifier son inventaire actuel avec `check-0131-storage.ps1`. Pour les objets dont taille et ETag n’ont pas changé, réutiliser les binaires vérifiés après rapprochement avec le nouvel inventaire. Copier séparément les objets nouveaux ou modifiés. Vérifier la restauration de la nouvelle archive sur le moteur Docker local avec `check-013-candidat-restore.ps1`. Les reçus et fichiers restent hors Git.
+3. Exécuter ensuite `precontrole-013-candidat.ps1 -Phase DryRun` dans le même créneau ou après revalidation de la couverture de la sauvegarde. Le script impose `--dry-run`, valide les 29 versions exactes, les reçus, le code de sortie et les 11 fichiers attendus dans l’ordre. Arrêter si la cible, le contenu SQL, l’historique ou les additions diffèrent. L’application et les fusions nécessitent une autorisation distincte.
+
+## Web et moteur MSA
+
+Préparer sur le projet existant `https://q-nexus-recette.vercel.app` un aperçu du SHA de la branche de livraison. Contrôler l’origine, la racine Vite, les variables publiques existantes de `q-nexus-test`, le fallback SPA et les routes Auth. Vérifier la connexion, l’administration et le Plan avant tout changement d’alias. Les modules dépendant des 11 migrations doivent attendre leur autorisation et leur application avant la recette Cloud complète. Garder le déploiement actuel disponible pour retour. Coordonner le SHA et la promotion avec Malak.
+
+Le moteur Python et les fonctions Edge sont identiques au worktree Plan vérifié. Réutiliser le contrat `/v1/analyze`, Python 3.12 et les dépendances verrouillées. Choisir avec l’équipe un hôte permanent, superviser le service local derrière un proxy HTTPS et conserver `MSA_ENGINE_URL` et `MSA_ENGINE_TOKEN` côté serveur. La validation passe par une étude fictive Auth → Edge → Python. [Moteur MSA](../backend/msa-python/README.md)
+
+## Recette finale coordonnée
+
+- Zakaria prépare les sept identités Atlas avec le parcours d’administration Q-NEXUS. Aya relève les résultats Auth/PostgREST R01–R06, les états et refus. Les sessions restent distinctes.
+- La bascule entre deux postes de R06 exige un second poste Atlas. Le parcours existant `apqp_referentiel` vérifie `comptes:G` au niveau du site et permet la création d’un poste. Il est livré par la migration APQP encore en attente. Avant son activation, utiliser uniquement un deuxième poste Atlas déjà autorisé si l’équipe en identifie un.
+- Avec Malak, suivre la chaîne APQP → AMDEC → Plan → MSA → SPC → PPAP du rapport M06.7. Utiliser la preuve SQL existante, puis valider en Cloud les frontières Auth, les références de révision, la qualification et le domaine, la publication et l’élément 7. Isoler les décisions métier PPAP sur mandat, signature et décision client. [Chaîne intégrée](propositions/malak/M06_7_recette_finale_integree.md)
