@@ -46,7 +46,9 @@
 - [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
 - [ ] Exécuter R01–R06 avec les sessions Auth dédiées. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
-- [ ] Créer les acteurs fictifs par le parcours administrateur autorisé et récupérer le candidat intégré publié par Malak.
+- [x] Récupérer le candidat intégré et vérifier le delta SQL, les contrats et la configuration Vercel.
+- [ ] Renseigner les boîtes contrôlées, puis créer et affecter les acteurs fictifs via l’administrateur Atlas.
 - [x] Préparer la procédure accélérée et les prérequis MSA Python et web. [Plan 013.3](docs/mission-013-3-cloture.md)
 - [x] Préparer le déploiement web de recette et le parcours de confirmation de l’identité Atlas existante.
-- [ ] Disposer d’un hébergement HTTPS approuvé, configurer les redirections et invitations, puis confirmer la session administrateur Atlas. [Procédure web et Auth](docs/mission-013-2-web-auth.md)
+- [x] Disposer d’un hébergement HTTPS de recette et d’une session Auth administrateur réelle. Redirections et invitations configurées selon Zakaria.
+- [ ] Reprendre la sauvegarde sur l’historique actuel de 29 versions, vérifier sa restauration et préparer le dry-run des onze migrations. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3e5bf66bf0ea0a15a34bfd880055b59c23b82fe3/docs/mission-013-candidat-cloud.md)

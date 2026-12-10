@@ -31,4 +31,4 @@ Mission clôturée sur `q-nexus-test`. La sauvegarde, la restauration Docker, le
 
 Les deux migrations 013.2 sont appliquées sur `q-nexus-test` et le registre des 29 versions est vérifié. La recette Auth/PostgREST R01–R06 attend les sessions et le jeu de données de recette. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
 
-Clôture préparée à partir du candidat intégré annoncé par Malak (`f9a3972`). Contrôle après publication GitHub et création des acteurs Auth par un administrateur autorisé en attente. [Plan 013.3](docs/mission-013-3-cloture.md)
+Clôture préparée à partir du candidat publié par Malak (`d86acf4`). 29 fichiers historiques intacts et 11 additions vérifiées. Projet Vercel existant et administrateur Atlas disponibles. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3e5bf66bf0ea0a15a34bfd880055b59c23b82fe3/docs/mission-013-candidat-cloud.md)

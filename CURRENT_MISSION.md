@@ -30,3 +30,5 @@ Le script de provisionnement utilise l’administration Q-NEXUS. Reprendre avec 
 Atlas est renseigné dans le manifeste privé. La fonction d’invitation est déployée sur `q-nexus-test`, avec JWT obligatoire. L’identité Auth de l’administrateur, le domaine de redirection autorisé et le second poste de recette restent à confirmer.
 
 Identité Auth Atlas retrouvée. Reprendre avec la mise en ligne HTTPS de recette et la confirmation par courriel du compte existant. [Procédure web et Auth](docs/mission-013-2-web-auth.md)
+
+Vercel HTTPS et session Auth administrateur Atlas opérationnels selon Zakaria. R01–R06 attendent les sept boîtes contrôlées. La création du second poste via `apqp_referentiel` dépend de la migration APQP encore en attente. Branche de livraison `test/mission-013-candidat@3e5bf66`. [Précontrôle du candidat](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3e5bf66bf0ea0a15a34bfd880055b59c23b82fe3/docs/mission-013-candidat-cloud.md)

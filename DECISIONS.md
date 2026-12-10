@@ -41,3 +41,5 @@ Le dry-run 013.2 confirme l’ordre contrat puis Plan. Lancer l’application pe
 L’activation des deux migrations est vérifiée sur `q-nexus-test`. La fusion de la PR #3 attend les preuves Auth/PostgREST et une autorisation distincte.
 
 Réutiliser la recette SQL M06.7 de Malak sur le SHA correspondant. Réserver la recette Cloud aux sessions Auth réelles et dissocier les validations de fusion et de déploiement.
+
+Le rapport M06.9 couvre le candidat à 40 migrations. La configuration Vercel de recette est reprise sur une branche de livraison distincte. Les 11 migrations attendent une sauvegarde actualisée et une autorisation explicite d’application.
