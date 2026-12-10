@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.6A
+
+Les contrats de raccordement et les scénarios communs sont documentés. Le résolveur Plan de la PR #3 choisit une publication par document et date d’effet. Les PR #3, #8 et #10 sont ouvertes vers `develop`. La #11 cible la branche de la #10. La recette de non-régression PPAP locale a réussi. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+
 ## Branche `feature/ppap` — M06.5B
 
 Préparation du partage par version exacte, avec manifeste immuable et révocation auditée. Aucun accès client n’est créé. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)

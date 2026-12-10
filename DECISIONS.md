@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.6A
+
+- La date métier PPAP et la sélection du document Plan restent à valider. Le choix explicite parmi les documents éligibles est une proposition. Le verdict PPAP doit rester la référence de complétude et les liens Digital Thread servent à l’analyse d’impact. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+
 ## Branche `feature/ppap` — M06.5B
 
 - Les manifestes préparés sont internes et ne créent aucun droit documentaire. La décision client possède un contrat append-only distinct, verrouillé tant que le mandat et la transmission officielle ne sont pas validés. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)

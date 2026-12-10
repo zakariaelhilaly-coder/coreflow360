@@ -8,6 +8,8 @@
 - [x] M06.4 · Préparer, versionner et recetter le PSW non signé et les décisions internes. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
 - [x] M06.5A · Persister et recetter les trois formulaires FAI provisoires. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
 - [x] M06.5B · Préparer et recetter les manifestes internes et isoler le contrat des décisions client. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+- [x] M06.6A · Relever les contrats distants et préparer la recette d’intégration. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+- [ ] Confirmer avec Aya la date métier et le choix du document Plan, puis aligner le contrôle des preuves PPAP du Digital Thread sur le verdict serveur.
 - [ ] Valider le mandat et les droits client, les états de décision et les preuves acceptées après publication du PSW.
 - [ ] Confirmer l’édition EN9102, le gabarit, les signatures et la recevabilité comme preuve PPAP.
 - [ ] Valider avec Aya le gabarit, la signature, les signataires et l’ordonnancement de la catégorie 18 avant publication officielle.

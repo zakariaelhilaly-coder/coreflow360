@@ -1,5 +1,7 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.6A (10 décembre 2026).** Contrats Plan, Digital Thread et Command Center vérifiés sur les PR #3, #10 et #11. La prochaine étape est de valider avec Aya la date métier et la sélection du document Plan, puis de recetter l’assemblage local. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+
 **Branche `feature/ppap` · M06.5B (10 décembre 2026).** Manifestes de partage préparés en interne, expirables et révocables. La transmission et les décisions client officielles restent bloquées. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
 
 **Branche `feature/ppap` · M06.5A (10 décembre 2026).** Formulaires FAI 1 à 3 persistants, versionnés et imprimables en préparation. La conformité contractuelle et les signatures restent à confirmer. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
