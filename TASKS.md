@@ -34,4 +34,5 @@
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
-- [ ] Vérifier les neuf fichiers Storage, restaurer sur PostgreSQL 17 avec Supabase Vault et effectuer le dry-run.
+- [x] Restaurer l’archive réelle sur PostgreSQL 17 avec Supabase Vault et vérifier données, rôles, RLS et métadonnées Storage.
+- [ ] Vérifier les neuf fichiers Storage après téléchargement manuel, puis reprendre le dry-run lors d’un créneau Cloud autorisé.

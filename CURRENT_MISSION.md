@@ -21,4 +21,4 @@ Précontrôle Cloud sur q-nexus-test seulement. Le créneau exclusif et la liais
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
-Reprendre à la vérification des fichiers Storage et à la restauration PostgreSQL avec Supabase Vault.
+Restauration PostgreSQL avec Supabase Vault vérifiée. Reprendre à la vérification des neuf fichiers Storage après leur téléchargement manuel.

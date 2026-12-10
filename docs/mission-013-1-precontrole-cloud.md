@@ -5,14 +5,15 @@
 | Candidat isolé | Plan `9ad6ac3`, Develop `54e935b`. Les sept références annoncées concordent après fetch. |
 | Coordination et cible | Créneau exclusif confirmé. La CLI et le fichier de liaison du worktree confirment `q-nexus-test` (`vhctztszenvqumicitxm`). |
 | Sauvegarde et inventaire Cloud | Réussis via le Session Pooler. Les trois SHA-256 concordent. Neuf objets Storage inventoriés. |
-| Restauration de la sauvegarde Cloud | Rôles restaurés sur PostgreSQL 17.12. La restauration de la base s’arrête sur `supabase_vault`, absente du moteur Windows. Le moteur Docker local ne répond pas. |
-| Historique Cloud | Les 27 versions du reçu, de la table extraite de l’archive et du candidat Plan concordent exactement. |
-| Storage binaire | La CLI refuse la copie unitaire. Téléchargement par un compte disposant déjà des droits de lecture en attente. |
-| Dry-run Cloud | Commande prête. Exécution conditionnée à la restauration complète et au reçu Storage. |
+| Restauration de la sauvegarde Cloud | Réussie dans `supabase/postgres:17.12.0.006` avec les quatre extensions de l’archive, dont `supabase_vault`. |
+| Historique Cloud | Les 27 versions du reçu, de la base restaurée et du candidat Plan concordent exactement. |
+| Données, rôles et RLS | 117 jeux de données comparés par empreinte des lignes, états des séquences identiques, 16 rôles avec attributs et appartenances concordants, 76 définitions de politiques identiques sur une base comptant 98 tables sous RLS. |
+| Storage | Métadonnées des neuf objets vérifiées dans la base restaurée. Téléchargement manuel des contenus binaires en cours. |
+| Dry-run Cloud | Commande prête. Aucune intervention distante durant la restauration Docker. |
 
 Le worktree contient 29 migrations. Les deux seules migrations attendues après les 27 versions de référence sont, dans l’ordre, `20261210000400_msa_plan_contract.sql` puis `20261210000500_plan_surveillance.sql`. Aucune migration distante appliquée. [Recette M05.8B](propositions/malak/M05_8B_finalisation.md) · [Coordination sur la branche Mobile](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3a40311/docs/coordination-malak.md)
 
-Essai local réussi avec PostgreSQL 17.12 sur une archive fictive et ses rôles. Les 27 entrées d’historique et l’inventaire Storage vide ont été retrouvés après restauration.
+La vérification des politiques compare les listes de rôles sans tenir compte de leur ordre. PostgreSQL a réordonné cinq listes au réexport, sans changer leurs membres. Le reçu et les exports de comparaison sont conservés avec la sauvegarde privée.
 
 ## Rejouer le précontrôle
 
@@ -29,10 +30,11 @@ Essai local réussi avec PostgreSQL 17.12 sur une archive fictive et ses rôles.
 ./scripts/check-0131-storage.ps1 -BackupDirectory $Backup -Inbox (Join-Path $Backup 'storage-inbox') -ExclusiveWindowConfirmed
 ```
 
-4. Restaurer sur une instance PostgreSQL locale jetable avec la même version majeure et les extensions requises par l’archive. Les rôles sont sauvegardés sans leurs mots de passe. Les abonnements logiques sont conservés dans l’archive et exclus de la restauration locale pour éviter les connexions externes.
+4. Restaurer l’archive existante dans l’image Supabase PostgreSQL 17. Le conteneur est jetable, sans réseau, sans port publié, avec la sauvegarde montée en lecture seule. La restauration s’arrête à la première erreur SQL. Les rôles sont sauvegardés sans leurs mots de passe. Le rôle `supabase_admin` sert de rôle initial afin de conserver les auteurs des octrois de droits de l’archive.
 
 ```powershell
-./scripts/check-0131-restore.ps1 -PgBin $PgBin -BackupDirectory $Backup
+docker pull supabase/postgres:17.12.0.006
+./scripts/check-0131-restore-docker.ps1 -BackupDirectory $Backup
 ```
 
 5. Exécuter le dry-run après validation de la restauration et de Storage. Saisir le mot de passe dans l’invite locale masquée.

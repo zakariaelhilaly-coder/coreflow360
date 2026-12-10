@@ -27,3 +27,5 @@ Le dry-run est conditionné à un historique exact de 27 versions et à la véri
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
 Conserver la sauvegarde existante. Le dry-run reste conditionné aux preuves Storage et de restauration complète.
+
+Restauration sur l’image Supabase PostgreSQL 17 dans un conteneur local sans réseau, avec montage de l’archive en lecture seule.
