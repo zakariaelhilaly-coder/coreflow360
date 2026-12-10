@@ -44,3 +44,5 @@ docker pull supabase/postgres:17.12.0.006
 ```
 
 Le script arrête le précontrôle si la liaison, l’historique, les empreintes ou la liste des migrations attendues divergent. Garder archives, journaux et justificatifs hors Git. Toute application distante requiert la validation du rapport.
+
+Avec la CLI Supabase 3.5.0, le script sélectionne explicitement `--remote=vhctztszenvqumicitxm` et impose `--dry-run`. Sous Windows PowerShell 5.1, les diagnostics stderr sont séparés du JSON. Un code natif non nul, un JSON invalide ou une réponse incohérente bloque la recette.

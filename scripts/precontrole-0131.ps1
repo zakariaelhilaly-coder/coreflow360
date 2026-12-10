@@ -112,12 +112,28 @@ try {
     try {
       Assert-Target
       [Environment]::SetEnvironmentVariable('SUPABASE_DB_PASSWORD', $settings.PGPASSWORD, 'Process')
-      $json = & $cli db push --linked --dry-run --output-format json 2>$null
-      if ($LASTEXITCODE) { throw 'CLI dry-run failed. Check the local link and CLI authentication.' }
-      $result = ($json -join [Environment]::NewLine) | ConvertFrom-Json
+      $previousPreference = $ErrorActionPreference
+      try {
+        # Windows PowerShell 5.1 wraps native stderr lines in ErrorRecord.
+        $ErrorActionPreference = 'Continue'
+        $cliOutput = @(& $cli db push "--remote=$target" --dry-run --output-format json 2>&1)
+        $exitCode = $LASTEXITCODE
+      } finally {
+        $ErrorActionPreference = $previousPreference
+      }
+      if ($exitCode -ne 0) { throw "CLI dry-run failed (exit code $exitCode). Check the local link and CLI authentication." }
+      $json = @($cliOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join [Environment]::NewLine
+      try {
+        $result = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+      } catch {
+        throw 'CLI dry-run did not return valid JSON on stdout.'
+      }
       if ($result.target.project_ref -cne $target -or @($result.seeds | Where-Object { $_ }).Count -or
           @($result.roles | Where-Object { $_ }).Count -or (@($result.migrations) -join '|') -cne ($pending -join '|')) {
         throw 'Dry-run did not return the exact target and the two ordered Plan migrations.'
+      }
+      if (@($cliOutput | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count) {
+        Write-Warning 'The CLI wrote diagnostics to stderr. Exit code and dry-run JSON were verified.'
       }
       [pscustomobject]@{ Target=$target; DryRunOnly=$true; HistoryCount=$history.Count; Pending=$pending }
     } finally {

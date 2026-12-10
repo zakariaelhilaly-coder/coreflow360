@@ -22,3 +22,5 @@ Précontrôle Cloud sur q-nexus-test seulement. Le créneau exclusif et la liais
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
 Restauration Docker et neuf fichiers Storage vérifiés. Reprendre au dry-run Session Pooler avec saisie locale masquée.
+
+Commande de dry-run adaptée à Supabase CLI 3.5.0 et à la gestion de stderr de Windows PowerShell 5.1. Résultat Cloud à confirmer.
