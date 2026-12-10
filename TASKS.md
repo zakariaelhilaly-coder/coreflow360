@@ -46,3 +46,5 @@
 - [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
 - [ ] Exécuter R01–R06 avec les sessions Auth dédiées. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
+- [ ] Créer les acteurs fictifs par le parcours administrateur autorisé et récupérer le candidat intégré publié par Malak.
+- [x] Préparer la procédure accélérée et les prérequis MSA Python et web. [Plan 013.3](docs/mission-013-3-cloture.md)
