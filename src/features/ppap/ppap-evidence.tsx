@@ -25,7 +25,7 @@ export function PpapEvidenceEditor({ element, states, onChanged }: {
   const [busy, setBusy] = useState(false)
   const requests = useRef(new Map<string, string>())
   const changing = useRef(false)
-  const canAdd = element.applicabilite && element.numero !== 7
+  const canAdd = element.applicabilite && element.numero !== 7 && element.numero !== 18
 
   useEffect(() => {
     if (!canAdd) return

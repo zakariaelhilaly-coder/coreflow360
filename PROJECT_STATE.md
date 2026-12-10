@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.4
+
+Le PSW fixe les données, le profil et les références lors de la soumission. Les décisions internes utilisent le workflow du dossier. La publication officielle reste bloquée. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+
 ## Branche `feature/ppap` — M06.3B
 
 Les preuves PPAP utilisent les UUID documentaires exacts. Les dossiers soumis conservent les états des preuves relevés lors de la vérification. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)

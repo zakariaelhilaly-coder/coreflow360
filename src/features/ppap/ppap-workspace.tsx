@@ -13,7 +13,7 @@ import { displayPpapStatus as displayStatus, ppapElementByNumber, ppapElements, 
 import { CustomerSubmission, PpapHistory } from './ppap-delivery'
 import { PpapStatus as Status, ProofDetails } from './ppap-documents'
 import { FaiWorkspace } from './ppap-fai'
-import { PswWorkspace } from './ppap-psw'
+import { PswWorkspace, VersionedPsw } from './ppap-psw'
 import { PpapProfileAssignment, PpapProfileCatalog } from './ppap-profiles'
 import { PpapEvidenceEditor } from './ppap-evidence'
 import { loadPpapProofStates, type PpapLinkedProof } from './ppap-profile-service'
@@ -254,7 +254,8 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
             </select>
           </label>}
           {selectedVersion ? <PpapProfileAssignment key={selectedVersion.id} version={selectedVersion} project={selectedDossier.projet_id}
-            level={selectedDossier.niveau} writable={canEditProfile} onChanged={() => setReload(value => value + 1)} />
+            level={selectedDossier.niveau} writable={canEditProfile} onChanged={() => setReload(value => value + 1)}
+            onPreparePsw={() => setTab('psw')} />
             : <p>{t('ppapSelectVersion')}</p>}
         </>)}
       {(tab === 'psw' || tab === 'fai' || tab === 'customer') && selectedDossier.versions.length > 1 &&
@@ -264,7 +265,14 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
             {selectedDossier.versions.map(version => <option key={version.id} value={version.id}>v{version.numero} · {displayStatus(version.statut, t)}</option>)}
           </select>
         </label>}
-      <PswWorkspace key={`psw:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} version={selectedVersion} editable={canPrepare} active={tab === 'psw'} />
+      {data?.previewOnly
+        ? <PswWorkspace key={`psw:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} version={selectedVersion} editable={canPrepare} active={tab === 'psw'} />
+        : tab === 'psw' && (selectedVersion
+          ? <VersionedPsw key={selectedVersion.id} version={selectedVersion} onChanged={next => {
+            if (next) setSelectedVersionId(next)
+            setReload(value => value + 1)
+          }} />
+          : <p>{t('ppapSelectVersion')}</p>)}
       <FaiWorkspace key={`fai:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} editable={canPrepare} active={tab === 'fai'} />
       <CustomerSubmission key={`customer:${selectedId}:${selectedVersionId}`} dossier={selectedDossier} version={selectedVersion} previewOnly={Boolean(data?.previewOnly)} editable={canPrepare} active={tab === 'customer'} />
       {tab === 'history' && <PpapHistory dossier={selectedDossier} version={selectedVersion} setVersionId={setSelectedVersionId} previewOnly={Boolean(data?.previewOnly)} />}
@@ -375,8 +383,9 @@ function Elements({ dossier, versionId, setVersionId, previewOnly, writable, onC
       : undefined
     const managed = element?.statut.startsWith('profil_')
     const planPending = Boolean(draft && managed && element?.applicabilite && definition.number === 7)
-    const evidenceStatus = planPending ? 'plan_en_attente' : serverStatus ?? getPpapEvidenceStatus(element)
-    return { definition, element, evidenceStatus, managed, planPending, proofStates }
+    const pswPending = Boolean(draft && managed && element?.applicabilite && definition.number === 18)
+    const evidenceStatus = planPending ? 'plan_en_attente' : pswPending ? 'psw_en_attente' : serverStatus ?? getPpapEvidenceStatus(element)
+    return { definition, element, evidenceStatus, managed, planPending, pswPending, proofStates }
   })
   const elements = versionElements.filter(({ definition, element, evidenceStatus }) =>
     (source === 'all' || definition.source === source)
@@ -388,7 +397,7 @@ function Elements({ dossier, versionId, setVersionId, previewOnly, writable, onC
     {!versionId ? <div className="ppap-empty"><Boxes /><p>{t('ppapEmptyElements')}</p></div> : <>
       <div className="ppap-element-filters"><Filter size={16} /><label><span>{t('ppapSourceFilter')}</span><select value={source} onChange={event => setSource(event.target.value)}><option value="all">{t('ppapAllSources')}</option>{sources.map(item => <option key={item} value={item}>{t(`ppapSource_${item}`)}</option>)}</select></label><label><span>{t('ppapElementStatusFilter')}</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="all">{t('ppapAllElementStatuses')}</option>{statuses.map(item => <option key={item} value={item}>{displayStatus(item, t)}</option>)}</select></label><label><span>{t('ppapApplicabilityFilter')}</span><select value={applicability} onChange={event => setApplicability(event.target.value)}><option value="all">{t('ppapAllApplicability')}</option><option value="true">{t('ppapApplicable')}</option><option value="false">{t('ppapNotApplicableShort')}</option><option value="pending">{t('ppapApplicabilityPending')}</option></select></label><span className="ppap-element-count">{t('ppapElementResults', { visible: elements.length, total: versionElements.length })}</span></div>
       {stateError && <p role="alert" className="ppap-notice">{t('ppapProofStateError')}</p>}
-      {elements.length === 0 ? <div className="ppap-empty"><Search /><p>{t('ppapNoElementResults')}</p></div> : <div className="ppap-element-grid">{elements.map(({ definition, element, evidenceStatus, managed, planPending, proofStates }) => (
+      {elements.length === 0 ? <div className="ppap-empty"><Search /><p>{t('ppapNoElementResults')}</p></div> : <div className="ppap-element-grid">{elements.map(({ definition, element, evidenceStatus, managed, planPending, pswPending, proofStates }) => (
         <article key={definition.number} className={`ppap-element-card ${evidenceStatus}`}>
           <span className="ppap-element-number">{String(definition.number).padStart(2, '0')}</span>
           <div className="ppap-element-heading"><h3>{i18n.language.startsWith('fr') ? definition.fr : definition.en}</h3><span>{t(`ppapSource_${definition.source}`)}</span></div>
@@ -412,10 +421,10 @@ function Elements({ dossier, versionId, setVersionId, previewOnly, writable, onC
                     {state && <span>{t(proofStateLabels[state])}</span>}
                   </div>
                 })}
-                {!element.proofs.length && element.applicabilite && !planPending && <span className="ppap-proof-empty"><FileText size={14} />{t('ppapNoProof')}</span>}
+                {!element.proofs.length && element.applicabilite && !planPending && !pswPending && <span className="ppap-proof-empty"><FileText size={14} />{t('ppapNoProof')}</span>}
               </div>}
             {!previewOnly && writable && draft && managed &&
-              ((element.applicabilite && !planPending) || element.proofs.length > 0) &&
+              ((element.applicabilite && !planPending && !pswPending) || element.proofs.length > 0) &&
               <Button type="button" variant="outline" aria-expanded={editing === element.id}
                 onClick={() => setEditing(current => current === element.id ? '' : element.id)}>
                 {t(editing === element.id ? 'ppapProofClose' : 'ppapProofManage')}

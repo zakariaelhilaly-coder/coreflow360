@@ -58,13 +58,17 @@ type ProfileRpc = {
   ppap_publier_profil: { p_projet: string; p_niveau: number; p_contrat: string; p_exigences: Json; p_base?: string }
   ppap_associer_profil: { p_version: string; p_profil: string }
   ppap_completude: { p_version: string }
-  ppap_soumettre: { p_version: string }
   ppap_etat_preuves: { p_version: string }
   ppap_preuves_disponibles: { p_element: string; p_filtre: string; p_offset: number }
   ppap_modifier_preuve: { p_element: string; p_preuve: string; p_ajouter: boolean; p_demande: string }
+  ppap_psw_lire: { p_version: string }
+  ppap_psw_enregistrer: { p_version: string; p_revision: number; p_donnees: Json }
+  ppap_psw_soumettre: { p_version: string; p_revision: number }
+  ppap_psw_decider: { p_version: string; p_etape: string; p_decision: string; p_motif?: string }
+  ppap_psw_reviser: { p_version: string }
 }
 
-async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {
+export async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {
   if (!supabase) throw new Error('unconfigured')
   const client = supabase as unknown as {
     rpc: (name: Name, args: ProfileRpc[Name]) => PromiseLike<{ data: unknown; error: unknown }>
@@ -98,10 +102,6 @@ export async function applyPpapProfile(version: string, profileId: string) {
   await rpc('ppap_associer_profil', {
     p_version: z.guid().parse(version), p_profil: z.guid().parse(profileId),
   })
-}
-
-export async function submitPpapForReview(version: string) {
-  await rpc('ppap_soumettre', { p_version: z.guid().parse(version) })
 }
 
 export async function loadPpapProofStates(version: string) {

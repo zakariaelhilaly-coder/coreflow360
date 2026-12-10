@@ -94,6 +94,8 @@ select pg_temp.exige(public.ppap_preuves_disponibles(current_setting('m064.eleme
   'La recherche doit proposer la version approuvée la plus récente');
 select pg_temp.exige((public.ppap_modifier_preuve(current_setting('m064.element')::uuid,md5('m064:amdec2')::uuid,true,gen_random_uuid())->>'complet')::boolean,
   'La nouvelle preuve explicite doit lever le blocage');
+select public.ppap_psw_enregistrer(current_setting('m064.version')::uuid,0,
+  '{"fournisseur":"Recette","site":"A","motif":"Initial","resultats":"Documentés","ecarts":"Aucun","declaration":"Texte non signé"}');
 select public.ppap_soumettre(current_setting('m064.version')::uuid);
 select pg_temp.refuse($q$select public.ppap_modifier_preuve(current_setting('m064.element')::uuid,md5('m064:amdec2')::uuid,false,gen_random_uuid())$q$,
   '23514','ppap_proof_requires_draft_profile');

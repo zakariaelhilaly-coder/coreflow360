@@ -1,5 +1,7 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.4 (10 décembre 2026).** PSW versionné, vérification et approbation internes, export non signé. La publication officielle attend l’arbitrage sur la signature. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+
 **Branche `feature/ppap` · M06.3B (10 décembre 2026).** Recherche, association et retrait audités des preuves documentaires, avec complétude et historique. L’élément 7 reste isolé en attente du contrat daté. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
 
 **Branche `feature/ppap` · M06.3A (10 décembre 2026).** Profils client publiés, association à la version documentaire exacte et contrôle de complétude avant vérification. La suite et les arbitrages figurent dans le [rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md).

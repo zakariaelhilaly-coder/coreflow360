@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.4
+
+- Le PSW partage le workflow documentaire de sa version PPAP. Les décisions internes restent traçables sans signature. La publication et la recevabilité du PSW en catégorie 18 attendent le contrat officiel. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+
 ## Branche `feature/ppap` — M06.3B
 
 - Une révision approuvée ou publiée plus récente du même document rend le lien obsolète en brouillon. Les états sont immuables après la vérification. La visibilité est évaluée selon les droits actuels du lecteur. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)

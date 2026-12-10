@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ppapElements } from './ppap-catalog'
 import {
-  applyPpapProfile, loadPpapCompleteness, loadPpapProfiles, publishPpapProfile, requirementDecision, submitPpapForReview,
+  applyPpapProfile, loadPpapCompleteness, loadPpapProfiles, publishPpapProfile, requirementDecision,
   type PpapCompleteness, type PpapProfile, type PpapProfileList, type RequirementDecision,
 } from './ppap-profile-service'
 import type { PpapProductRow, PpapProjectRow, PpapVersion } from './ppap-types'
@@ -187,12 +187,13 @@ function ProfileRequirements({ profile, result }: { profile: PpapProfile; result
   </div>
 }
 
-export function PpapProfileAssignment({ project, level, version, writable, onChanged }: {
+export function PpapProfileAssignment({ project, level, version, writable, onChanged, onPreparePsw }: {
   project: string
   level: number
   version: PpapVersion
   writable: boolean
   onChanged: () => void
+  onPreparePsw: () => void
 }) {
   const { t } = useTranslation()
   const [result, setResult] = useState<PpapCompleteness | null>()
@@ -248,8 +249,8 @@ export function PpapProfileAssignment({ project, level, version, writable, onCha
       </Button>
     </>}
     {result && <ProfileRequirements profile={result.profil} result={result} />}
-    {result && draft && writable && <Button type="button" disabled={busy || !result.complet}
-      onClick={() => void change(() => submitPpapForReview(version.id))}>{t('ppapProfileRequestReview')}</Button>}
+    {result && draft && writable && <Button type="button" disabled={busy}
+      onClick={onPreparePsw}>{t('ppapPswOpen')}</Button>}
     {error && <div role="alert" className="ppap-notice">{t(error)} {error === 'ppapProfileLoadError' &&
       <Button type="button" variant="outline" onClick={() => { setError(''); setReload(value => value + 1) }}>
         {t('ppapRetry')}

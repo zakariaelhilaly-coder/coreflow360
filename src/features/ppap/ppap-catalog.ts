@@ -38,6 +38,7 @@ export const proofStateLabels = {
   invisible: 'ppapProofHidden',
   obsolete: 'ppapProofObsolete',
   plan_en_attente: 'ppapProofPlanPending',
+  psw_en_attente: 'ppapPswProofPending',
 } as const
 
 export const ppapStatusLabels: Readonly<Record<string, string>> = {

@@ -4,6 +4,7 @@ import '@/i18n'
 import type { AccessContext } from '@/services/permissions/access'
 import type { PpapData, PpapDossier } from './ppap-types'
 import type { PpapProfile } from './ppap-profile-service'
+import type { Psw } from './ppap-psw-service'
 import { PPAPWorkspace } from './ppap-workspace'
 import { afterEach } from 'vitest'
 
@@ -14,12 +15,19 @@ vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, do
 
 const profileApi = vi.hoisted(() => ({
   loadPpapProfiles: vi.fn(), loadPpapCompleteness: vi.fn(), publishPpapProfile: vi.fn(),
-  applyPpapProfile: vi.fn(), submitPpapForReview: vi.fn(),
+  applyPpapProfile: vi.fn(),
   loadPpapProofStates: vi.fn(), searchPpapProofs: vi.fn(), changePpapProof: vi.fn(),
 }))
 vi.mock('./ppap-profile-service', async importOriginal => ({
   ...await importOriginal<typeof import('./ppap-profile-service')>(),
   ...profileApi,
+}))
+const pswApi = vi.hoisted(() => ({
+  loadPsw: vi.fn(), savePsw: vi.fn(), submitPsw: vi.fn(), decidePsw: vi.fn(), revisePsw: vi.fn(),
+}))
+vi.mock('./ppap-psw-service', async importOriginal => ({
+  ...await importOriginal<typeof import('./ppap-psw-service')>(),
+  ...pswApi,
 }))
 
 const projectId = '11111111-1111-4111-8111-111111111111'
@@ -77,6 +85,23 @@ const projectProfile: PpapProfile = {
     attendu: index === 0 ? 'Document R03' : null,
   })),
 }
+const persistedPsw: Psw = {
+  version: versionId, statut: 'approuve', revision: 1, courante: true, peut_modifier: true, peut_decider: false,
+  identification: {
+    reference: 'Dossier PPAP réel', piece: 'R-030', designation: 'Produit de recette', client: 'Atlas Motors',
+    niveau: 3, dossier: 'abababab-abab-4bab-8bab-abababababab', numero: 1,
+  },
+  donnees: {
+    fournisseur: 'Fournisseur A', site: 'Site A', motif: 'Soumission initiale', resultats: 'Rapport R3',
+    ecarts: 'Aucun écart déclaré', declaration: 'Déclaration sans signature', revision_piece: 'R3', commentaires: '',
+  },
+  fige_le: '2026-12-10T09:30:00Z', profil: projectProfile.id,
+  preuves: [{ categorie: 6, etat: 'valide', version: projectProfile.id }],
+  decisions: [
+    { etape: 'verification', decision: 'accepte', acteur: 'Vérificateur A', date: '2026-12-10T10:00:00Z', motif: null },
+    { etape: 'approbation', decision: 'accepte', acteur: 'Approbateur B', date: '2026-12-10T10:30:00Z', motif: null },
+  ],
+}
 
 afterEach(async () => {
   cleanup()
@@ -97,10 +122,14 @@ describe('PPAPWorkspace', () => {
     profileApi.loadPpapCompleteness.mockReset().mockResolvedValue(null)
     profileApi.publishPpapProfile.mockReset()
     profileApi.applyPpapProfile.mockReset()
-    profileApi.submitPpapForReview.mockReset()
     profileApi.loadPpapProofStates.mockReset().mockResolvedValue([])
     profileApi.searchPpapProofs.mockReset().mockResolvedValue([])
     profileApi.changePpapProof.mockReset()
+    pswApi.loadPsw.mockReset().mockResolvedValue(persistedPsw)
+    pswApi.savePsw.mockReset()
+    pswApi.submitPsw.mockReset()
+    pswApi.decidePsw.mockReset()
+    pswApi.revisePsw.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -460,9 +489,9 @@ describe('PPAPWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProfileApply') }))
     expect(await screen.findByText(i18n.t('ppapProfileMissing'), { exact: false })).toBeTruthy()
     expect(screen.getByText(i18n.t('ppapProfileCompleteness', { satisfied: 1, total: 2 }), { exact: false })).toBeTruthy()
-    expect(screen.getByRole('button', { name: i18n.t('ppapProfileRequestReview') }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText(i18n.t('ppapProfileIncomplete'), { exact: false })).toBeTruthy()
+    expect(screen.getByRole('button', { name: i18n.t('ppapPswOpen') })).toBeTruthy()
     expect(profileApi.applyPpapProfile).toHaveBeenCalledWith(versionId, projectProfile.id)
-    expect(profileApi.submitPpapForReview).not.toHaveBeenCalled()
   })
 
   it.each(['fr', 'en'])('recherche, associe une version précise et réutilise la demande après une réponse incertaine (%s)', async (language) => {
@@ -508,6 +537,44 @@ describe('PPAPWorkspace', () => {
     await waitFor(() => expect(screen.getAllByText('Preuve liée hors de vos droits de lecture').length).toBeGreaterThan(0))
     expect(screen.queryByText(evidence.document!.libelle)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Gérer les preuves' })).toBeNull()
+  })
+
+  it.each(['fr', 'en'])('imprime le PSW enregistré avec le statut interne et ses références, sans le présenter comme signé (%s)', async language => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined })
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    try {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+      expect(await screen.findByText(i18n.t('ppapPswUnsigned'))).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPswPreview') }))
+      const paper = document.querySelector('.ppap-psw-print')
+      expect(paper?.textContent).toContain(i18n.t('ppapPswUnsigned'))
+      expect(paper?.textContent).toContain(i18n.t('ppapPswInternallyApproved'))
+      expect(paper?.textContent).toContain(versionId)
+      expect(paper?.textContent).toContain('Approbateur B')
+      expect(paper?.textContent).toContain(projectProfile.id)
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPswPrintUnsigned') }))
+      expect(print).toHaveBeenCalledOnce()
+      expect(pswApi.decidePsw).not.toHaveBeenCalled()
+    } finally {
+      print.mockRestore()
+    }
+  })
+
+  it('transmet la révision exacte au serveur et affiche son refus si les preuves sont incomplètes', async () => {
+    const draft = dossier('m064-draft', 'PPAP PSW TEST', 'brouillon', 3, 0)
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draft] })
+    pswApi.loadPsw.mockResolvedValue({ ...persistedPsw, statut: 'brouillon', fige_le: null, profil: null, preuves: [], decisions: [] })
+    pswApi.submitPsw.mockRejectedValue({ message: 'ppap_requirements_incomplete', code: '23514' })
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP PSW TEST/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'PSW' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Soumettre à vérification' }))
+    expect(await screen.findByText(/Soumission bloquée/)).toBeTruthy()
+    expect(pswApi.submitPsw).toHaveBeenCalledWith(versionId, 1)
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

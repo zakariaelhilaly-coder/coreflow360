@@ -96,6 +96,10 @@ set local role authenticated;
 select pg_temp.acteur('qualite-a');
 select pg_temp.exige((s->>'complet')::boolean and (s->>'satisfaits')::int = 2,'Le dossier avec les deux preuves n’est pas complet')
 from public.ppap_completude(current_setting('m063.version')::uuid) s;
+-- M06.4 ajoute une préparation PSW au passage dans le même workflow.
+select pg_temp.refuse($q$select public.ppap_soumettre(current_setting('m063.version')::uuid)$q$,'23514','ppap_psw_fields');
+select public.ppap_psw_enregistrer(current_setting('m063.version')::uuid,0,
+  '{"fournisseur":"Recette","site":"A","motif":"Initial","resultats":"Documentés","ecarts":"Aucun","declaration":"Texte non signé"}');
 select public.ppap_soumettre(current_setting('m063.version')::uuid);
 select public.ppap_soumettre(current_setting('m063.version')::uuid);
 select set_config('m063.v2',public.ppap_publier_profil(md5('demo:projet-a')::uuid,3,'Contrat modifié',

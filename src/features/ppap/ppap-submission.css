@@ -44,3 +44,5 @@
   .ppap-psw-print :is(h2, h3) { break-after: avoid; }
   .ppap-psw-print .ppap-definition-list > div { display: block; }
 }
+.ppap-psw-paper, .ppap-submission-view .ppap-psw-evidence { overflow-wrap: anywhere; }
+.ppap-psw-paper dd { white-space: pre-wrap; }
