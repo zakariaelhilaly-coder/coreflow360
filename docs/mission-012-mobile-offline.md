@@ -1,6 +1,6 @@
 # Mission 012 — Mobile, Smart QR et Offline First
 
-La branche `feature/mobile-offline` part de `feature/quality-command-center@3ed8fe1`. La PR 012 cible la branche de la PR #11. Le Plan M05.8B à 9ad6ac3 et APQP à f6f17c6 ont été chargés uniquement dans un assemblage local. Aucun accès Supabase distant et aucune intégration de PR.
+La branche `feature/mobile-offline` part de `feature/quality-command-center@3ed8fe1`. La [PR #12](https://github.com/zakariaelhilaly-coder/coreflow360/pull/12) cible la branche de la PR #11. Le Plan M05.8B à 9ad6ac3 et APQP à f6f17c6 ont été chargés uniquement dans un assemblage local. Aucun accès Supabase distant et aucune intégration de PR.
 
 ## Audit et livraison
 
@@ -27,8 +27,8 @@ Les nouvelles opérations stockent leur UUID, le périmètre, la configuration e
 | MOB-03, SPC-01, S03 | Saisie variable/attribut, résultat provisoire, preuve MSA exacte et confirmation Edge | Carte de série hors ligne et recette connectée. |
 | MOB-04, SPC-01 | Contrat InstrumentAdapter maintenu et modes existants conservés | Matériel et protocole BLE/USB à valider. SPC-01 est M alors que MOB-04 classe BLE/USB S. Décision attendue sur le matériel et la couverture obligatoire. |
 | MOB-05, MOB-06, MOB-09, S04 | Signal provisoire au point, consigne de réaction, lien SPC, alertes et outbox serveur existants | Réactions et justificatifs hors ligne après contrat idempotent. Push, rappels natifs et matériel non déclarés livrés. |
-| MOB-08, TRA-05, S07 | File chiffrée durable, reprise navigateur, rejeu, conflit, refus, isolation et cache PWA public | Validation des droits réels et de la reprise sur appareil. Autorisation de démarrage privé hors ligne à froid toujours bloquée. |
-| MOB-10 | Assemblage natif signé en debug et PWA installable | Validation réelle Android et WebView selon disponibilité. |
+| MOB-08, TRA-05, S07 | File chiffrée durable, reprise navigateur, rejeu, conflit, refus, isolation et cache PWA public | Validation des droits réels et du parcours connecté sur appareil. Autorisation de démarrage privé hors ligne à froid toujours bloquée. |
+| MOB-10 | APK debug installé et exécuté sur émulateur Android 33. PWA installée dans Chrome. | Essai sur appareil physique et parcours Auth/PostgREST. |
 
 CDC p. 4–6 et V0.5 sections S03, S04, S07, stockage local et critères de recette.
 
@@ -38,7 +38,7 @@ CDC p. 4–6 et V0.5 sections S03, S04, S07, stockage local et critères de rece
 - **R07** — Cloisonnement, expiration et reprise testés en navigateur. Le rappel Plan et le cache de consignes de Malak restent dans son module.
 - **R08** — Enveloppe PWA récupérée, écran de connexion conservé et file chiffrée inaccessible sans revalidation et déverrouillage.
 - **R09** — Refus d’un accès révoqué, configuration/rejeu et reprise après coupure testés localement. La publication V2 avec plusieurs sessions réelles reste à jouer.
-- **R10** — Voir les résultats natifs et limites ci-dessous. Aucun déploiement Supabase pour cette mission.
+- **R10** — La compilation, l’installation et l’essai du pont natif sont vérifiés en émulation. Le parcours connecté FR/EN et l’essai physique restent à jouer.
 
 ## Lancement
 
@@ -50,10 +50,14 @@ CDC p. 4–6 et V0.5 sections S03, S04, S07, stockage local et critères de rece
 
 [Atelier et file hors ligne](screenshots/mission-012/atelier-hors-ligne-390.png) · [Passeport et caméra simulée](screenshots/mission-012/passeport-qr-390.png) · [Reprise de la file en anglais](screenshots/mission-012/synchronisation-390-en.png) · [Démarrage PWA hors ligne](screenshots/mission-012/pwa-hors-ligne-390.png).
 
+[Démarrage natif sur émulateur Android 33](screenshots/mission-012/android-demarrage.png). Le build de test démarre sans configuration Supabase.
+
 ## Résultats locaux
 
 - Vitest 85/85 sur 16 fichiers. Le candidat local avec Plan M05.8B et APQP passe 116/116 sur 20 fichiers. Lint et build réussis. L’assemblage maintient les deux avertissements React préexistants du Plan.
 - PostgreSQL 17.12 valide la projection mobile, la preuve exacte, le refus anonyme et suspendu, et l’isolation. Les suites M05.8B, MSA, SPC, contrat appliqué puis Plan 20261210000500, APQP et Intelligence passent dans l’ordre réel des migrations. La confirmation, le rejeu de l’UUID et l’outbox sont couverts par les suites SPC existantes.
 - Chrome à 390 px valide le passeport et la caméra sur flux virtuel, le refus de preuve manquante ou expirée, la saisie en coupure, le redémarrage du coffre, la confirmation fictive et FR/EN. La démo ne requiert aucun réseau externe.
 - PWA installée par Chrome dans un profil isolé. Après redémarrage complet du navigateur et hors réseau, navigation froide vers l’atelier redirigée vers l’écran public de connexion. Les seize fichiers du cache appartenaient à l’application publique. Les sondes de ressources privées et d’authentification sont restées hors cache.
-- Capacitor sync et Gradle assembleDebug exécutés séparément et réussis. Le paquet debug est signé, compileSdk 36, targetSdk 36, minSdk 24. APK local sous `android/app/build/outputs/apk/debug/app-debug.apk`, 5 511 776 octets, SHA-256 `1046235ca5f6c93fdb16735df480ee7f37401f6f8128127712611a8b9ea1c615`.
+- Capacitor sync et Gradle assembleDebug exécutés séparément et réussis. Le paquet debug est signé, compileSdk 36, targetSdk 36, minSdk 24. APK local sous `android/app/build/outputs/apk/debug/app-debug.apk`, 5 366 924 octets, SHA-256 `4eecb29c4d53617f44847f346299da4a36dd0e9453cbaf06ac86db561755db4d`.
+
+- APK installé sur un émulateur AOSP Android 33 avec WebView 101. La cible CSS Chrome 101 préserve le point de rupture mobile dans le build de production. Le pont SQLite et Android Keystore a réussi l’insertion conditionnelle, le refus d’un doublon et d’une révision périmée, l’isolation des partitions et la relecture après arrêt forcé. L’écran public est resté accessible hors réseau et l’atelier privé est resté bloqué. La recette a utilisé des enregistrements techniques fictifs. Les capteurs physiques, les gestes système et la réconciliation Cloud restent à vérifier.
