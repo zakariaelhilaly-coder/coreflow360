@@ -14,3 +14,9 @@
 ## Plan de surveillance · M05.8B
 
 Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré. La recette Auth/PostgREST et les essais Android restent à coordonner. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)
+
+## Mission 013.1 — Précontrôle Cloud du Plan
+
+Précontrôle Cloud sur q-nexus-test seulement. Le créneau exclusif et la liaison sont confirmés. Reprendre à la saisie PostgreSQL locale et arrêter avant toute application distante.
+
+[Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)

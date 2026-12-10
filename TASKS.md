@@ -26,3 +26,10 @@
 
 - [x] Raccorder le contrat MSA–Plan–SPC, finaliser `20261210000500` et rejouer R01–R06 localement.
 - [ ] Coordonner la recette Auth/PostgREST et Android, l’attestation, la reprise des publications historiques et le démarrage à froid hors réseau. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)
+
+## Mission 013.1 — Précontrôle Cloud du Plan
+
+- [x] Vérifier les têtes Git, isoler le candidat Plan et préparer le précontrôle.
+- [ ] Sauvegarder q-nexus-test, vérifier la restauration et effectuer le dry-run sur les deux migrations Plan.
+
+[Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
