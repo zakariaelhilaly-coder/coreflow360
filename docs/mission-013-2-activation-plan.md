@@ -68,6 +68,43 @@ Clôturer la recette avec le résultat de chaque scénario, les écarts et la d�
 
 R01, R02, R03, R04, R05 et R06 sont **non exécutés sur Auth/PostgREST réel**. Les résultats SQL et interface de Malak sont disponibles dans ses rapports. Pour la recette Cloud, il reste à mettre à disposition les sessions fictives avec périmètres et rôles distincts, ainsi que les références du jeu de données autorisé. Aucun résultat Cloud de scénario n’est déduit des 29 migrations vérifiées.
 
+### Déblocage des comptes et des données
+
+Depuis le worktree de recette, préparer un fichier `%LOCALAPPDATA%/QNexus0131/auth-0132.json` hors Git. Renseigner les UUID des projets fictifs depuis les référentiels Q-NEXUS, ainsi que sept adresses de boîtes de test contrôlées. Le projet hors périmètre peut être sur le même site avec une affectation limitée à ce projet. Le compte administrateur doit déjà disposer de `comptes:G` sur les sites concernés.
+
+```json
+{
+  "projectRef": "vhctztszenvqumicitxm",
+  "site": "<UUID du site fictif>",
+  "project": "<UUID du projet fictif>",
+  "otherSite": "<UUID du site du projet hors périmètre>",
+  "otherProject": "<UUID du projet hors périmètre>",
+  "accounts": {
+    "author": "redacteur@example.invalid", "reviewer": "verificateur@example.invalid",
+    "approver": "approbateur@example.invalid", "operator": "operateur@example.invalid",
+    "outsider": "hors-perimetre@example.invalid", "suspended": "suspendu@example.invalid",
+    "revoked": "revoque@example.invalid"
+  }
+}
+```
+
+1. Lancer `Inspect` avec la clé publique de `q-nexus-test` et le mot de passe administrateur saisis aux invites masquées. Le script utilise une vraie session Auth et le même annuaire que l’interface.
+2. Lancer `Invite` pour les comptes absents. Le script passe par `inviter-utilisateur`. Accepter les invitations dans les boîtes contrôlées, puis terminer l’inscription et vérifier l’état actif dans Administration → Utilisateurs. Si le parcours d’invitation répond 503, faire vérifier son déploiement, son activation et sa redirection par l’administrateur. Conserver le blocage tant que le parcours autorisé est indisponible.
+3. Lancer `Assign` puis `Inspect`. Les affectations restent limitées aux projets fictifs. Les rôles sont Méthodes pour le rédacteur, Qualité pour le vérificateur et l’approbateur distincts, et Opérateur pour les quatre autres comptes. Le script signale toute affectation inattendue visible dans les annuaires choisis. Vérifier également les contextes effectifs `contexte_nexqual` de chaque acteur avant les essais, notamment l’absence de `msa:R` pour l’opérateur et l’absence du projet cible pour le profil hors périmètre.
+4. Pendant R04, ouvrir d’abord la session du compte à suspendre. Exécuter `Suspend` seulement au moment de l’essai. Pour le compte à révoquer, ouvrir une session dédiée, effectuer un appel témoin autorisé, puis utiliser la déconnexion Auth de cette session et comparer le comportement de l’appel avec le JWT de cette session gardé en mémoire par le client de recette. Les autres acteurs utilisent des sessions séparées.
+
+```powershell
+$manifest = Join-Path $env:LOCALAPPDATA 'QNexus0131/auth-0132.json'
+./scripts/prepare-0132-auth.ps1 -Manifest $manifest -Phase Inspect
+# Puis, selon le résultat et après la confirmation des invitations
+./scripts/prepare-0132-auth.ps1 -Manifest $manifest -Phase Invite
+./scripts/prepare-0132-auth.ps1 -Manifest $manifest -Phase Assign
+```
+
+Les fixtures doivent être sélectionnées ou saisies via les parcours normaux du projet de recette. Pour R01–R02, préparer une PFMEA approuvée contenant prévention et détection, les cas de révision applicables et un brouillon de rejet distinct. Pour R03–R05, relever la révision, la méthode, les domaines compatibles et incompatibles, les instruments et les preuves MSA datées, dont l’expiration et le réétalonnage. Pour R05–R06, prévoir une configuration SPC de recette et deux postes autorisés pour observer V1 et la bascule V2. Utiliser le tableau R01–R06 et la recette de Malak pour les valeurs et transitions. Conserver les références de fixtures hors Git.
+
+Les quatre modes du script ont été vérifiés avec des réponses Auth/PostgREST simulées. Le passage Cloud attend la session administrateur et les références du périmètre fictif.
+
 ## Préparation de la mission 013.3
 
 GitHub affiche la PR #3 ouverte, hors brouillon et fusionnable à la tête `2002f11` vers `develop@54e935b`. La tête ajoute uniquement un rapport local au candidat de recette `9ad6ac3`. [PR #3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3) · [Rapport M05.9B de Malak](https://github.com/zakariaelhilaly-coder/coreflow360/blob/2002f11dfbc4cc7c23ff8c4bf0608493a4b09dbd/docs/propositions/malak/M05_9B_recette_finale_plan.md)

@@ -24,3 +24,5 @@ Mission clôturée. Sauvegarde, restauration Docker, neuf fichiers Storage et dr
 Les deux migrations sont appliquées et les 29 versions vérifiées. Reprendre à la recette Cloud R01–R06 avec les sessions Auth fictives autorisées. La préparation 013.3 et les conditions de fusion de la PR #3 sont consignées dans le [rapport 013.2](docs/mission-013-2-activation-plan.md).
 
 Clôture prioritaire. Faire créer les acteurs de recette par un administrateur autorisé, puis exécuter R01–R06. Récupérer le candidat intégré dès sa publication et comparer les écarts bloquants. [Plan 013.3](docs/mission-013-3-cloture.md)
+
+Le script de provisionnement utilise l’administration Q-NEXUS. Reprendre avec la session administrateur et le manifeste local des sept acteurs. [Déblocage Auth](docs/mission-013-2-activation-plan.md#déblocage-des-comptes-et-des-données)
