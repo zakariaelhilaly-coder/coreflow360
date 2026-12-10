@@ -179,6 +179,13 @@ fieldset.ppap-form-grid { border: 0; margin: 0; min-inline-size: 0; padding: 0; 
 .ppap-requirement-state-row { border-block-end: 1px solid #dce7e9; padding: 8px 0; overflow-wrap: anywhere; }
 .ppap-requirement-state-row > * { display: block; }
 .ppap-requirement-state-row > span { color: #3c596f; }
+.ppap-evidence-editor, .ppap-evidence-link, .ppap-evidence-options { display: grid; gap: 8px; min-width: 0; }
+.ppap-evidence-editor { overflow-wrap: anywhere; }
+.ppap-evidence-link > button { justify-self: start; }
+.ppap-evidence-search { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.ppap-evidence-search label { display: grid; flex: 1 1 150px; min-width: 0; }
+.ppap-evidence-search input { border: 1px solid #cbd9dc; border-radius: 8px; padding: 8px; min-width: 0; }
+.ppap-evidence-options > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .ppap-form-grid label { display: grid; align-content: start; gap: 6px; min-width: 0; color: #3c596f; font-size: 11px; font-weight: 700; }
 .ppap-form-grid input, .ppap-form-grid select, .ppap-form-grid textarea { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #cbd9dc; border-radius: 8px; color: #1f3a5f; background: #fff; font: inherit; font-size: 12px; }
 .ppap-form-grid input[readonly] { color: #61788a; background: #f5f8f7; }

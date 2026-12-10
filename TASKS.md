@@ -4,7 +4,8 @@
 
 - [x] Créer un dossier, sa version 1 et les 18 catégories dans une transaction. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
 - [x] M06.3A · Profils client versionnés, décisions contractuelles, complétude et garde de vérification. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
-- [ ] Assembler les preuves, qualifier les preuves obsolètes et valider les règles documentaires détaillées par catégorie.
+- [x] M06.3B · Rechercher et assembler par sélection les preuves existantes, qualifier l’obsolescence et figer l’état à la soumission. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+- [ ] Valider les correspondances automatiques et les règles documentaires spécialisées par catégorie.
 - [ ] Raccorder l’élément 7 à la version documentaire exacte du Plan publié et recetter le parcours Auth/PostgREST.
 
 ## Terminées

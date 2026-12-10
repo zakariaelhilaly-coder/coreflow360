@@ -41,6 +41,17 @@ const completeness = z.object({
 export type PpapProfile = z.infer<typeof profile>
 export type PpapProfileList = z.infer<typeof profileList>
 export type PpapCompleteness = z.infer<typeof completeness>
+const linkedProof = z.object({
+  element_id: z.guid(),
+  version_document_id: z.guid(),
+  etat: z.enum(['valide', 'invalide', 'invisible', 'obsolete', 'plan_en_attente']),
+})
+const proofCandidate = z.object({
+  id: z.guid(), numero: z.number().int().positive(), libelle: z.string(), type: z.string(),
+  statut: z.enum(['approuve', 'publie']),
+})
+export type PpapLinkedProof = z.infer<typeof linkedProof>
+export type PpapProofCandidate = z.infer<typeof proofCandidate>
 
 type ProfileRpc = {
   ppap_profils: { p_projet: string; p_niveau: number }
@@ -48,6 +59,9 @@ type ProfileRpc = {
   ppap_associer_profil: { p_version: string; p_profil: string }
   ppap_completude: { p_version: string }
   ppap_soumettre: { p_version: string }
+  ppap_etat_preuves: { p_version: string }
+  ppap_preuves_disponibles: { p_element: string; p_filtre: string; p_offset: number }
+  ppap_modifier_preuve: { p_element: string; p_preuve: string; p_ajouter: boolean; p_demande: string }
 }
 
 async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {
@@ -88,4 +102,22 @@ export async function applyPpapProfile(version: string, profileId: string) {
 
 export async function submitPpapForReview(version: string) {
   await rpc('ppap_soumettre', { p_version: z.guid().parse(version) })
+}
+
+export async function loadPpapProofStates(version: string) {
+  return linkedProof.array().parse(await rpc('ppap_etat_preuves', { p_version: z.guid().parse(version) }))
+}
+
+export async function searchPpapProofs(element: string, filter: string, offset: number) {
+  return proofCandidate.array().max(26).parse(await rpc('ppap_preuves_disponibles', {
+    p_element: z.guid().parse(element), p_filtre: z.string().trim().max(160).parse(filter),
+    p_offset: z.number().int().min(0).parse(offset),
+  }))
+}
+
+export async function changePpapProof(element: string, proof: string, add: boolean, request: string) {
+  return completeness.parse(await rpc('ppap_modifier_preuve', {
+    p_element: z.guid().parse(element), p_preuve: z.guid().parse(proof), p_ajouter: add,
+    p_demande: z.uuid().parse(request),
+  }))
 }

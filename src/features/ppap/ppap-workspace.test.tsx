@@ -15,6 +15,7 @@ vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, do
 const profileApi = vi.hoisted(() => ({
   loadPpapProfiles: vi.fn(), loadPpapCompleteness: vi.fn(), publishPpapProfile: vi.fn(),
   applyPpapProfile: vi.fn(), submitPpapForReview: vi.fn(),
+  loadPpapProofStates: vi.fn(), searchPpapProofs: vi.fn(), changePpapProof: vi.fn(),
 }))
 vi.mock('./ppap-profile-service', async importOriginal => ({
   ...await importOriginal<typeof import('./ppap-profile-service')>(),
@@ -97,6 +98,9 @@ describe('PPAPWorkspace', () => {
     profileApi.publishPpapProfile.mockReset()
     profileApi.applyPpapProfile.mockReset()
     profileApi.submitPpapForReview.mockReset()
+    profileApi.loadPpapProofStates.mockReset().mockResolvedValue([])
+    profileApi.searchPpapProofs.mockReset().mockResolvedValue([])
+    profileApi.changePpapProof.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -459,6 +463,51 @@ describe('PPAPWorkspace', () => {
     expect(screen.getByRole('button', { name: i18n.t('ppapProfileRequestReview') }).hasAttribute('disabled')).toBe(true)
     expect(profileApi.applyPpapProfile).toHaveBeenCalledWith(versionId, projectProfile.id)
     expect(profileApi.submitPpapForReview).not.toHaveBeenCalled()
+  })
+
+  it.each(['fr', 'en'])('recherche, associe une version précise et réutilise la demande après une réponse incertaine (%s)', async (language) => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    const draft = dossier('m063b', 'PPAP-TEST', 'brouillon', 3, 0)
+    draft.elements[0] = { ...draft.elements[0]!, statut: 'profil_soumettre' }
+    draft.elements[6] = { ...draft.elements[6]!, statut: 'profil_soumettre' }
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draft] })
+    const candidate = { id: '99999999-9999-4999-8999-999999999999', numero: 2, libelle: 'Document contractuel', type: 'apqp', statut: 'approuve' }
+    profileApi.searchPpapProofs.mockResolvedValue([candidate])
+    profileApi.changePpapProof.mockRejectedValueOnce(new Error('connection lost')).mockResolvedValue({
+      profil: projectProfile, satisfaits: 1, attendus: 2,
+    })
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP-TEST/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapElements') }))
+    expect(screen.getByText(i18n.t('ppapProofPlanExplanation'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofManage') }))
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapProofSearch')), { target: { value: 'contrat' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofSearchAction') }))
+    expect(await screen.findByText(/Document contractuel · v2/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofAdd') }))
+    expect(await screen.findByText(i18n.t('ppapProofActionError'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofAdd') }))
+    expect(await screen.findByText(i18n.t('ppapProfileCompleteness', { satisfied: 1, total: 2 }))).toBeTruthy()
+    expect(profileApi.searchPpapProofs).toHaveBeenCalledWith(draft.elements[0]!.id, 'contrat', 0)
+    expect(profileApi.changePpapProof.mock.calls[0]).toEqual([draft.elements[0]!.id, candidate.id, true, expect.any(String)])
+    expect(profileApi.changePpapProof.mock.calls[1]).toEqual(profileApi.changePpapProof.mock.calls[0])
+  })
+
+  it('masque les métadonnées d’une preuve invisible dans un dossier soumis', async () => {
+    const submitted = dossier('m063b-submitted', 'PPAP soumis', 'verification', 3, 1)
+    submitted.elements[0] = { ...submitted.elements[0]!, statut: 'profil_soumettre' }
+    const evidence = submitted.elements[0]!.proofs[0]!
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [submitted] })
+    profileApi.loadPpapProofStates.mockResolvedValue([{
+      element_id: submitted.elements[0]!.id, version_document_id: evidence.version_document_id, etat: 'invisible',
+    }])
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP soumis/ }))
+    fireEvent.click(screen.getByRole('button', { name: '18 éléments' }))
+    await waitFor(() => expect(screen.getAllByText('Preuve liée hors de vos droits de lecture').length).toBeGreaterThan(0))
+    expect(screen.queryByText(evidence.document!.libelle)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Gérer les preuves' })).toBeNull()
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

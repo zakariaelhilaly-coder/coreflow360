@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.3B
+
+- Une révision approuvée ou publiée plus récente du même document rend le lien obsolète en brouillon. Les états sont immuables après la vérification. La visibilité est évaluée selon les droits actuels du lecteur. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+
 ## Branche `feature/ppap` — M06.3A
 
 - Les profils publiés sont propres au projet, au client et au niveau. L’association version documentaire-profil est figée. Les deux catégories de preuves obligatoires entrent dans la complétude documentaire. Les N/A nécessitent une justification. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)

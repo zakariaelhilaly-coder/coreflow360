@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.3B
+
+Les preuves PPAP utilisent les UUID documentaires exacts. Les dossiers soumis conservent les états des preuves relevés lors de la vérification. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+
 ## Branche `feature/ppap` — M06.3A
 
 Le profil contractuel comporte 18 décisions et garde sa version dans chaque dossier concerné. La complétude est calculée sur les preuves approuvées ou publiées déjà liées. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
