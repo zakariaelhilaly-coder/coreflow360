@@ -26,3 +26,7 @@ Mission 010 en revue. Reprendre la recette Auth/PostgREST après l’assemblage 
 - Assemblage local des PR #9, #3 et #8 validé. Coordination et numéro Plan confirmés. Recette Cloud reportée.
 - Rapport et prochaine action dans [la recette 009.5](docs/mission-009-5-msa-plan.md).
 - Mission close après intégration de la PR #9 et publication du suivi. Reprise M05.8B côté Malak. Toute opération Supabase est reportée.
+
+## Plan de surveillance · M05.8B
+
+Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré. La recette Auth/PostgREST et les essais Android restent à coordonner. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)

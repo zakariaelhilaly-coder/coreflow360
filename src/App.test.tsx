@@ -16,6 +16,8 @@ const service = vi.hoisted(() => ({
   membership: vi.fn(),
   access: vi.fn(),
   projection: vi.fn(),
+  planProjects: vi.fn(),
+  rpc: vi.fn(),
   directory: vi.fn(),
   changeAssignment: vi.fn(),
   listener: undefined as undefined | ((event: AuthChangeEvent, session: Session | null) => void),
@@ -36,7 +38,14 @@ vi.mock('@/lib/supabase', () => ({
       exchangeCodeForSession: service.exchange,
       updateUser: service.update,
     },
+    rpc: service.rpc,
     from: (table: string) => {
+      if (table === 'projet') {
+        const order = { order: service.planProjects }
+        const projectQuery = { select: () => projectQuery, eq: () => projectQuery, order: () => order }
+        return projectQuery
+      }
+
       const chain = {
         select: () => chain,
         eq: () => chain,
@@ -218,7 +227,7 @@ test('le menu reflète les droits et évite la route Plan tant que son module es
   open('/espace')
   const nav = await screen.findByRole('navigation', { name: 'Navigation de l’espace de travail' })
   await waitFor(() => expect(nav.querySelector('a[href="/espace/actions"]')).toBeTruthy())
-  expect(nav.querySelector('a[href="/espace/plan"]')).toBeNull()
+  expect(nav.querySelector('a[href="/espace/plan"]')).toBeTruthy()
   expect(nav.querySelector('a[href="/administration/utilisateurs"]')).toBeNull()
 })
 
@@ -250,4 +259,39 @@ test('la revérification des ayants droit retire la navigation et les preuves', 
   fireEvent(window, new Event('focus'))
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'MIC-105 · Bore gauge' })).toBeNull())
   expect(screen.queryByRole('link', { name: /^Digital Thread$/ })).toBeNull()
+})
+
+test.each([
+  ['fr', 'Le service Plan de surveillance n’est pas encore activé', 'Nouveau plan', 'Retour à l’espace privé', /Bienvenue, Camille Test/],
+  ['en', 'The control plan service has not been activated yet', 'New plan', 'Back to private workspace', /Welcome, Camille Test/],
+])('les RPC Plan absentes préservent la navigation (%s)', async (language, notice, create, back, welcome) => {
+  await i18n.changeLanguage(language)
+  service.initial = userSession
+  const project = '00000000-0000-4000-8000-000000000099'
+  service.access.mockResolvedValue({ contexts: [{ ...site, projet_id: project, droits: ['plan:R', 'plan:C'] }], catalogue: [] })
+  service.planProjects.mockResolvedValue({ data: [{ id: project, client: 'Client de recette' }], error: null })
+  service.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Function not found in schema cache' } })
+  open('/espace/plan')
+  expect((await screen.findByRole('alert')).textContent).toContain(notice)
+  expect(service.rpc).toHaveBeenCalledWith('plan_surveillance_lire', { p_projet: project, p_pfmea: undefined })
+  expect(screen.queryByRole('button', { name: create })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: back }))
+  expect(await screen.findByRole('heading', { name: welcome })).toBeTruthy()
+})
+
+test('une affectation sans droit Plan ne peut pas appeler les RPC Plan via la route', async () => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [site], catalogue: [] })
+  open('/espace/plan')
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.planProjects).not.toHaveBeenCalled()
+  expect(service.rpc).not.toHaveBeenCalled()
+})
+
+test.each(['/espace/apqp', '/espace/ppap', '/espace/amdec'])('un droit Plan seul ne donne pas accès à %s', async path => {
+  service.initial = userSession
+  service.access.mockResolvedValue({ contexts: [{ ...site, droits: ['plan:R'] }], catalogue: [] })
+  open(path)
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.rpc).not.toHaveBeenCalled()
 })

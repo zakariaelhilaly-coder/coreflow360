@@ -33,3 +33,8 @@ Livré : shell, tableau de bord, fil, actions et recherche. Restant : intégrati
 ## Mission 012
 
 Livré : SPC provisoire, QR instrument, coffre durable et reprise de file. Restant : R06–R10 connectés, contrats réaction et média, qualification BLE/USB. [Rapport](docs/mission-012-mobile-offline.md).
+
+## Plan de surveillance · M05.8B
+
+- [x] Raccorder le contrat MSA–Plan–SPC, finaliser `20261210000500` et rejouer R01–R06 localement.
+- [ ] Coordonner la recette Auth/PostgREST et Android, l’attestation, la reprise des publications historiques et le démarrage à froid hors réseau. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)

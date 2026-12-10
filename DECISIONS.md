@@ -29,3 +29,5 @@ Recherche sur les contextes autorisés et la projection du projet actif. Entrée
 ## Mission 012
 
 Fenêtre de saisie hors ligne proposée de cinq minutes dans une session déjà vérifiée. Démarrage privé à froid bloqué. LocalStore v1 conserve la mesure chiffrée jusqu’à réconciliation. [Rapport](docs/mission-012-mobile-offline.md).
+
+**Plan M05.8B.** La qualification appelle le résolveur privé MSA et le contrôle à la confirmation SPC réutilise l’accesseur de domaine utilisé à l’activation. Une qualification conditionnelle continue à bloquer les décisions Plan. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)

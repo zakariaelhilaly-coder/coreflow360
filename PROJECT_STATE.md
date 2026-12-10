@@ -34,3 +34,5 @@ Command Center et App Shell sur feature/quality-command-center, issus de la PR #
 ## Mission 012
 
 Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstration locale sur 4185. APK signé et qualifié en émulation. [Rapport](docs/mission-012-mobile-offline.md).
+
+**Plan de surveillance M05.8B.** Branche `feature/control-plan` synchronisée sur `develop@54e935b`. Migration Plan réservée `20261210000500`, vérifiée localement. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md) · [PR nº 3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3)

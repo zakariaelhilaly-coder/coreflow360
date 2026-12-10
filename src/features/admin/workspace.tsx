@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SignOut } from '@/features/auth/auth-forms'
 import { CommandCenter, ProjectDirectory, ReferenceData } from '@/features/dashboard/command-center'
@@ -19,6 +19,7 @@ const GridAdmin = lazy(() => import('@/features/amdec/grid-admin').then(module =
 const StudyList = lazy(() => import('@/features/amdec/study-list').then(module => ({ default: module.StudyList })))
 const APQPWorkspace = lazy(() => import('@/features/apqp/apqp-workspace').then(module => ({ default: module.APQPWorkspace })))
 const PPAPWorkspace = lazy(() => import('@/features/ppap/ppap-workspace').then(module => ({ default: module.PPAPWorkspace })))
+const ControlPlanWorkspace = lazy(() => import('@/features/control-plan/control-plan-workspace').then(module => ({ default: module.ControlPlanWorkspace })))
 const IntelligenceDashboard = lazy(() => import('@/features/dashboard/intelligence').then(module => ({ default: module.IntelligenceDashboard })))
 const MsaWorkspace = lazy(() => import('@/features/msa/workspace').then(module => ({ default: module.MsaWorkspace })))
 
@@ -30,7 +31,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
   const page = workspacePage(pathname)
   const { access, contexts, context, retry, select } = useWorkspaceContext(userId, token)
   const projectStatuses = useProjectStatuses(contexts, Boolean(access) && (page === 'home' || page === 'projects'))
-  const pages = allowedPages(contexts, context)
+  const pages = allowedPages(contexts, context, true)
   const quality = canReadQuality(context)
   const { snapshot: fetched, retry: retryProjection } = useQualityProjection(context, quality)
   const snapshot = scopedProjection(context, fetched)
@@ -64,6 +65,7 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
       {page === 'atelier' && <AtelierWorkspace context={context} actor={userId} />}
       {page === 'spc' && <SpcWorkspace context={context} />}
       {page === 'apqp' && <APQPWorkspace context={context} />}
+      {page === 'plan' && <><Link to="/espace" className="workspace-link">{t('backWorkspace')}</Link><ControlPlanWorkspace context={context} actor={userId} /></>}
       {page === 'ppap' && <PPAPWorkspace context={context} />}
       {page === 'msa' && <MsaWorkspace context={context} />}
       {page === 'amdec' && (canReadAmdec ? <StudyList context={context} /> : context.projet_id
