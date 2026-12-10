@@ -2,7 +2,7 @@
 
 **Autorisée. Préconditions locales vérifiées.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, son exercice de restauration, la copie Storage et le dry-run ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
 
-Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le candidat contient les 27 versions de référence et les deux blobs attendus. `develop` reste à `54e935b`. La tête Plan `2002f11` ajoute uniquement le rapport de recette locale de Malak à `9ad6ac3`. Le dry-run 013.2 avec saisie locale reste à confirmer. À ce stade, aucune migration n’a été appliquée et R01–R06 attendent l’activation et les sessions Auth dédiées.
+Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le candidat contient les 27 versions de référence et les deux blobs attendus. `develop` reste à `54e935b`. La tête Plan `2002f11` ajoute uniquement le rapport de recette locale de Malak à `9ad6ac3`. Le dry-run 013.2 exécuté depuis PowerShell local a confirmé la cible, `DryRunOnly=True`, les 27 versions et les deux migrations dans l’ordre ci-dessous. Le code de sortie et le JSON ont été validés. L’application reste à confirmer dans le terminal local. R01–R06 attendent l’activation et les sessions Auth dédiées.
 
 ## Conditions avant toute application
 

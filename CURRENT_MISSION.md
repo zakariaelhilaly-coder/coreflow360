@@ -21,4 +21,4 @@ Mission clôturée. Sauvegarde, restauration Docker, neuf fichiers Storage et dr
 
 ## Mission 013.2 — Activation contrôlée et recette Cloud
 
-Autorisation reçue, créneau et sauvegarde reconfirmés, références et empreintes conformes. Reprendre au dry-run 013.2 dans PowerShell local. Appliquer uniquement après vérification du résultat, puis contrôler les 29 versions et exécuter R01–R06. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
+Autorisation reçue et dry-run 013.2 conforme. Reprendre à la confirmation interactive de l’application pendant le créneau exclusif, puis contrôler les 29 versions et exécuter R01–R06. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
