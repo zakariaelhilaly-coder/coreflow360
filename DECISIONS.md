@@ -37,3 +37,5 @@ Le dry-run 013.1 valide l’ordre contrat MSA–Plan puis Plan de surveillance. 
 Autorisation 013.2 reçue. La tête Plan `2002f11` ajoute un rapport local puisé dans les scénarios existants. Le candidat et les deux migrations validés restent identiques.
 
 Le dry-run 013.2 confirme l’ordre contrat puis Plan. Lancer l’application pendant le créneau exclusif uniquement après vérification de la liste affichée par la CLI et confirmation interactive.
+
+L’activation des deux migrations est vérifiée sur `q-nexus-test`. La fusion de la PR #3 attend les preuves Auth/PostgREST et une autorisation distincte.

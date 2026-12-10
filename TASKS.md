@@ -43,4 +43,6 @@
 - [x] Préparer la procédure et les scénarios R01–R06 à partir de M05.8A et M05.8B.
 - [x] Reconfirmer l’autorisation, le créneau, la cible locale et la couverture de la sauvegarde. Vérifier les têtes Git, les blobs et les neuf fichiers Storage.
 - [x] Exécuter le dry-run 013.2 et vérifier la cible, les 27 versions et les deux migrations à appliquer.
-- [ ] Appliquer les deux migrations avec confirmation interactive, vérifier les 29 versions et jouer R01–R06 avec les sessions Auth dédiées. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
+- [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
+- [ ] Exécuter R01–R06 avec les sessions Auth dédiées. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
+- [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.

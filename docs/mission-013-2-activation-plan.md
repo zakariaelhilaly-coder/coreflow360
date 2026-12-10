@@ -1,8 +1,8 @@
 # Mission 013.2 — Activation contrôlée et recette Cloud du Plan
 
-**Autorisée. Préconditions locales vérifiées.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, son exercice de restauration, la copie Storage et le dry-run ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
+**Activation Cloud vérifiée. Recette Auth/PostgREST en attente des sessions fictives.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, la restauration et Storage ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
 
-Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le candidat contient les 27 versions de référence et les deux blobs attendus. `develop` reste à `54e935b`. La tête Plan `2002f11` ajoute uniquement le rapport de recette locale de Malak à `9ad6ac3`. Le dry-run 013.2 exécuté depuis PowerShell local a confirmé la cible, `DryRunOnly=True`, les 27 versions et les deux migrations dans l’ordre ci-dessous. Le code de sortie et le JSON ont été validés. L’application reste à confirmer dans le terminal local. R01–R06 attendent l’activation et les sessions Auth dédiées.
+Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le dry-run 013.2 depuis PowerShell local a confirmé la cible, les 27 versions et les deux migrations dans l’ordre ci-dessous. L’application locale a ensuite réussi sans erreur. La sortie communiquée de `VerifyApplied` confirme `AppliedHistoryVerified=True`, `HistoryCount=29` et `Applied={20261210000400, 20261210000500}`. Les preuves de migration et la recette Auth/PostgREST sont suivies séparément.
 
 ## Conditions avant toute application
 
@@ -63,3 +63,13 @@ Reprendre le jeu de scénarios de Malak, avec des sessions Auth distinctes et le
 | R06 · Publication au poste | Programmer V2 puis relever la version et les lignes visibles avant, à et après la date d’effet serveur. Vérifier le retrait du poste exclu, l’absence de doublons et la minimisation de la projection opérateur. |
 
 Clôturer la recette avec le résultat de chaque scénario, les écarts et la décision de poursuite. Conserver les justificatifs sensibles hors Git.
+
+### Résultat Cloud à ce stade
+
+R01, R02, R03, R04, R05 et R06 sont **non exécutés sur Auth/PostgREST réel**. Les résultats SQL et interface de Malak sont disponibles dans ses rapports. Pour la recette Cloud, il reste à mettre à disposition les sessions fictives avec périmètres et rôles distincts, ainsi que les références du jeu de données autorisé. Aucun résultat Cloud de scénario n’est déduit des 29 migrations vérifiées.
+
+## Préparation de la mission 013.3
+
+GitHub affiche la PR #3 ouverte, hors brouillon et fusionnable à la tête `2002f11` vers `develop@54e935b`. La tête ajoute uniquement un rapport local au candidat de recette `9ad6ac3`. [PR #3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3) · [Rapport M05.9B de Malak](https://github.com/zakariaelhilaly-coder/coreflow360/blob/2002f11dfbc4cc7c23ff8c4bf0608493a4b09dbd/docs/propositions/malak/M05_9B_recette_finale_plan.md)
+
+Avant toute fusion, clore R01–R06, vérifier les contrôles et revues de la tête exacte et comparer toute nouvelle modification aux preuves de recette. Demander l’autorisation de fusion de cette tête. Après autorisation et fusion, vérifier le SHA distant de `develop` et préparer la synchronisation des branches dépendantes, dont APQP. La recette Android Plan et les écarts relevés par Malak restent à qualifier selon le périmètre de 013.3. Aucune fusion effectuée.
