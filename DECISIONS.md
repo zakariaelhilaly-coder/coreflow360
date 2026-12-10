@@ -33,3 +33,5 @@ Restauration sur l’image Supabase PostgreSQL 17 dans un conteneur local sans r
 Le reçu Storage privé atteste les neuf correspondances de tailles et d’ETags et conserve les SHA-256 pour les contrôles ultérieurs.
 
 Le dry-run 013.1 valide l’ordre contrat MSA–Plan puis Plan de surveillance. Réutiliser les sauvegardes et tests validés si leur couverture reste valable au moment de l’activation. L’application requiert une autorisation distincte et une revérification dans le créneau exclusif. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
+
+Autorisation 013.2 reçue. La tête Plan `2002f11` ajoute un rapport local puisé dans les scénarios existants. Le candidat et les deux migrations validés restent identiques.

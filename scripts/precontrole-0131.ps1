@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)][ValidateSet('Backup','DryRun')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('Backup','DryRun','VerifyApplied')][string]$Phase,
   [Parameter(Mandatory)][string]$PgBin,
   [Parameter(Mandatory)][string]$BackupDirectory,
   [string]$Supabase,
   [string]$PoolerHost,
   [string]$RootCertificate,
+  [securestring]$DatabasePassword,
   [switch]$ExclusiveWindowConfirmed
 )
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,8 @@ $common = git -C $root rev-parse --path-format=absolute --git-common-dir
 if ($LASTEXITCODE -or !$gitDir -or $gitDir -eq $common) { throw 'Use the isolated Git worktree.' }
 $local = @(Get-ChildItem (Join-Path $root 'supabase/migrations') -Filter '*.sql' | Sort-Object Name | ForEach-Object Name)
 if ($local.Count -ne 29 -or (($local[27..28] -join '|') -cne ($pending -join '|'))) { throw 'Unexpected local migration set.' }
-$expected = @($local[0..26] | ForEach-Object { ($_ -split '_', 2)[0] })
+$historyFiles = if ($Phase -eq 'VerifyApplied') { $local } else { $local[0..26] }
+$expected = @($historyFiles | ForEach-Object { ($_ -split '_', 2)[0] })
 $backup = (Resolve-Path -LiteralPath $BackupDirectory).Path
 $privateRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'QNexus0131'))
 if (!$backup.StartsWith($privateRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -38,7 +40,7 @@ function Read-History {
   Assert-Target
   $result = & (Join-Path $PgBin 'psql.exe') -X -w -qAt -v ON_ERROR_STOP=1 -c 'select version from supabase_migrations.schema_migrations order by version' 2>$null
   if ($LASTEXITCODE -or (@($result) -join '|') -cne ($expected -join '|')) {
-    throw 'Remote history does not match the exact 27 baseline migrations.'
+    throw "Remote history does not match the exact $($expected.Count) expected migrations."
   }
   @($result)
 }
@@ -66,7 +68,7 @@ if ($Phase -eq 'Backup') {
 if ($PoolerHost -and $PoolerHost -cnotmatch '^[a-z0-9-]+\.pooler\.supabase\.com$') { throw 'Invalid Supabase session pooler hostname.' }
 if (!$RootCertificate) { throw 'Export the q-nexus-test CA from the project dashboard.' }
 $cert = (Resolve-Path -LiteralPath $RootCertificate).Path
-$password = Read-Host 'q-nexus-test PostgreSQL password' -AsSecureString
+$password = if ($DatabasePassword) { $DatabasePassword } else { Read-Host 'q-nexus-test PostgreSQL password' -AsSecureString }
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
 $settings = @{
   PGHOST = if ($PoolerHost) { $PoolerHost } else { "db.$target.supabase.co" }
@@ -104,6 +106,8 @@ try {
     @{projectRef=$target; history=$history; hashes=$hashes; storageObjects=$count; serverVersion=$version
       checkedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $receiptPath -Encoding utf8
     [pscustomobject]@{ Target=$target; HistoryCount=$history.Count; Archived=$true; StorageObjects=$count }
+  } elseif ($Phase -eq 'VerifyApplied') {
+    [pscustomobject]@{ Target=$target; AppliedHistoryVerified=$true; HistoryCount=$history.Count; Applied=$history[-2..-1] }
   } else {
     if (!$Supabase) { throw 'Provide the verified CLI executable.' }
     $cli = (Resolve-Path -LiteralPath $Supabase).Path
@@ -144,5 +148,5 @@ try {
 } finally {
   foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }
   $settings.Clear()
-  $password.Dispose()
+  if (!$DatabasePassword) { $password.Dispose() }
 }

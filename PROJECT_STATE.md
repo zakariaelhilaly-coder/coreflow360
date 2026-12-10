@@ -29,4 +29,4 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 
 Mission clôturée sur `q-nexus-test`. La sauvegarde, la restauration Docker, les neuf fichiers Storage et le dry-run Cloud sont validés. Historique exact de 27 versions et deux migrations Plan en attente. [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
-La mission 013.2 est préparée. L’activation et la recette Auth/PostgREST attendent l’autorisation finale. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
+Mission 013.2 autorisée. Créneau, couverture de la sauvegarde et empreintes vérifiés. L’activation et la recette Auth/PostgREST attendent le dry-run 013.2 avec saisie locale. [Procédure 013.2](docs/mission-013-2-activation-plan.md)

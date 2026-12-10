@@ -1,6 +1,8 @@
 # Mission 013.2 — Activation contrôlée et recette Cloud du Plan
 
-**Préparée, en attente de l’autorisation finale.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, son exercice de restauration, la copie Storage et le dry-run ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
+**Autorisée. Préconditions locales vérifiées.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, son exercice de restauration, la copie Storage et le dry-run ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
+
+Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le candidat contient les 27 versions de référence et les deux blobs attendus. `develop` reste à `54e935b`. La tête Plan `2002f11` ajoute uniquement le rapport de recette locale de Malak à `9ad6ac3`. Le dry-run 013.2 avec saisie locale reste à confirmer. À ce stade, aucune migration n’a été appliquée et R01–R06 attendent l’activation et les sessions Auth dédiées.
 
 ## Conditions avant toute application
 
@@ -35,6 +37,9 @@ try {
     $exitCode = $LASTEXITCODE
   } finally { $ErrorActionPreference = $previousPreference }
   if ($exitCode -ne 0) { throw "Application interrompue (code $exitCode). Vérifier le registre." }
+  ./scripts/precontrole-0131.ps1 -Phase VerifyApplied -PgBin $PgBin -BackupDirectory $Backup `
+    -RootCertificate $Ca -PoolerHost aws-0-eu-west-1.pooler.supabase.com `
+    -DatabasePassword $password -ExclusiveWindowConfirmed
 } finally {
   [Environment]::SetEnvironmentVariable('SUPABASE_DB_PASSWORD', $previous, 'Process')
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
@@ -42,7 +47,7 @@ try {
 }
 ```
 
-Contrôler le code de sortie puis relire le registre via la connexion PostgreSQL de vérification. Exiger les 29 versions exactes, avec le contrat puis le Plan en fin de registre. Vérifier la disponibilité des RPC via PostgREST, le périmètre des droits Plan et la projection au poste. Si l’application s’interrompt, relever l’historique effectivement inscrit et les objets concernés avant toute autre action. Toute reprise, réparation ou restauration distante nécessite une validation explicite. Aucun reset ni déploiement d’un autre module dans ce créneau.
+Le mode `VerifyApplied` exige les 29 versions exactes, avec le contrat puis le Plan en fin de registre. Il réutilise le mot de passe masqué de l’application et la connexion TLS de vérification en lecture seule. Les cas simulés confirment l’acceptation des 29 versions, le rejet des 27 versions après application et le maintien du dry-run 27 + 2. Vérifier ensuite la disponibilité des RPC via PostgREST, les droits Plan et la projection au poste. Si l’application s’interrompt, relever l’historique effectivement inscrit et les objets concernés avant toute autre action. Toute reprise, réparation ou restauration distante nécessite une validation explicite. Aucun reset ni déploiement d’un autre module dans ce créneau.
 
 ## Recette Auth/PostgREST R01–R06
 

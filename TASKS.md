@@ -41,4 +41,5 @@
 ## Mission 013.2 — Activation contrôlée et recette Cloud
 
 - [x] Préparer la procédure et les scénarios R01–R06 à partir de M05.8A et M05.8B.
-- [ ] Après autorisation finale, revérifier le créneau, le candidat Git, la cible, les sauvegardes, l’historique et le dry-run. Puis appliquer les deux migrations et jouer R01–R06. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
+- [x] Reconfirmer l’autorisation, le créneau, la cible locale et la couverture de la sauvegarde. Vérifier les têtes Git, les blobs et les neuf fichiers Storage.
+- [ ] Exécuter le dry-run 013.2 et, s’il concorde, appliquer les deux migrations avec confirmation interactive. Vérifier les 29 versions et jouer R01–R06 avec les sessions Auth dédiées. [Procédure 013.2](docs/mission-013-2-activation-plan.md)
