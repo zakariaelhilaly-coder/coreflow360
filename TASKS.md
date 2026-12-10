@@ -33,3 +33,5 @@
 - [ ] Sauvegarder q-nexus-test, vérifier la restauration et effectuer le dry-run sur les deux migrations Plan.
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
+
+- [ ] Vérifier les neuf fichiers Storage, restaurer sur PostgreSQL 17 avec Supabase Vault et effectuer le dry-run.

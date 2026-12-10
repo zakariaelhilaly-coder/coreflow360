@@ -30,3 +30,5 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 Le worktree de recette Plan part de `9ad6ac3`. Créneau exclusif et liaison q-nexus-test confirmés. La sauvegarde Cloud, la restauration de son archive et le dry-run restent à exécuter.
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
+
+Sauvegarde Cloud confirmée, trois SHA-256 concordants et 27 migrations vérifiées.

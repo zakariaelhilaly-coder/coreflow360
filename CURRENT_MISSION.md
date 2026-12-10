@@ -20,3 +20,5 @@ Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré
 Précontrôle Cloud sur q-nexus-test seulement. Le créneau exclusif et la liaison sont confirmés. Reprendre à la saisie PostgreSQL locale et arrêter avant toute application distante.
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
+
+Reprendre à la vérification des fichiers Storage et à la restauration PostgreSQL avec Supabase Vault.

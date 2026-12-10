@@ -25,3 +25,5 @@
 Le dry-run est conditionné à un historique exact de 27 versions et à la vérification de la sauvegarde. Les archives et preuves Storage sont conservées hors Git.
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
+
+Conserver la sauvegarde existante. Le dry-run reste conditionné aux preuves Storage et de restauration complète.
