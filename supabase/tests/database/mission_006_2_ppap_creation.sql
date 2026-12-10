@@ -96,10 +96,4 @@ select pg_temp.exige(not exists (select 1 from public.document where libelle = '
   and not exists (select 1 from public.audit_log where action = 'ppap.creation' and motif = 'M062-ECHEC'),
   'Une écriture a survécu à l’échec tardif');
 
--- Simule des décisions d'applicabilité saisies dans un futur lot, sans produire de preuves.
-update public.element_ppap set statut = 'a_fournir' where version_id::text = current_setting('m062.resultat')::jsonb->>'version';
-update public.version_document set statut = 'verification' where id::text = current_setting('m062.resultat')::jsonb->>'version';
-select pg_temp.refuse($q$update public.element_ppap set applicabilite = false
-  where version_id::text = current_setting('m062.resultat')::jsonb->>'version'$q$, '23514');
-
 rollback;

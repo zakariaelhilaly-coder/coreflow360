@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.3A
+
+- Les profils publiés sont propres au projet, au client et au niveau. L’association version documentaire-profil est figée. Les deux catégories de preuves obligatoires entrent dans la complétude documentaire. Les N/A nécessitent une justification. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
+
 ## Branche `feature/ppap` — M06.2
 
 - Le rejeu d’une création PPAP est indexé par acteur et UUID de demande. Les droits sont revérifiés à chaque essai.

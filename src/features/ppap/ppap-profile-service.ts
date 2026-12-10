@@ -1,0 +1,91 @@
+import { z } from 'zod'
+import { supabase } from '@/lib/supabase'
+import type { Json } from '@/types/database.types'
+
+export const requirementDecision = z.enum(['soumettre', 'conserver', 'non_applicable'])
+export type RequirementDecision = z.infer<typeof requirementDecision>
+const category = z.number().int().min(1).max(18)
+const level = z.number().int().min(1).max(5)
+const requirement = z.object({
+  numero: category,
+  decision: requirementDecision,
+  justification: z.string().max(4000).nullable(),
+  attendu: z.string().max(1000).nullable(),
+})
+const requirements = requirement.array().length(18).refine(rows => new Set(rows.map(row => row.numero)).size === 18)
+export const profilePublication = z.object({
+  project: z.guid(),
+  level,
+  contract: z.string().trim().min(1).max(160),
+  requirements: requirements.refine(rows => rows.every(row => row.decision !== 'non_applicable' || row.justification?.trim())),
+  base: z.guid().optional(),
+})
+const profile = z.object({
+  id: z.guid(),
+  projet_id: z.guid(),
+  client: z.string(),
+  niveau: level,
+  version: z.number().int().positive(),
+  contrat: z.string(),
+  publie_le: z.iso.datetime({ offset: true }),
+  exigences: requirements,
+})
+const profileList = z.object({ profils: profile.array(), peut_publier: z.boolean() })
+const completeness = z.object({
+  profil: profile,
+  complet: z.boolean(),
+  attendus: z.number().int().min(0).max(18),
+  satisfaits: z.number().int().min(0).max(18),
+  elements: z.object({ numero: category, decision: requirementDecision, satisfaite: z.boolean() }).array().length(18),
+})
+export type PpapProfile = z.infer<typeof profile>
+export type PpapProfileList = z.infer<typeof profileList>
+export type PpapCompleteness = z.infer<typeof completeness>
+
+type ProfileRpc = {
+  ppap_profils: { p_projet: string; p_niveau: number }
+  ppap_publier_profil: { p_projet: string; p_niveau: number; p_contrat: string; p_exigences: Json; p_base?: string }
+  ppap_associer_profil: { p_version: string; p_profil: string }
+  ppap_completude: { p_version: string }
+  ppap_soumettre: { p_version: string }
+}
+
+async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {
+  if (!supabase) throw new Error('unconfigured')
+  const client = supabase as unknown as {
+    rpc: (name: Name, args: ProfileRpc[Name]) => PromiseLike<{ data: unknown; error: unknown }>
+  }
+  const { data, error } = await client.rpc(name, args)
+  if (error) throw error
+  return data
+}
+
+export async function loadPpapProfiles(project: string, submissionLevel: number) {
+  const data = await rpc('ppap_profils', {
+    p_projet: z.guid().parse(project), p_niveau: level.parse(submissionLevel),
+  })
+  return profileList.parse(data)
+}
+
+export async function publishPpapProfile(input: z.input<typeof profilePublication>) {
+  const { project, level: submissionLevel, contract, requirements: rows, base } = profilePublication.parse(input)
+  const data = await rpc('ppap_publier_profil', {
+    p_projet: project, p_niveau: submissionLevel, p_contrat: contract, p_exigences: rows, p_base: base,
+  })
+  return profile.parse(data)
+}
+
+export async function loadPpapCompleteness(version: string) {
+  const data = await rpc('ppap_completude', { p_version: z.guid().parse(version) })
+  return completeness.nullable().parse(data)
+}
+
+export async function applyPpapProfile(version: string, profileId: string) {
+  await rpc('ppap_associer_profil', {
+    p_version: z.guid().parse(version), p_profil: z.guid().parse(profileId),
+  })
+}
+
+export async function submitPpapForReview(version: string) {
+  await rpc('ppap_soumettre', { p_version: z.guid().parse(version) })
+}

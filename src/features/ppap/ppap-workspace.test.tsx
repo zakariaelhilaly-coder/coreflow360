@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import '@/i18n'
 import type { AccessContext } from '@/services/permissions/access'
 import type { PpapData, PpapDossier } from './ppap-types'
+import type { PpapProfile } from './ppap-profile-service'
 import { PPAPWorkspace } from './ppap-workspace'
 import { afterEach } from 'vitest'
 
@@ -10,6 +11,15 @@ const { loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP } = vi.hoiste
   loadPPAP: vi.fn(), loadPPAPApprovals: vi.fn(), downloadPPAPProof: vi.fn(), createPPAP: vi.fn(),
 }))
 vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP }))
+
+const profileApi = vi.hoisted(() => ({
+  loadPpapProfiles: vi.fn(), loadPpapCompleteness: vi.fn(), publishPpapProfile: vi.fn(),
+  applyPpapProfile: vi.fn(), submitPpapForReview: vi.fn(),
+}))
+vi.mock('./ppap-profile-service', async importOriginal => ({
+  ...await importOriginal<typeof import('./ppap-profile-service')>(),
+  ...profileApi,
+}))
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const productId = '22222222-2222-4222-8222-222222222222'
@@ -56,6 +66,16 @@ const context: AccessContext = {
   entreprise_id: companyId, entreprise: 'Atlas', site_id: siteId, site: 'Kénitra', projet_id: null,
   projet: null, droits: ['ppap:R', 'ppap:C'],
 }
+const projectProfile: PpapProfile = {
+  id: '88888888-8888-4888-8888-888888888888', projet_id: projectId, client: 'Atlas Motors', niveau: 3,
+  version: 1, contrat: 'CSR-3', publie_le: '2026-12-10T09:00:00Z',
+  exigences: Array.from({ length: 18 }, (_, index) => ({
+    numero: index + 1,
+    decision: index === 0 ? 'soumettre' : index === 5 ? 'conserver' : 'non_applicable',
+    justification: index === 0 || index === 5 ? null : 'Exemption contractuelle',
+    attendu: index === 0 ? 'Document R03' : null,
+  })),
+}
 
 afterEach(async () => {
   cleanup()
@@ -72,6 +92,11 @@ describe('PPAPWorkspace', () => {
     loadPPAPApprovals.mockReset().mockResolvedValue([])
     downloadPPAPProof.mockReset()
     createPPAP.mockReset()
+    profileApi.loadPpapProfiles.mockReset().mockResolvedValue({ profils: [], peut_publier: false })
+    profileApi.loadPpapCompleteness.mockReset().mockResolvedValue(null)
+    profileApi.publishPpapProfile.mockReset()
+    profileApi.applyPpapProfile.mockReset()
+    profileApi.submitPpapForReview.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -390,6 +415,50 @@ describe('PPAPWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer le brouillon' }))
     await waitFor(() => expect(createPPAP).toHaveBeenCalledTimes(2))
     expect(createPPAP.mock.calls[1]).toEqual(createPPAP.mock.calls[0])
+  })
+
+  it('prépare une nouvelle version contractuelle à partir des 18 décisions existantes', async () => {
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined })
+    profileApi.loadPpapProfiles.mockResolvedValue({ profils: [projectProfile], peut_publier: true })
+    profileApi.publishPpapProfile.mockResolvedValue({ ...projectProfile, id: 'v2', version: 2, contrat: 'CSR-R04' })
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Profils client' }))
+    fireEvent.change(screen.getByLabelText('Projet APQP'), { target: { value: projectId } })
+    fireEvent.change(screen.getByLabelText('Niveau de soumission'), { target: { value: '3' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Préparer une nouvelle version' }))
+    expect(screen.getAllByLabelText('Applicabilité')).toHaveLength(18)
+    expect(screen.getAllByLabelText('Justification')).toHaveLength(16)
+    fireEvent.change(screen.getByLabelText('Référence du contrat client'), { target: { value: 'CSR-R04' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publier le profil' }))
+    expect(await screen.findByText('v2 · CSR-R04', { selector: 'strong' })).toBeTruthy()
+    expect(profileApi.publishPpapProfile).toHaveBeenCalledWith({
+      project: projectId, level: 3, contract: 'CSR-R04', requirements: projectProfile.exigences, base: projectProfile.id,
+    })
+    fireEvent.change(screen.getByLabelText('Version du profil'), { target: { value: projectProfile.id } })
+    expect(screen.getByText('v1 · CSR-3', { selector: 'strong' })).toBeTruthy()
+  })
+
+  it.each(['fr', 'en'])('associe le profil exact et affiche la complétude renvoyée par le serveur (%s)', async (language) => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    const draft = dossier('m063', 'PPAP-TEST', 'brouillon', 3, 0)
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draft] })
+    profileApi.loadPpapProfiles.mockResolvedValue({ profils: [projectProfile], peut_publier: true })
+    profileApi.loadPpapCompleteness.mockResolvedValueOnce(null).mockResolvedValue({
+      profil: projectProfile, complet: false, attendus: 2, satisfaits: 1,
+      elements: projectProfile.exigences.map(row => ({ ...row, satisfaite: row.numero !== 1 })),
+    })
+    profileApi.applyPpapProfile.mockResolvedValue(undefined)
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP-TEST/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapRequirements') }))
+    fireEvent.change(await screen.findByLabelText(i18n.t('ppapProfileVersion')), { target: { value: projectProfile.id } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProfileApply') }))
+    expect(await screen.findByText(i18n.t('ppapProfileMissing'), { exact: false })).toBeTruthy()
+    expect(screen.getByText(i18n.t('ppapProfileCompleteness', { satisfied: 1, total: 2 }), { exact: false })).toBeTruthy()
+    expect(screen.getByRole('button', { name: i18n.t('ppapProfileRequestReview') }).hasAttribute('disabled')).toBe(true)
+    expect(profileApi.applyPpapProfile).toHaveBeenCalledWith(versionId, projectProfile.id)
+    expect(profileApi.submitPpapForReview).not.toHaveBeenCalled()
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

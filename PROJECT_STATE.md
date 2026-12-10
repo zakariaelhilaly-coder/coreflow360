@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.3A
+
+Le profil contractuel comporte 18 décisions et garde sa version dans chaque dossier concerné. La complétude est calculée sur les preuves approuvées ou publiées déjà liées. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
+
 ## Branche `feature/ppap` — M06.2
 
 La migration PPAP ajoute un brouillon versionné et un catalogue initialisé à la création. Le niveau est conservé. Le profil client et le raccordement de l’élément 7 à une version publiée du Plan restent à livrer. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)

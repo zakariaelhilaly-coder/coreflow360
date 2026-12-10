@@ -1,5 +1,7 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.3A (10 décembre 2026).** Profils client publiés, association à la version documentaire exacte et contrôle de complétude avant vérification. La suite et les arbitrages figurent dans le [rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md).
+
 **Branche `feature/ppap` · M06.2 (10 décembre 2026).** Création transactionnelle du brouillon PPAP et initialisation des 18 catégories. Reprendre avec le profil client applicable et l’assemblage des preuves après revue de [M06.2](docs/propositions/malak/M06_2_creation_ppap.md).
 
 ## Historique de reprise

@@ -14,11 +14,12 @@ import { CustomerSubmission, PpapHistory } from './ppap-delivery'
 import { PpapStatus as Status, ProofDetails } from './ppap-documents'
 import { FaiWorkspace } from './ppap-fai'
 import { PswWorkspace } from './ppap-psw'
+import { PpapProfileAssignment, PpapProfileCatalog } from './ppap-profiles'
 import { getPpapEvidenceStatus, ppapTabKeys, type PpapCreationDraft, type PpapData, type PpapDossier, type PpapProductRow, type PpapProjectRow, type PpapTab } from './ppap-types'
 import './ppap.css'
 import './ppap-submission.css'
 
-type View = 'dashboard' | 'list' | 'create' | 'detail'
+type View = 'dashboard' | 'list' | 'profiles' | 'create' | 'detail'
 const emptyDossiers: PpapDossier[] = []
 
 function normalizeSearch(value: string) {
@@ -39,7 +40,7 @@ function expectedStatus(dossier: PpapDossier) {
 
 function evidenceSummary(dossier: PpapDossier, versionId = dossier.versions.length === 1 ? dossier.versions[0]?.id : undefined) {
   const elements = dossier.elements.filter(element => element.version_id === versionId)
-  if (!elements.length || elements.some(element => element.statut === 'applicabilite_a_definir')) {
+  if (!elements.length || elements.some(element => element.statut === 'applicabilite_a_definir' || element.statut.startsWith('profil_'))) {
     return { available: null, missing: null, notApplicable: null, coverage: null }
   }
   const applicable = elements.filter(element => element.applicabilite)
@@ -81,6 +82,7 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
   const submitting = useRef(false)
   const hasRead = can(context, 'ppap', 'R') || can(context, 'ppap', 'C')
   const hasCreate = can(context, 'ppap', 'C')
+  const canEditProfile = can(context, 'ppap', 'U')
   const canPrepare = hasCreate || can(context, 'ppap', 'U')
   const creationUnavailable = Boolean(data?.previewOnly || data?.unavailable.includes('creation'))
   const creationProjects = data?.projects.filter(project => project.peut_creer !== false &&
@@ -185,6 +187,10 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
       {(['dashboard', 'list'] as const).map(item => <button key={item} type="button" disabled={creating} aria-current={view === item ? 'page' : undefined} className={view === item ? 'is-active' : ''} onClick={() => { setCreated(false); setView(item) }}>
         {item === 'dashboard' ? <Gauge size={16} /> : <FolderKanban size={16} />}{t(item === 'dashboard' ? 'ppapDashboard' : 'ppapList')}
       </button>)}
+      {!data?.previewOnly && <button type="button" disabled={creating} aria-current={view === 'profiles' ? 'page' : undefined}
+        className={view === 'profiles' ? 'is-active' : ''} onClick={() => { setCreated(false); setView('profiles') }}>
+        <BookOpenCheck size={16} />{t('ppapProfiles')}
+      </button>}
     </nav>
 
     {view === 'dashboard' && <>
@@ -223,6 +229,7 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
     {view === 'create' && <CreateForm projects={creationProjects} data={data} draft={draft} setDraft={setDraft}
       hasCreate={hasCreate} checked={validationChecked} errors={validationErrors} submit={submitDraft}
       creating={creating} unavailable={creationUnavailable} failure={creationError} onCancel={() => setView('list')} />}
+    {view === 'profiles' && <PpapProfileCatalog projects={data?.projects ?? []} products={data?.products ?? []} />}
     {view === 'detail' && created && <p role="status" className="ppap-notice">{t('ppapCreated')}</p>}
     {view === 'detail' && created && !selectedDossier && <div role="alert" className="ppap-notice">
       {t('ppapCreatedNotVisible')} <Button type="button" onClick={() => { setLoading(true); setReload(value => value + 1) }}>{t('ppapRetry')}</Button>
@@ -234,7 +241,19 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
       <nav className="ppap-detail-tabs" aria-label={t('ppapDetail')}>{ppapTabKeys.map(key => <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} className={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{t(({ overview: 'ppapOverview', elements: 'ppapElements', requirements: 'ppapRequirements', psw: 'ppapPsw', fai: 'ppapFai', customer: 'ppapCustomerSubmission', history: 'ppapHistory' })[key])}</button>)}</nav>
       {tab === 'overview' && <Overview dossier={selectedDossier} selectedVersionId={selectedVersionId} setSelectedVersionId={setSelectedVersionId} selectedVersion={selectedVersion} />}
       {tab === 'elements' && <Elements key={selectedVersionId} dossier={selectedDossier} versionId={selectedVersionId} setVersionId={setSelectedVersionId} previewOnly={Boolean(data?.previewOnly)} />}
-      {tab === 'requirements' && <Requirements dossier={selectedDossier} versionId={selectedVersionId} data={data} language={i18n.language.startsWith('fr') ? 'fr' : 'en'} />}
+      {tab === 'requirements' && (data?.previewOnly
+        ? <Requirements dossier={selectedDossier} versionId={selectedVersionId} data={data} language={i18n.language.startsWith('fr') ? 'fr' : 'en'} />
+        : <>
+          {selectedDossier.versions.length > 1 && <label className="ppap-version-select">{t('ppapSelectVersion')}
+            <select value={selectedVersionId} onChange={event => setSelectedVersionId(event.target.value)}>
+              <option value="">—</option>
+              {selectedDossier.versions.map(version => <option key={version.id} value={version.id}>v{version.numero} · {displayStatus(version.statut, t)}</option>)}
+            </select>
+          </label>}
+          {selectedVersion ? <PpapProfileAssignment key={selectedVersion.id} version={selectedVersion} project={selectedDossier.projet_id}
+            level={selectedDossier.niveau} writable={canEditProfile} onChanged={() => setReload(value => value + 1)} />
+            : <p>{t('ppapSelectVersion')}</p>}
+        </>)}
       {(tab === 'psw' || tab === 'fai' || tab === 'customer') && selectedDossier.versions.length > 1 &&
         <label className="ppap-version-select ppap-submission-version">{t('ppapSelectVersion')}
           <select value={selectedVersionId} onChange={event => setSelectedVersionId(event.target.value)}>
@@ -276,7 +295,7 @@ function CreateForm({ projects, data, draft, setDraft, hasCreate, checked, error
   const selectedProject = projects.find(project => project.id === draft.projet_id)
   const product = data?.products.find(item => item.id === selectedProject?.produit_id)
   return <Card className="ppap-form-card"><CardContent><div className="ppap-panel-heading"><h2>{t('ppapCreate')}</h2><LockKeyhole /></div>
-    <div className="ppap-notice"><CircleAlert size={17} /><span>{t(unavailable ? 'ppapRpcUnavailable' : 'ppapRequirementsPending')}</span></div>
+    <div className="ppap-notice"><CircleAlert size={17} /><span>{t(unavailable ? 'ppapRpcUnavailable' : 'ppapProfileAfterCreation')}</span></div>
     {!hasCreate && <p role="alert" className="ppap-error-inline">{t('ppapNoPermission')}</p>}
     {failure && <p role="alert" className="ppap-error-inline">{t(failure)}</p>}
     <form onSubmit={event => { event.preventDefault(); void submit() }} noValidate>
