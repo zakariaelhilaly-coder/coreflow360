@@ -1,6 +1,6 @@
 # Mission 012 — Mobile, Smart QR et Offline First
 
-La branche `feature/mobile-offline` part de `feature/quality-command-center@3ed8fe1`. La PR 012 cible la branche de la PR #11. Le plan de Malak et APQP ont été chargés uniquement dans un assemblage local. Aucun accès Supabase distant et aucune intégration de PR.
+La branche `feature/mobile-offline` part de `feature/quality-command-center@3ed8fe1`. La PR 012 cible la branche de la PR #11. Le Plan M05.8B à 9ad6ac3 et APQP à f6f17c6 ont été chargés uniquement dans un assemblage local. Aucun accès Supabase distant et aucune intégration de PR.
 
 ## Audit et livraison
 
@@ -52,8 +52,8 @@ CDC p. 4–6 et V0.5 sections S03, S04, S07, stockage local et critères de rece
 
 ## Résultats locaux
 
-- Vitest 85/85 sur 16 fichiers. Le candidat local avec Plan et APQP passe 116/116 sur 20 fichiers. Lint et build réussis. L’assemblage maintient les deux avertissements React préexistants du Plan.
-- PostgreSQL 17.12 valide la projection mobile, la preuve exacte, le refus anonyme et suspendu, et l’isolation. Les suites MSA, SPC, contrat avec le vrai candidat Plan et APQP passent. La confirmation, le rejeu de l’UUID et l’outbox sont couverts par les suites SPC existantes.
+- Vitest 85/85 sur 16 fichiers. Le candidat local avec Plan M05.8B et APQP passe 116/116 sur 20 fichiers. Lint et build réussis. L’assemblage maintient les deux avertissements React préexistants du Plan.
+- PostgreSQL 17.12 valide la projection mobile, la preuve exacte, le refus anonyme et suspendu, et l’isolation. Les suites M05.8B, MSA, SPC, contrat appliqué puis Plan 20261210000500, APQP et Intelligence passent dans l’ordre réel des migrations. La confirmation, le rejeu de l’UUID et l’outbox sont couverts par les suites SPC existantes.
 - Chrome à 390 px valide le passeport et la caméra sur flux virtuel, le refus de preuve manquante ou expirée, la saisie en coupure, le redémarrage du coffre, la confirmation fictive et FR/EN. La démo ne requiert aucun réseau externe.
-- PWA installée par Chrome dans un profil isolé. Hors réseau, navigation froide vers l’atelier redirigée vers l’écran public de connexion. Les seize fichiers du cache appartenaient à l’application publique. Les sondes de ressources privées et d’authentification sont restées hors cache.
+- PWA installée par Chrome dans un profil isolé. Après redémarrage complet du navigateur et hors réseau, navigation froide vers l’atelier redirigée vers l’écran public de connexion. Les seize fichiers du cache appartenaient à l’application publique. Les sondes de ressources privées et d’authentification sont restées hors cache.
 - Capacitor sync et Gradle assembleDebug exécutés séparément et réussis. Le paquet debug est signé, compileSdk 36, targetSdk 36, minSdk 24. APK local sous `android/app/build/outputs/apk/debug/app-debug.apk`, 5 511 776 octets, SHA-256 `1046235ca5f6c93fdb16735df480ee7f37401f6f8128127712611a8b9ea1c615`.
