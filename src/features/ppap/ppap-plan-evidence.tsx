@@ -58,9 +58,22 @@ export function PpapPlanEvidence({ version, writable, onChanged }: { version: st
         setChecked(undefined)
         onChanged()
       } else {
-        setChecked(projection.parse(await rpc('ppap_plan7_lire', args)))
+        const data = projection.parse(await rpc('ppap_plan7_lire', args))
+        if (!data.modifiable || !data.options.some(option => option.id === document)) {
+          setPlan(data)
+          setDocument('')
+          setChecked(undefined)
+        } else {
+          setPlan(previous => previous && { ...previous, options: data.options })
+          setChecked(data)
+        }
       }
-    } catch {
+    } catch (cause) {
+      if (typeof cause === 'object' && cause !== null && 'code' in cause &&
+          (cause.code === '42501' || cause.code === 'PGRST301' || cause.code === 'PGRST303')) {
+        setPlan(undefined)
+        setDocument('')
+      }
       setChecked(undefined)
       setError(true)
     } finally {

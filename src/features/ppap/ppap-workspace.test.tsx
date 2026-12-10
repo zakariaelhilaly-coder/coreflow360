@@ -566,6 +566,32 @@ describe('PPAPWorkspace', () => {
     })
   })
 
+  it.each(['mandate', 'source', 'permission'])('retire les options périmées de l’élément 7 (%s)', async denial => {
+    const { default: i18n } = await import('@/i18n')
+    const draft = dossier('plan7', 'PPAP-PLAN', 'brouillon', 3, 0)
+    draft.elements[6] = { ...draft.elements[6]!, statut: 'profil_soumettre' }
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draft] })
+    const document = '77777777-7777-4777-8777-777777777777'
+    const options = [{ id: document, libelle: 'Plan A' }]
+    profileApi.rpc.mockImplementation(async (_rpcName, args) => {
+      if (!args.p_production) return { etat: 'selection_absente', options, modifiable: true }
+      if (denial === 'permission') throw { code: '42501' }
+      if (denial === 'source') return { etat: 'source_invisible', options: [], modifiable: true }
+      return { etat: 'mandat_absent', options, modifiable: false }
+    })
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP-PLAN/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapElements') }))
+    fireEvent.change(await screen.findByLabelText(i18n.t('ppapPlan7Document')), { target: { value: document } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapPlan7Production')), { target: { value: '2026-12-10T12:00' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapPlan7Offset')), { target: { value: '+01:00' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPlan7Check') }))
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Plan A' })).toBeNull())
+    const attach = screen.queryByRole('button', { name: i18n.t('ppapPlan7Attach') })
+    if (denial === 'source') expect(attach?.hasAttribute('disabled')).toBe(true)
+    else expect(attach).toBeNull()
+  })
+
   it('masque les métadonnées d’une preuve invisible dans un dossier soumis', async () => {
     const submitted = dossier('m063b-submitted', 'PPAP soumis', 'verification', 3, 1)
     submitted.elements[0] = { ...submitted.elements[0]!, statut: 'profil_soumettre' }
