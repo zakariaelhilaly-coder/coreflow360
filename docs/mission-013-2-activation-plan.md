@@ -105,6 +105,15 @@ Les fixtures doivent être sélectionnées ou saisies via les parcours normaux d
 
 Les quatre modes du script ont été vérifiés avec des réponses Auth/PostgREST simulées. Le passage Cloud attend la session administrateur et les références du périmètre fictif.
 
+### Préparation Atlas
+
+Aya a confirmé les 29 migrations et identifié les fixtures Atlas disponibles. Le manifeste local `auth-0132.json` contient les UUID du site et des deux projets. Les sept adresses contrôlées restent à renseigner. Le périmètre comprend une PFMEA approuvée, deux études MSA, trois configurations SPC et un poste.
+
+- `inviter-utilisateur` a été déployée exclusivement sur `q-nexus-test`. La CLI confirme la version 1, le statut `ACTIVE` et `verify_jwt=True`.
+- Les paramètres `QNEXUS_EMAIL_INVITES` et `NEXQUAL_APP_URL` sont absents. Attendre la confirmation du domaine HTTPS de recette autorisé pour `/invitation` avant d’activer le parcours.
+- L’administrateur applicatif Atlas doit retrouver une identité Auth confirmée et non bannie portant le même UUID, via l’administration Auth autorisée. Si l’identité manque, valider le parcours de bootstrap prévu pour ce compte avant de provisionner les acteurs.
+- Le poste est exposé en lecture aux rôles applicatifs dans le schéma déployé. Aucun parcours d’écriture applicatif existant n’a été identifié pour le deuxième poste R06. Attendre le parcours autorisé ou un autre poste Atlas déjà autorisé. Aucun accès privilégié utilisé pour insérer la fixture.
+
 ## Préparation de la mission 013.3
 
 GitHub affiche la PR #3 ouverte, hors brouillon et fusionnable à la tête `2002f11` vers `develop@54e935b`. La tête ajoute uniquement un rapport local au candidat de recette `9ad6ac3`. [PR #3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3) · [Rapport M05.9B de Malak](https://github.com/zakariaelhilaly-coder/coreflow360/blob/2002f11dfbc4cc7c23ff8c4bf0608493a4b09dbd/docs/propositions/malak/M05_9B_recette_finale_plan.md)

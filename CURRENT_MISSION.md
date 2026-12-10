@@ -26,3 +26,5 @@ Les deux migrations sont appliquées et les 29 versions vérifiées. Reprendre �
 Clôture prioritaire. Faire créer les acteurs de recette par un administrateur autorisé, puis exécuter R01–R06. Récupérer le candidat intégré dès sa publication et comparer les écarts bloquants. [Plan 013.3](docs/mission-013-3-cloture.md)
 
 Le script de provisionnement utilise l’administration Q-NEXUS. Reprendre avec la session administrateur et le manifeste local des sept acteurs. [Déblocage Auth](docs/mission-013-2-activation-plan.md#déblocage-des-comptes-et-des-données)
+
+Atlas est renseigné dans le manifeste privé. La fonction d’invitation est déployée sur `q-nexus-test`, avec JWT obligatoire. L’identité Auth de l’administrateur, le domaine de redirection autorisé et le second poste de recette restent à confirmer.
