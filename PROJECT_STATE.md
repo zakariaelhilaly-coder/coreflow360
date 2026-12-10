@@ -1,5 +1,39 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.7A
+
+Recette locale du dossier et de son historique, avec concurrence et révocation, réussie. Vitest 80/80 et 12 suites PostgreSQL réussies. Deux suites historiques ont échoué sur cette composition, pour un décompte RLS obsolète et une dépendance Plan absente. La démonstration distingue l’aperçu isolé, les fonctions PostgreSQL et la future recette intégrée. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)
+
+## Branche `feature/ppap` — M06.6A
+
+Les contrats de raccordement et les scénarios communs sont documentés. Le résolveur Plan de la PR #3 choisit une publication par document et date d’effet. Les PR #3, #8 et #10 sont ouvertes vers `develop`. La #11 cible la branche de la #10. La recette de non-régression PPAP locale a réussi. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+
+## Branche `feature/ppap` — M06.5B
+
+Préparation du partage par version exacte, avec manifeste immuable et révocation auditée. Aucun accès client n’est créé. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+
+## Branche `feature/ppap` — M06.5A
+
+Les formulaires FAI sont enregistrés par version exacte du dossier PPAP et restent consultables après soumission. Le rendu demeure provisoire. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
+
+## Branche `feature/ppap` — M06.4
+
+Le PSW fixe les données, le profil et les références lors de la soumission. Les décisions internes utilisent le workflow du dossier. La publication officielle reste bloquée. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+
+## Branche `feature/ppap` — M06.3B
+
+Les preuves PPAP utilisent les UUID documentaires exacts. Les dossiers soumis conservent les états des preuves relevés lors de la vérification. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+
+## Branche `feature/ppap` — M06.3A
+
+Le profil contractuel comporte 18 décisions et garde sa version dans chaque dossier concerné. La complétude est calculée sur les preuves approuvées ou publiées déjà liées. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
+
+## Branche `feature/ppap` — M06.2
+
+La migration PPAP ajoute un brouillon versionné et un catalogue initialisé à la création. Le niveau est conservé. Le profil client et le raccordement de l’élément 7 à une version publiée du Plan restent à livrer. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+
+La recette PostgreSQL 17.12 sur base jetable a chargé les 29 migrations et exécuté six suites. L’essai Auth/PostgREST de bout en bout reste à faire.
+
 État après intégration du 9 décembre 2026. Vérifier la tête distante avec `git ls-remote origin refs/heads/develop`.
 
 | Référence | État vérifié |

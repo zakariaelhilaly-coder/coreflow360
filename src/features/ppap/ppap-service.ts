@@ -1,9 +1,12 @@
 import { z } from 'zod'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { AccessContext } from '@/services/permissions/access'
+import type { AdministrationDatabase } from '@/types/administration.types'
+import type { Json } from '@/types/database.types'
 import type { PpapApproval, PpapData, PpapDossier, PpapDocumentRow, PpapElementRow, PpapProductRow, PpapProjectRow, PpapProof, PpapProofRow, PpapVersionRow } from './ppap-types'
 
-const projectSchema = z.object({ id: z.guid(), entreprise_id: z.guid(), site_id: z.guid(), produit_id: z.guid(), client: z.string(), statut: z.string() })
+const projectSchema = z.object({ id: z.guid(), entreprise_id: z.guid(), site_id: z.guid(), produit_id: z.guid(), client: z.string(), statut: z.string(), peut_creer: z.boolean().optional() })
 const productSchema = z.object({ id: z.guid(), reference: z.string(), designation: z.string() })
 const documentSchema = z.object({ id: z.guid(), projet_id: z.guid(), type: z.string(), libelle: z.string() })
 const versionSchema = z.object({ id: z.guid(), document_id: z.guid(), projet_id: z.guid(), numero: z.number().int(), statut: z.string(), fichier: z.string().nullable() })
@@ -15,10 +18,23 @@ const approvalSchema = z.object({
   id: z.guid(), etape: z.enum(['verification', 'approbation']), decision: z.enum(['accepte', 'refuse']),
   date_decision: z.iso.datetime({ offset: true }),
 })
+const creationInput = z.object({
+  projectId: z.guid(), requestId: z.uuid(), reference: z.string().trim().min(1).max(160),
+  level: z.number().int().min(1).max(5), reason: z.string().trim().max(4000),
+})
+const creationResult = z.object({ dossier: z.guid(), version: z.guid() })
+type PpapDatabase = {
+  public: Omit<AdministrationDatabase['public'], 'Functions'> & {
+    Functions: AdministrationDatabase['public']['Functions'] & {
+      ppap_projets: { Args: { p_entreprise: string; p_site: string; p_projet?: string }; Returns: PpapProjectRow[] }
+      ppap_creer: { Args: { p_projet: string; p_demande: string; p_reference: string; p_niveau: number; p_motif: string }; Returns: Json }
+    }
+  }
+}
 
 function getClient() {
   if (!supabase) throw new Error('unconfigured')
-  return supabase
+  return supabase as unknown as SupabaseClient<PpapDatabase>
 }
 
 function throwIfError(result: { error: { message: string } | null }) {
@@ -27,18 +43,22 @@ function throwIfError(result: { error: { message: string } | null }) {
 
 export async function loadPPAP(context: AccessContext): Promise<PpapData> {
   const db = getClient()
-  const projectQuery = db.from('projet').select('id,entreprise_id,site_id,produit_id,client,statut')
-    .eq('entreprise_id', context.entreprise_id).eq('site_id', context.site_id)
-  const scopedProjects = context.projet_id
-    ? projectQuery.eq('id', context.projet_id)
-    : projectQuery
-  const projectResult = await scopedProjects.order('client')
+  const scoped = await db.rpc('ppap_projets', {
+    p_entreprise: context.entreprise_id, p_site: context.site_id, p_projet: context.projet_id ?? undefined,
+  })
+  const creationUnavailable = scoped.error?.code === 'PGRST202'
+  let projectResult = scoped
+  if (creationUnavailable) {
+    const query = db.from('projet').select('id,entreprise_id,site_id,produit_id,client,statut')
+      .eq('entreprise_id', context.entreprise_id).eq('site_id', context.site_id)
+    if (context.projet_id) query.eq('id', context.projet_id)
+    projectResult = await query.order('client')
+  }
   throwIfError(projectResult)
-  const projects = projectSchema.array().parse(projectResult.data ?? []) as PpapProjectRow[]
+  const projects = projectSchema.array().parse(projectResult.data ?? [])
+  const unavailable = creationUnavailable ? ['creation'] : []
 
-  // Project RLS currently permits project reads through APQP, plan, or SPC.
-  // Do not broaden that policy here: if it hides the scoped project, report it.
-  if (!projects.length) return { dossiers: [], projects, products: [], unavailable: ['project_scope'] }
+  if (!projects.length) return { dossiers: [], projects, products: [], unavailable: [...unavailable, 'project_scope'] }
 
   const projectIds = projects.map(project => project.id)
   const productIds = [...new Set(projects.map(project => project.produit_id))]
@@ -129,11 +149,22 @@ export async function loadPPAP(context: AccessContext): Promise<PpapData> {
     projects,
     products,
     unavailable: [
+      ...unavailable,
       ...(products.length < productIds.length ? ['products'] : []),
       ...(documents.length < dossiers.length ? ['documents'] : []),
       ...(linkedVersionsResult.error || linkedDocumentsResult.error ? ['proof_documents'] : []),
     ],
   }
+}
+
+export async function createPPAP(input: z.input<typeof creationInput>) {
+  const request = creationInput.parse(input)
+  const { data, error } = await getClient().rpc('ppap_creer', {
+    p_projet: request.projectId, p_demande: request.requestId, p_reference: request.reference,
+    p_niveau: request.level, p_motif: request.reason,
+  })
+  if (error) throw error
+  return creationResult.parse(data)
 }
 
 /** The approbation RLS policy inherits the exact document version's read scope. */

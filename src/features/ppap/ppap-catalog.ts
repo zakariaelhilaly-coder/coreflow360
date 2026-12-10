@@ -32,11 +32,24 @@ export const ppapElements: readonly PpapElementDefinition[] = [
 
 export const ppapElementByNumber = new Map(ppapElements.map(element => [element.number, element]))
 
+export const proofStateLabels = {
+  valide: 'ppapProofLinked',
+  invalide: 'ppapInvalidProof',
+  invisible: 'ppapProofHidden',
+  obsolete: 'ppapProofObsolete',
+  plan_en_attente: 'ppapProofPlanPending',
+  psw_en_attente: 'ppapPswProofPending',
+} as const
+
 export const ppapStatusLabels: Readonly<Record<string, string>> = {
   brouillon: 'ppapInPreparation', verification: 'ppapInReview', approuve: 'ppapStatusApproved', publie: 'ppapPublished',
   preuve_liee: 'ppapProofLinked', a_fournir: 'ppapToProvide', non_applicable: 'ppapNotApplicableShort',
   preuve_invalide: 'ppapInvalidProof', invalide: 'ppapInvalidProof', preuve_a_verifier: 'ppapProofToVerify',
   unknown: 'ppapElementUnavailable', refuse: 'ppapRefused',
+  applicabilite_a_definir: 'ppapApplicabilityPending',
+  preuve_invisible: 'ppapProofHidden',
+  preuve_obsolete: 'ppapProofObsolete',
+  plan_en_attente: 'ppapProofPlanPending',
 }
 
 export function displayPpapStatus(value: string, t: TFunction) {

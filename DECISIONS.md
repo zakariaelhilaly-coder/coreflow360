@@ -1,5 +1,40 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.7A
+
+- L’approbation interne exercée en recette conserve ses décisions de workflow. Les PDF de démonstration portent leurs mentions de brouillon ou de FAI provisoire. La recette combinée et les gardes des actions officielles restent liées aux décisions d’intégration identifiées en M06.6A. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)
+
+## Branche `feature/ppap` — M06.6A
+
+- La date métier PPAP et la sélection du document Plan restent à valider. Le choix explicite parmi les documents éligibles est une proposition. Le verdict PPAP doit rester la référence de complétude et les liens Digital Thread servent à l’analyse d’impact. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+
+## Branche `feature/ppap` — M06.5B
+
+- Les manifestes préparés sont internes et ne créent aucun droit documentaire. La décision client possède un contrat append-only distinct, verrouillé tant que le mandat et la transmission officielle ne sont pas validés. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+
+## Branche `feature/ppap` — M06.5A
+
+- Le FAI est conservé par version PPAP et figé par le workflow du dossier. Les références documentaires et APQP sont explicites. Le FAI provisoire ne compte pas comme preuve PPAP. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
+
+## Branche `feature/ppap` — M06.4
+
+- Le PSW partage le workflow documentaire de sa version PPAP. Les décisions internes restent traçables sans signature. La publication et la recevabilité du PSW en catégorie 18 attendent le contrat officiel. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+
+## Branche `feature/ppap` — M06.3B
+
+- Une révision approuvée ou publiée plus récente du même document rend le lien obsolète en brouillon. Les états sont immuables après la vérification. La visibilité est évaluée selon les droits actuels du lecteur. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+
+## Branche `feature/ppap` — M06.3A
+
+- Les profils publiés sont propres au projet, au client et au niveau. L’association version documentaire-profil est figée. Les deux catégories de preuves obligatoires entrent dans la complétude documentaire. Les N/A nécessitent une justification. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
+
+## Branche `feature/ppap` — M06.2
+
+- Le rejeu d’une création PPAP est indexé par acteur et UUID de demande. Les droits sont revérifiés à chaque essai.
+- Le niveau seul ne détermine pas l’applicabilité. Le nouveau brouillon conserve les 18 catégories en attente et le workflow bloque la vérification. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+
+## Historique
+
 | Décision | Conséquence et preuve |
 |---|---|
 | Moteur Python officiel pour le MSA | Les jeux et le moteur TypeScript de Malak servent à la comparaison. Les écarts d₂ et κ restent documentés dans la [PR #6](https://github.com/zakariaelhilaly-coder/coreflow360/pull/6). |

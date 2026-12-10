@@ -1,5 +1,23 @@
 # Tâches
 
+## Branche `feature/ppap` — M06.2
+
+- [x] Créer un dossier, sa version 1 et les 18 catégories dans une transaction. [Rapport M06.2](docs/propositions/malak/M06_2_creation_ppap.md)
+- [x] M06.3A · Profils client versionnés, décisions contractuelles, complétude et garde de vérification. [Rapport M06.3A](docs/propositions/malak/M06_3A_profils_ppap.md)
+- [x] M06.3B · Rechercher et assembler par sélection les preuves existantes, qualifier l’obsolescence et figer l’état à la soumission. [Rapport M06.3B](docs/propositions/malak/M06_3B_preuves_ppap.md)
+- [x] M06.4 · Préparer, versionner et recetter le PSW non signé et les décisions internes. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)
+- [x] M06.5A · Persister et recetter les trois formulaires FAI provisoires. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
+- [x] M06.5B · Préparer et recetter les manifestes internes et isoler le contrat des décisions client. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+- [x] M06.6A · Relever les contrats distants et préparer la recette d’intégration. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+- [x] M06.7A · Rejouer le parcours interne PPAP, vérifier FR/EN et les rendus, et préparer la démonstration. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md) · [Démonstration](docs/propositions/malak/M06_7A_scenario_demo_ppap.md)
+- [ ] Rejouer les scénarios B01–B04 avec Aya après assemblage de la composition intégrée.
+- [ ] Confirmer avec Aya la date métier et le choix du document Plan, puis aligner le contrôle des preuves PPAP du Digital Thread sur le verdict serveur.
+- [ ] Valider le mandat et les droits client, les états de décision et les preuves acceptées après publication du PSW.
+- [ ] Confirmer l’édition EN9102, le gabarit, les signatures et la recevabilité comme preuve PPAP.
+- [ ] Valider avec Aya le gabarit, la signature, les signataires et l’ordonnancement de la catégorie 18 avant publication officielle.
+- [ ] Valider les correspondances automatiques et les règles documentaires spécialisées par catégorie.
+- [ ] Raccorder l’élément 7 à la version documentaire exacte du Plan publié et recetter le parcours Auth/PostgREST.
+
 ## Terminées
 
 - SPC · sept cartes, saisie atelier, confirmation serveur, alertes, corrections et démonstration isolée. [PR #5](https://github.com/zakariaelhilaly-coder/coreflow360/pull/5).
