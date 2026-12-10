@@ -8,8 +8,8 @@
 | Restauration de la sauvegarde Cloud | Réussie dans `supabase/postgres:17.12.0.006` avec les quatre extensions de l’archive, dont `supabase_vault`. |
 | Historique Cloud | Les 27 versions du reçu, de la base restaurée et du candidat Plan concordent exactement. |
 | Données, rôles et RLS | 117 jeux de données comparés par empreinte des lignes, états des séquences identiques, 16 rôles avec attributs et appartenances concordants, 76 définitions de politiques identiques sur une base comptant 98 tables sous RLS. |
-| Storage | Métadonnées des neuf objets vérifiées dans la base restaurée. Téléchargement manuel des contenus binaires en cours. |
-| Dry-run Cloud | Commande prête. Aucune intervention distante durant la restauration Docker. |
+| Storage | 9 fichiers sur 9 conformes à l’inventaire Cloud par taille et ETag. SHA-256 et manifeste privés enregistrés. Reçu Storage généré. |
+| Dry-run Cloud | Reçus de restauration Docker et Storage vérifiés. Commande Session Pooler prête, en attente du résultat de la saisie locale masquée. |
 
 Le worktree contient 29 migrations. Les deux seules migrations attendues après les 27 versions de référence sont, dans l’ordre, `20261210000400_msa_plan_contract.sql` puis `20261210000500_plan_surveillance.sql`. Aucune migration distante appliquée. [Recette M05.8B](propositions/malak/M05_8B_finalisation.md) · [Coordination sur la branche Mobile](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3a40311/docs/coordination-malak.md)
 

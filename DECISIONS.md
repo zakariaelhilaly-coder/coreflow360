@@ -29,3 +29,5 @@ Le dry-run est conditionné à un historique exact de 27 versions et à la véri
 Conserver la sauvegarde existante. Le dry-run reste conditionné aux preuves Storage et de restauration complète.
 
 Restauration sur l’image Supabase PostgreSQL 17 dans un conteneur local sans réseau, avec montage de l’archive en lecture seule.
+
+Le reçu Storage privé atteste les neuf correspondances de tailles et d’ETags et conserve les SHA-256 pour les contrôles ultérieurs.

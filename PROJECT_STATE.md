@@ -32,3 +32,5 @@ Le worktree de recette Plan part de `9ad6ac3`. Créneau exclusif et liaison q-ne
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
 Sauvegarde Cloud confirmée, trois SHA-256 concordants. Restauration Docker réussie avec 27 migrations et neuf métadonnées Storage vérifiées.
+
+Les neuf fichiers Storage sont conformes et leur reçu privé est généré. Le dry-run reste à confirmer.
