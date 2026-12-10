@@ -16,6 +16,7 @@ const { loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP } = vi.hoiste
 vi.mock('@/features/ppap/ppap-service', () => ({ loadPPAP, loadPPAPApprovals, downloadPPAPProof, createPPAP }))
 
 const profileApi = vi.hoisted(() => ({
+  rpc: vi.fn(),
   loadPpapProfiles: vi.fn(), loadPpapCompleteness: vi.fn(), publishPpapProfile: vi.fn(),
   applyPpapProfile: vi.fn(),
   loadPpapProofStates: vi.fn(), searchPpapProofs: vi.fn(), changePpapProof: vi.fn(),
@@ -127,6 +128,7 @@ describe('PPAPWorkspace', () => {
     downloadPPAPProof.mockReset()
     createPPAP.mockReset()
     profileApi.loadPpapProfiles.mockReset().mockResolvedValue({ profils: [], peut_publier: false })
+    profileApi.rpc.mockReset().mockResolvedValue({ etat: 'plan_en_attente' })
     profileApi.loadPpapCompleteness.mockReset().mockResolvedValue(null)
     profileApi.publishPpapProfile.mockReset()
     profileApi.applyPpapProfile.mockReset()
@@ -522,7 +524,7 @@ describe('PPAPWorkspace', () => {
     open({ ...context, droits: ['ppap:R', 'ppap:U'] })
     fireEvent.click(await screen.findByRole('button', { name: /PPAP-TEST/ }))
     fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapElements') }))
-    expect(screen.getByText(i18n.t('ppapProofPlanExplanation'))).toBeTruthy()
+    expect(await screen.findByText(i18n.t('ppapPlan7_plan_en_attente'))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofManage') }))
     fireEvent.change(screen.getByLabelText(i18n.t('ppapProofSearch')), { target: { value: 'contrat' } })
     fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapProofSearchAction') }))
@@ -534,6 +536,34 @@ describe('PPAPWorkspace', () => {
     expect(profileApi.searchPpapProofs).toHaveBeenCalledWith(draft.elements[0]!.id, 'contrat', 0)
     expect(profileApi.changePpapProof.mock.calls[0]).toEqual([draft.elements[0]!.id, candidate.id, true, expect.any(String)])
     expect(profileApi.changePpapProof.mock.calls[1]).toEqual(profileApi.changePpapProof.mock.calls[0])
+  })
+
+  it.each(['fr', 'en'])('confirme la version Plan exacte avec sa date et son décalage (%s)', async language => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    const draft = dossier('plan7', 'PPAP-PLAN', 'brouillon', 3, 0)
+    draft.elements[6] = { ...draft.elements[6]!, statut: 'profil_soumettre' }
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined, dossiers: [draft] })
+    const document = '77777777-7777-4777-8777-777777777777'
+    const published = '88888888-8888-4888-8888-888888888888'
+    const options = [{ id: document, libelle: 'Plan A' }]
+    profileApi.rpc.mockImplementation(async (rpcName, args) => {
+      if (rpcName === 'ppap_plan7_associer') return null
+      if (args.p_production) return { etat: 'valide', options, modifiable: true, version_id: published, date_effet: '2026-12-10T11:00:00+00:00' }
+      return { etat: 'selection_absente', options, modifiable: true }
+    })
+    open({ ...context, droits: ['ppap:R', 'ppap:U'] })
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP-PLAN/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapElements') }))
+    fireEvent.change(await screen.findByLabelText(i18n.t('ppapPlan7Document')), { target: { value: document } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapPlan7Production')), { target: { value: '2026-12-10T12:00' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapPlan7Offset')), { target: { value: '+01:00' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPlan7Check') }))
+    expect(await screen.findByText(published)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapPlan7Attach') }))
+    expect(profileApi.rpc).toHaveBeenCalledWith('ppap_plan7_associer', {
+      p_version: versionId, p_document: document, p_production: '2026-12-10T12:00+01:00', p_attendue: published,
+    })
   })
 
   it('masque les métadonnées d’une preuve invisible dans un dossier soumis', async () => {

@@ -10,6 +10,8 @@
 - [x] M06.5B · Préparer et recetter les manifestes internes et isoler le contrat des décisions client. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
 - [x] M06.6A · Relever les contrats distants et préparer la recette d’intégration. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
 - [x] M06.7A · Rejouer le parcours interne PPAP, vérifier FR/EN et les rendus, et préparer la démonstration. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md) · [Démonstration](docs/propositions/malak/M06_7A_scenario_demo_ppap.md)
+- [x] M06.6B · Exercer le résolveur Plan et le gel de l’élément 7 sur PostgreSQL local composé. [Rapport M06.6B](docs/propositions/malak/M06_6B_element7_plan.md)
+- [ ] Valider avec Aya le canal de désignation et de révocation des responsables PPAP, puis exécuter la recette Auth/PostgREST et la recette de navigation intégrée.
 - [ ] Rejouer les scénarios B01–B04 avec Aya après assemblage de la composition intégrée.
 - [ ] Confirmer avec Aya la date métier et le choix du document Plan, puis aligner le contrôle des preuves PPAP du Digital Thread sur le verdict serveur.
 - [ ] Valider le mandat et les droits client, les états de décision et les preuves acceptées après publication du PSW.

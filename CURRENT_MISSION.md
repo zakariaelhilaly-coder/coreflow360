@@ -1,5 +1,7 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.6B (10 décembre 2026).** L’élément 7 a été raccordé et exercé sur la composition PostgreSQL locale. La désignation du responsable PPAP reste à gouverner. Publication et fusion en attente d’autorisation explicite. [Rapport M06.6B](docs/propositions/malak/M06_6B_element7_plan.md)
+
 **Branche `feature/ppap` · M06.7A (10 décembre 2026).** Parcours interne rejoué localement, vues FR/EN et PDF PSW/FAI vérifiés. Reprendre la recette combinée avec Aya après validation du contrat de l’élément 7. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md) · [Démonstration](docs/propositions/malak/M06_7A_scenario_demo_ppap.md)
 
 **Branche `feature/ppap` · M06.6A (10 décembre 2026).** Contrats Plan, Digital Thread et Command Center vérifiés sur les PR #3, #10 et #11. La prochaine étape est de valider avec Aya la date métier et la sélection du document Plan, puis de recetter l’assemblage local. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)

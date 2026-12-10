@@ -71,6 +71,8 @@ type ProfileRpc = {
   ppap_partages_lire: { p_version: string }
   ppap_partage_preparer: { p_version: string; p_destinataire: string; p_expiration: string; p_choix: Json; p_demande: string }
   ppap_partage_revoquer: { p_partage: string; p_motif: string }
+  ppap_plan7_lire: { p_version: string; p_document?: string; p_production?: string }
+  ppap_plan7_associer: { p_version: string; p_document: string; p_production: string; p_attendue: string }
 }
 
 export async function rpc<Name extends keyof ProfileRpc>(name: Name, args: ProfileRpc[Name]) {

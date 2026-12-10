@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { can, type AccessContext } from '@/services/permissions/access'
 import { createPPAP, loadPPAP } from '@/features/ppap/ppap-service'
 import { displayPpapStatus as displayStatus, ppapElementByNumber, ppapElements, ppapLevelGuidance, proofStateLabels } from './ppap-catalog'
+import { PpapPlanEvidence } from './ppap-plan-evidence'
 import { CustomerSubmission, PpapHistory } from './ppap-delivery'
 import { PpapStatus as Status, ProofDetails } from './ppap-documents'
 import { FaiWorkspace } from './ppap-fai'
@@ -383,7 +384,7 @@ function Elements({ dossier, versionId, setVersionId, previewOnly, writable, onC
       ? proofStatusPriority.find(([state]) => [...proofStates.values()].includes(state))?.[1]
       : undefined
     const managed = element?.statut.startsWith('profil_')
-    const planPending = Boolean(draft && managed && element?.applicabilite && definition.number === 7)
+    const planPending = Boolean(draft && managed && element?.applicabilite && definition.number === 7 && !element.proofs.length)
     const pswPending = Boolean(draft && managed && element?.applicabilite && definition.number === 18)
     const evidenceStatus = planPending ? 'plan_en_attente' : pswPending ? 'psw_en_attente' : serverStatus ?? getPpapEvidenceStatus(element)
     return { definition, element, evidenceStatus, managed, planPending, pswPending, proofStates }
@@ -408,7 +409,8 @@ function Elements({ dossier, versionId, setVersionId, previewOnly, writable, onC
               <span>{t('ppapApplicability')} · {element.applicabilite ? t('ppapApplicable') : t('ppapNotApplicableShort')}</span>
               {!element.applicabilite && <p>{t('ppapReason')} · {element.justification || t('ppapUnavailable')}</p>}
             </div>
-            {planPending && <p>{t('ppapProofPlanExplanation')}</p>}
+            {definition.number === 7 && !previewOnly && element?.applicabilite &&
+              <PpapPlanEvidence version={versionId} writable={draft && writable} onChanged={() => { setRefresh(value => value + 1); onChanged() }} />}
             {editing === element.id && !previewOnly && writable && draft && managed
               ? <PpapEvidenceEditor key={element.id} element={element} states={proofStates} onChanged={() => {
                 setRefresh(value => value + 1)

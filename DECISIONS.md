@@ -1,5 +1,9 @@
 # Décisions
 
+## Mission 013 — M06.6B
+
+- La production représentative fixe l’instant métier. Le document Plan est choisi explicitement. Production est le type par défaut. Toute exception est liée au profil client exact. La désignation du responsable reste distincte des permissions PPAP applicatives. [Décisions Malak–Aya](docs/propositions/malak/M013_decisions_coordination_aya.md)
+
 ## Branche `feature/ppap` — M06.7A
 
 - L’approbation interne exercée en recette conserve ses décisions de workflow. Les PDF de démonstration portent leurs mentions de brouillon ou de FAI provisoire. La recette combinée et les gardes des actions officielles restent liées aux décisions d’intégration identifiées en M06.6A. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)
