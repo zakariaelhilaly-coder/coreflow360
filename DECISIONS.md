@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.7A
+
+- L’approbation interne exercée en recette conserve ses décisions de workflow. Les PDF de démonstration portent leurs mentions de brouillon ou de FAI provisoire. La recette combinée et les gardes des actions officielles restent liées aux décisions d’intégration identifiées en M06.6A. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)
+
 ## Branche `feature/ppap` — M06.6A
 
 - La date métier PPAP et la sélection du document Plan restent à valider. Le choix explicite parmi les documents éligibles est une proposition. Le verdict PPAP doit rester la référence de complétude et les liens Digital Thread servent à l’analyse d’impact. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)

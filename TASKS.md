@@ -9,6 +9,8 @@
 - [x] M06.5A · Persister et recetter les trois formulaires FAI provisoires. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
 - [x] M06.5B · Préparer et recetter les manifestes internes et isoler le contrat des décisions client. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
 - [x] M06.6A · Relever les contrats distants et préparer la recette d’intégration. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
+- [x] M06.7A · Rejouer le parcours interne PPAP, vérifier FR/EN et les rendus, et préparer la démonstration. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md) · [Démonstration](docs/propositions/malak/M06_7A_scenario_demo_ppap.md)
+- [ ] Rejouer les scénarios B01–B04 avec Aya après assemblage de la composition intégrée.
 - [ ] Confirmer avec Aya la date métier et le choix du document Plan, puis aligner le contrôle des preuves PPAP du Digital Thread sur le verdict serveur.
 - [ ] Valider le mandat et les droits client, les états de décision et les preuves acceptées après publication du PSW.
 - [ ] Confirmer l’édition EN9102, le gabarit, les signatures et la recevabilité comme preuve PPAP.

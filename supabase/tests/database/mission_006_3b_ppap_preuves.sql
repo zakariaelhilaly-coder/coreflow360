@@ -101,6 +101,7 @@ select pg_temp.refuse($q$select public.ppap_modifier_preuve(current_setting('m06
   '23514','ppap_proof_requires_draft_profile');
 reset role;
 select pg_temp.approuver(md5('m064:amdec3')::uuid);
+update public.version_document set statut = 'publie' where id = md5('m064:amdec3')::uuid;
 select pg_temp.exige((select count(*) = 4 from public.audit_log where objet = current_setting('m064.version')
   and action in ('ppap.preuve_ajoutee','ppap.preuve_retiree')), 'Le rejeu ne doit pas dupliquer le journal');
 select pg_temp.exige((select count(*) = 2 from coreflow_private.ppap_preuve_soumise where element_id = current_setting('m064.element')::uuid),
@@ -108,6 +109,9 @@ select pg_temp.exige((select count(*) = 2 from coreflow_private.ppap_preuve_soum
 set local role authenticated;
 select pg_temp.acteur('qualite-a');
 select pg_temp.exige((public.ppap_completude(current_setting('m064.version')::uuid)->>'complet')::boolean,'La nouvelle révision source ne doit pas altérer le dossier soumis');
+select pg_temp.exige(exists (select 1 from jsonb_to_recordset(public.ppap_etat_preuves(current_setting('m064.version')::uuid))
+  x(version_document_id uuid,etat text) where x.version_document_id = md5('m064:amdec2')::uuid and x.etat = 'valide'),
+  'La publication de la révision 3 doit conserver la révision 2 et son verdict historique');
 select pg_temp.exige(exists (select 1 from jsonb_to_recordset(public.ppap_etat_preuves(current_setting('m064.version')::uuid))
   x(version_document_id uuid,etat text) where x.version_document_id = md5('demo:version-amdec')::uuid and x.etat = 'obsolete'),
   'L’état obsolète doit lui aussi rester figé');

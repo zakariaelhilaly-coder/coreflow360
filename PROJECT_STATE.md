@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.7A
+
+Recette locale du dossier et de son historique, avec concurrence et révocation, réussie. Vitest 80/80 et 12 suites PostgreSQL réussies. Deux suites historiques ont échoué sur cette composition, pour un décompte RLS obsolète et une dépendance Plan absente. La démonstration distingue l’aperçu isolé, les fonctions PostgreSQL et la future recette intégrée. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)
+
 ## Branche `feature/ppap` — M06.6A
 
 Les contrats de raccordement et les scénarios communs sont documentés. Le résolveur Plan de la PR #3 choisit une publication par document et date d’effet. Les PR #3, #8 et #10 sont ouvertes vers `develop`. La #11 cible la branche de la #10. La recette de non-régression PPAP locale a réussi. [Rapport M06.6A](docs/propositions/malak/M06_6A_preparation_integration.md)
