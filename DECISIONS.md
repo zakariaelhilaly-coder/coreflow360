@@ -8,7 +8,8 @@
 | Reprise documentaire courte | `CURRENT_MISSION.md` oriente la reprise, `PROJECT_STATE.md` résume l’état vérifié, `TASKS.md` suit les actions et `DECISIONS.md` conserve les arbitrages. Les détails de conception et de recette restent dans `docs/` et les PR. |
 | Recette distante sur q-nexus-test uniquement | Worktree dédié, cible vérifiée avant chaque commande distante. Vérifications SQL avec rollback et comptes HTTP temporaires. Voir le [rapport 009.1](docs/mission-009-1-recette-msa-spc.md). |
 | Vérification Realtime de bout en bout | Attendre le signal de disponibilité Postgres Changes avant la confirmation Edge et corréler l’événement au même UUID. Le tunnel MSA est limité à une étude fictive et nettoyé après le test. |
-
+| Workflow APQP différentiel | Conserver les identifiants intermodules, versionner les modèles et révisions, et sérialiser les écritures projet avec jeton de révision. Une attestation de session trace la décision sans automatiser son approbation. |
+| Planification par modèle | Les poids répartissent les jours calendaires au-delà du minimum de cinq. Les jalons et livrables sont instanciés depuis les données du modèle. Aucun lien de dépendance n’est déduit de l’ordre des phases. |
 | Contrat MSA–Plan | Une règle de qualification commune. Les droits Plan restent sur les entrées Plan. Le domaine SPC est comparé au snapshot applicable. |
 
 
@@ -31,3 +32,9 @@ Recherche sur les contextes autorisés et la projection du projet actif. Entrée
 Fenêtre de saisie hors ligne proposée de cinq minutes dans une session déjà vérifiée. Démarrage privé à froid bloqué. LocalStore v1 conserve la mesure chiffrée jusqu’à réconciliation. [Rapport](docs/mission-012-mobile-offline.md).
 
 **Plan M05.8B.** La qualification appelle le résolveur privé MSA et le contrôle à la confirmation SPC réutilise l’accesseur de domaine utilisé à l’activation. Une qualification conditionnelle continue à bloquer les décisions Plan. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)
+
+- [Recette APQP 009.5](docs/mission-009-5-apqp.md).
+
+## Mission 009.6
+
+- Synchronisation APQP sur develop 54e935b. Migration Plan 20261210000500 avant APQP 20261211000100. [Rapport et recette à poursuivre](docs/mission-009-6-preparation-apqp.md).

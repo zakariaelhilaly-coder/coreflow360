@@ -35,7 +35,8 @@ export function allowedPages(contexts: AccessContext[], context: AccessContext |
     projects: contexts.some(item => Boolean(item.projet_id)),
     thread: quality,
     actions: quality,
-    apqp: can(context, 'apqp', 'R') || can(context, 'apqp', 'C'),
+    apqp: can(context, 'apqp', 'R') || can(context, 'apqp', 'C') ||
+      Boolean(context && !context.projet_id && (can(context, 'modeles', 'G') || can(context, 'comptes', 'G'))),
     amdec: can(context, 'amdec', 'R') || can(context, 'modeles', 'G'),
     plan: planEnabled && can(context, 'plan', 'R'),
     msa: can(context, 'msa', 'R'),
