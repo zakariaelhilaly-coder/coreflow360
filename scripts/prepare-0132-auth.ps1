@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$Manifest,
-  [ValidateSet('Inspect','Invite','Assign','Suspend')][string]$Phase = 'Inspect'
+  [ValidateSet('Inspect','Invite','Assign','Suspend','Attach')][string]$Phase = 'Inspect'
 )
 $ErrorActionPreference = 'Stop'
 $ref = 'vhctztszenvqumicitxm'
@@ -28,6 +28,16 @@ $emails = @($roles.Keys | ForEach-Object { ([string]$config.accounts.$_).Trim().
 if (@($emails | Select-Object -Unique).Count -ne 7 -or
     @($emails | Where-Object { $_ -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$' }).Count) {
   throw 'Provide seven distinct controlled test mailboxes.'
+}
+$provisioned = if ($Phase -eq 'Attach') {
+  Get-Content -LiteralPath (Join-Path (Split-Path $path) 'auth-0132-passwords.dpapi.json') -Raw | ConvertFrom-Json
+}
+if ($Phase -eq 'Attach') {
+  foreach ($actor in $roles.Keys) {
+    if (!$provisioned.$actor.id -or $provisioned.$actor.email -ine $config.accounts.$actor) {
+      throw "Missing Auth Admin provisioning proof for $actor."
+    }
+  }
 }
 $adminEmail = Read-Host 'Q-NEXUS test administrator email'
 if ($adminEmail.Trim().ToLowerInvariant() -in $emails) { throw 'Use an administrator distinct from the test actors.' }
@@ -77,6 +87,15 @@ try {
     if (@($otherAssignments | Where-Object { $_ }).Count -or $member.Count -gt 1) {
       throw "Unexpected directory memberships for $actor."
     }
+    if ($Phase -eq 'Attach' -and !$member.Count) {
+      $reply = Invoke-QNexus '/functions/v1/inviter-utilisateur' @{siteId=$actorSite;email=$email;type='interne'}
+      if (!$reply.ok) { throw "Membership attachment not confirmed for $actor." }
+      $directory = Invoke-QNexus '/rest/v1/rpc/admin_annuaire' @{p_site=$actorSite}
+      $member = @($directory.membres | Where-Object email -eq $email)
+    }
+    if ($Phase -eq 'Attach' -and ($member.Count -ne 1 -or $member[0].id -cne $provisioned.$actor.id)) {
+      throw "Directory identity does not match the provisioned Auth identity for $actor."
+    }
     if (!$member.Count) {
       if ($Phase -eq 'Invite') {
         $reply = Invoke-QNexus '/functions/v1/inviter-utilisateur' @{siteId=$actorSite;email=$email;type='interne'}
@@ -92,7 +111,16 @@ try {
     if ($member.type -cne 'interne' -or @($assignments | Where-Object {
       $_.role -cne $roles[$actor] -or $_.projet_id -cne $actorProject.ToString()
     }).Count) { throw "Unexpected assignments for $actor. No permissions changed for this actor." }
-    if ($Phase -eq 'Assign' -and !$assignments.Count) {
+    if ($Phase -eq 'Attach' -and $member.statut -eq 'invite' -and $member.modifiable -and $member.profil_statut -eq 'actif') {
+      $null = Invoke-QNexus '/rest/v1/rpc/admin_modifier_membre' @{
+        p_site=$actorSite;p_cible=$member.id;p_statut='actif'
+      }
+      $member.statut = 'actif'
+    }
+    if ($Phase -eq 'Attach' -and ($member.statut -ne 'actif' -or $member.profil_statut -ne 'actif')) {
+      throw "Membership is not active for $actor."
+    }
+    if ($Phase -in 'Assign','Attach' -and !$assignments.Count) {
       if ($member.statut -ne 'actif' -or !$member.modifiable) { throw "Activate the invited membership for $actor first." }
       $null = Invoke-QNexus '/rest/v1/rpc/admin_modifier_affectation' @{
         p_site=$actorSite;p_cible=$member.id;p_role=$roles[$actor];p_projet=$actorProject;p_ajouter=$true

@@ -114,6 +114,22 @@ Aya a confirmé les 29 migrations et identifié les fixtures Atlas disponibles. 
 - L’administrateur applicatif Atlas doit retrouver une identité Auth confirmée et non bannie portant le même UUID, via l’administration Auth autorisée. Si l’identité manque, valider le parcours de bootstrap prévu pour ce compte avant de provisionner les acteurs.
 - Le poste est exposé en lecture aux rôles applicatifs dans le schéma déployé. Aucun parcours d’écriture applicatif existant n’a été identifié pour le deuxième poste R06. Attendre le parcours autorisé ou un autre poste Atlas déjà autorisé. Aucun accès privilégié utilisé pour insérer la fixture.
 
+### Provisionnement Auth Admin exceptionnel
+
+Pour la recette fonctionnelle, le provisionnement direct remplace l’attente des courriels. Sur le poste Windows de l’administrateur, préparer une boîte fictive contrôlée acceptant les alias avec `+`, ou renseigner les sept adresses contrôlées existantes dans le manifeste. Le script renseigne les alias manquants et crée uniquement les comptes absents via l’API officielle Auth Admin, avec confirmation individuelle. Pour un compte réutilisé, saisir son mot de passe existant si le coffre ne le contient pas déjà. Aucun mot de passe de compte existant n’est réinitialisé. [Supabase Auth Admin createUser](https://supabase.com/docs/reference/javascript/auth-admin-createuser)
+
+```powershell
+$manifest = Join-Path $env:LOCALAPPDATA 'QNexus0131/auth-0132.json'
+./scripts/provision-0132-auth.ps1 -Manifest $manifest
+./scripts/prepare-0132-auth.ps1 -Manifest $manifest -Phase Attach
+```
+
+La première commande demande la clé secrète de `q-nexus-test` à l’invite masquée. Elle est utilisée exclusivement pour Auth Admin. Les mots de passe sont chiffrés par DPAPI dans `auth-0132-passwords.dpapi.json`, à côté du manifeste hors Git. Le fichier se lit sous le même utilisateur Windows et sur le même poste. S’assurer que ce dossier privé appartient à l’utilisateur autorisé.
+
+La seconde commande ouvre une session Zakaria avec la clé publique et son mot de passe masqué. Elle utilise `inviter-utilisateur` sur les identités déjà confirmées pour enregistrer l’appartenance et son audit, puis active et affecte les membres par les RPC Q-NEXUS. Le script vérifie l’UUID Auth contre l’annuaire avant toute affectation et s’arrête en cas d’écart. La réception de courriels d’invitation reste une recette distincte.
+
+Provisionnement, rejeu idempotent et rattachement de sept acteurs vérifiés avec des réponses simulées. Le passage Cloud attend la saisie locale de l’administrateur. Jouer R01–R05 après vérification des sessions réelles. R06 est reporté après activation du parcours APQP.
+
 ## Préparation de la mission 013.3
 
 GitHub affiche la PR #3 ouverte, hors brouillon et fusionnable à la tête `2002f11` vers `develop@54e935b`. La tête ajoute uniquement un rapport local au candidat de recette `9ad6ac3`. [PR #3](https://github.com/zakariaelhilaly-coder/coreflow360/pull/3) · [Rapport M05.9B de Malak](https://github.com/zakariaelhilaly-coder/coreflow360/blob/2002f11dfbc4cc7c23ff8c4bf0608493a4b09dbd/docs/propositions/malak/M05_9B_recette_finale_plan.md)
