@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.6B
+
+Le raccordement local lie l’élément 7 à la publication Plan à la date de production représentative. Les tests PostgreSQL sur la composition Mission 013 ont exercé Safe Launch, la complétude, le gel historique et la concurrence. La désignation d’un responsable par dossier reste un prérequis. [Rapport M06.6B](docs/propositions/malak/M06_6B_element7_plan.md)
+
 ## Branche `feature/ppap` — M06.7A
 
 Recette locale du dossier et de son historique, avec concurrence et révocation, réussie. Vitest 80/80 et 12 suites PostgreSQL réussies. Deux suites historiques ont échoué sur cette composition, pour un décompte RLS obsolète et une dépendance Plan absente. La démonstration distingue l’aperçu isolé, les fonctions PostgreSQL et la future recette intégrée. [Recette locale](docs/propositions/malak/M06_7A_recette_locale_ppap.md)

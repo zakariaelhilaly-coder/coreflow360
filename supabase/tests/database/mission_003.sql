@@ -20,8 +20,9 @@ begin
 end $$;
 
 select pg_temp.exige((select count(*) = 8 from public.role), 'les huit rôles V0.5');
-select pg_temp.exige((select count(*) = 68 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity), '68 tables protégées dans cette base vierge');
+select pg_temp.exige((select count(*) >= 68 and bool_and(c.relrowsecurity)
+  from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('r','p')), 'Les tables publiques historiques et ajoutées sont protégées par RLS');
 select pg_temp.exige((select count(*) = 18 from public.element_ppap), '18 catégories PPAP');
 select pg_temp.exige((select count(*) = 1 from public.outbox_evenement where type='alerte_confirmee'), 'outbox transactionnelle');
 select pg_temp.exige((select count(*) = 1 from public.qualification_sous_groupe), 'preuve de qualification conservée');

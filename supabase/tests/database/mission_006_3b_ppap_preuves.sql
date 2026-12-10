@@ -121,6 +121,9 @@ select set_config('m064.profil_plan',public.ppap_publier_profil(md5('demo:projet
     'justification',case when n <> 7 then 'Exemption client' end)) from generate_series(1,18) n))->>'id',true);
 select set_config('m064.version_plan',public.ppap_creer(md5('demo:projet-a')::uuid,gen_random_uuid(),'PPAP élément 7',4)->>'version',true);
 select public.ppap_associer_profil(current_setting('m064.version_plan')::uuid,current_setting('m064.profil_plan')::uuid);
+select pg_temp.exige(public.ppap_plan7_lire(current_setting('m064.version_plan')::uuid)->>'etat' =
+  case when to_regprocedure('coreflow_private.plan_publication_applicable(uuid,timestamp with time zone)') is null
+    then 'plan_en_attente' else 'mandat_absent' end, 'Le raccordement doit rester fermé sans contrat ou responsable désigné');
 select set_config('m064.element_plan',id::text,true) from public.element_ppap where version_id = current_setting('m064.version_plan')::uuid and numero = 7;
 select pg_temp.exige(public.ppap_preuves_disponibles(current_setting('m064.element_plan')::uuid) = '[]'::jsonb,'Le Plan ne doit pas utiliser la recherche générique');
 select pg_temp.refuse($q$select public.ppap_modifier_preuve(current_setting('m064.element_plan')::uuid,md5('demo:version-plan')::uuid,true,gen_random_uuid())$q$,
