@@ -46,3 +46,6 @@
 }
 .ppap-psw-paper, .ppap-submission-view .ppap-psw-evidence { overflow-wrap: anywhere; }
 .ppap-psw-paper dd { white-space: pre-wrap; }
+.ppap-share-options { display: grid; gap: 8px; margin-block: 12px; min-width: 0; }
+.ppap-share-options label { display: flex; align-items: start; gap: 8px; overflow-wrap: anywhere; }
+.ppap-document-links { overflow-wrap: anywhere; }

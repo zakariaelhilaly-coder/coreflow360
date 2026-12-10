@@ -1,5 +1,9 @@
 # État du projet
 
+## Branche `feature/ppap` — M06.5B
+
+Préparation du partage par version exacte, avec manifeste immuable et révocation auditée. Aucun accès client n’est créé. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+
 ## Branche `feature/ppap` — M06.5A
 
 Les formulaires FAI sont enregistrés par version exacte du dossier PPAP et restent consultables après soumission. Le rendu demeure provisoire. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)

@@ -6,6 +6,7 @@ import type { PpapData, PpapDossier } from './ppap-types'
 import type { PpapProfile } from './ppap-profile-service'
 import type { Psw } from './ppap-psw-service'
 import type { FaiRecord } from './ppap-fai-service'
+import type { PpapDelivery } from './ppap-delivery-service'
 import { PPAPWorkspace } from './ppap-workspace'
 import { afterEach } from 'vitest'
 
@@ -32,6 +33,10 @@ vi.mock('./ppap-psw-service', async importOriginal => ({
 }))
 const faiApi = vi.hoisted(() => ({ loadPpapFai: vi.fn(), savePpapFai: vi.fn() }))
 vi.mock('./ppap-fai-service', () => faiApi)
+const deliveryApi = vi.hoisted(() => ({
+  loadPpapDelivery: vi.fn(), preparePpapDelivery: vi.fn(), revokePpapDelivery: vi.fn(),
+}))
+vi.mock('./ppap-delivery-service', () => deliveryApi)
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const productId = '22222222-2222-4222-8222-222222222222'
@@ -135,6 +140,9 @@ describe('PPAPWorkspace', () => {
     pswApi.revisePsw.mockReset()
     faiApi.loadPpapFai.mockReset()
     faiApi.savePpapFai.mockReset()
+    deliveryApi.loadPpapDelivery.mockReset()
+    deliveryApi.preparePpapDelivery.mockReset()
+    deliveryApi.revokePpapDelivery.mockReset()
   })
 
   it('affiche le dashboard depuis les dossiers réellement chargés', async () => {
@@ -620,6 +628,66 @@ describe('PPAPWorkspace', () => {
     } finally {
       print.mockRestore()
     }
+  })
+
+  it.each(['fr','en'])('prépare une version exacte sans transmission et masque les preuves invisibles (%s)', async language => {
+    const { default: i18n } = await import('@/i18n')
+    await i18n.changeLanguage(language)
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined })
+    const proof = { categorie: 6, version: projectId, libelle: 'Rapport documentaire', numero: 2 }
+    const initial: PpapDelivery = {
+      preparable: true, peut_modifier: true, blocages: ['signature_publication','mandat_client'],
+      destinataires: [{ id: siteId, nom: 'Interlocuteur A' }], candidats: [proof], partages: [], decisions: [],
+    }
+    deliveryApi.loadPpapDelivery.mockResolvedValueOnce(initial).mockResolvedValue({
+      ...initial, partages: [{
+        id: documentId, version: versionId, destinataire: 'Interlocuteur A', destinataire_actif: true,
+        expiration: '2099-01-10T09:00:00Z', cree_le: '2026-12-10T09:00:00Z', revoque_le: null, motif: null,
+        etat: 'preparation', manifeste: [{ ...proof, visible: true }, { categorie: 8, visible: false }],
+      }],
+    })
+    deliveryApi.preparePpapDelivery.mockResolvedValue(documentId)
+    deliveryApi.revokePpapDelivery.mockResolvedValue(undefined)
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapCustomerSubmission') }))
+    expect(await screen.findByText(i18n.t('ppapSharePublicationBlocked'))).toBeTruthy()
+    fireEvent.change(await screen.findByLabelText(i18n.t('ppapShareRecipient')), { target: { value: siteId } })
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapShareExpiration')), { target: { value: '2099-01-10T09:00' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /Rapport documentaire/ }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapShareSave') }))
+    expect(await screen.findByText(i18n.t('ppapShareSaved'))).toBeTruthy()
+    expect(await screen.findByText(new RegExp(projectId))).toBeTruthy()
+    expect(screen.getByText(new RegExp(i18n.t('ppapProofHidden')))).toBeTruthy()
+    expect(deliveryApi.preparePpapDelivery).toHaveBeenCalledWith(expect.objectContaining({
+      version: versionId, recipient: siteId, proofs: [{ categorie: 6, version: projectId }], request: expect.any(String),
+    }))
+    expect(screen.queryByRole('button', { name: i18n.t('ppapDeliverySend') })).toBeNull()
+    expect(screen.queryByRole('button', { name: i18n.t('ppapDeliveryRecordDecision') })).toBeNull()
+    fireEvent.change(screen.getByLabelText(i18n.t('ppapShareRevocationReason', { recipient:'Interlocuteur A' })),
+      { target: { value: 'Annulation de recette' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('ppapShareRevoke') }))
+    expect(await screen.findByText(i18n.t('ppapShareRevocationSaved'))).toBeTruthy()
+    expect(deliveryApi.revokePpapDelivery).toHaveBeenCalledWith(documentId, 'Annulation de recette')
+  })
+
+  it('affiche une erreur de lecture, puis le blocage et une trace client de consultation simulée', async () => {
+    loadPPAP.mockResolvedValue({ ...fixture, previewOnly: undefined })
+    deliveryApi.loadPpapDelivery.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
+      preparable: false, peut_modifier: false, blocages: ['signature_publication','mandat_client'],
+      destinataires: [], candidats: [], partages: [], decisions: [{
+        id: projectId, partage: documentId, version: versionId, acteur: 'Représentant de recette',
+        date: '2026-12-10T10:00:00Z', decision: 'Décision de fixture', motif: 'Trace de consultation', preuve: null,
+      }],
+    })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /PPAP EDR-42/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Soumission client' }))
+    expect(await screen.findByText(/Impossible de consulter la préparation/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByText('Décision de fixture')).toBeTruthy()
+    expect(screen.getByText(/La préparation requiert la version courante/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Enregistrer la préparation' })).toBeNull()
   })
 
   it('applique les permissions frontend et ne charge pas les données sans lecture PPAP', async () => {

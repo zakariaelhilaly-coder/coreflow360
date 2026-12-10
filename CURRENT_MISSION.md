@@ -1,5 +1,7 @@
 # Mission courante
 
+**Branche `feature/ppap` · M06.5B (10 décembre 2026).** Manifestes de partage préparés en interne, expirables et révocables. La transmission et les décisions client officielles restent bloquées. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+
 **Branche `feature/ppap` · M06.5A (10 décembre 2026).** Formulaires FAI 1 à 3 persistants, versionnés et imprimables en préparation. La conformité contractuelle et les signatures restent à confirmer. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
 
 **Branche `feature/ppap` · M06.4 (10 décembre 2026).** PSW versionné, vérification et approbation internes, export non signé. La publication officielle attend l’arbitrage sur la signature. [Rapport M06.4](docs/propositions/malak/M06_4_psw_officiel.md)

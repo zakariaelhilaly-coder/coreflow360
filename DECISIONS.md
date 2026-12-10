@@ -1,5 +1,9 @@
 # Décisions
 
+## Branche `feature/ppap` — M06.5B
+
+- Les manifestes préparés sont internes et ne créent aucun droit documentaire. La décision client possède un contrat append-only distinct, verrouillé tant que le mandat et la transmission officielle ne sont pas validés. [Rapport M06.5B](docs/propositions/malak/M06_5B_partage_client.md)
+
 ## Branche `feature/ppap` — M06.5A
 
 - Le FAI est conservé par version PPAP et figé par le workflow du dossier. Les références documentaires et APQP sont explicites. Le FAI provisoire ne compte pas comme preuve PPAP. [Rapport M06.5A](docs/propositions/malak/M06_5A_fai_en9102.md)
