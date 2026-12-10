@@ -30,10 +30,15 @@
 ## Mission 013.1 — Précontrôle Cloud du Plan
 
 - [x] Vérifier les têtes Git, isoler le candidat Plan et préparer le précontrôle.
-- [ ] Sauvegarder q-nexus-test, vérifier la restauration et effectuer le dry-run sur les deux migrations Plan.
+- [x] Sauvegarder q-nexus-test, vérifier la restauration et effectuer le dry-run sur les deux migrations Plan.
 
 [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
 - [x] Restaurer l’archive réelle sur PostgreSQL 17 avec Supabase Vault et vérifier données, rôles, RLS et métadonnées Storage.
 - [x] Vérifier les neuf fichiers Storage et le reçu de restauration Docker.
-- [ ] Confirmer le résultat du dry-run Session Pooler pendant le créneau Cloud autorisé.
+- [x] Confirmer le résultat du dry-run Session Pooler pendant le créneau Cloud autorisé.
+
+## Mission 013.2 — Activation contrôlée et recette Cloud
+
+- [x] Préparer la procédure et les scénarios R01–R06 à partir de M05.8A et M05.8B.
+- [ ] Après autorisation finale, revérifier le créneau, le candidat Git, la cible, les sauvegardes, l’historique et le dry-run. Puis appliquer les deux migrations et jouer R01–R06. [Procédure 013.2](docs/mission-013-2-activation-plan.md)

@@ -1,5 +1,7 @@
 # Mission 013.1 — Précontrôle Cloud du Plan de surveillance
 
+**Mission clôturée.** Le dry-run Cloud exécuté par Zakaria depuis PowerShell local a réussi. L’application des migrations attend une autorisation distincte. [Procédure 013.2](mission-013-2-activation-plan.md)
+
 | Contrôle | État |
 | --- | --- |
 | Candidat isolé | Plan `9ad6ac3`, Develop `54e935b`. Les sept références annoncées concordent après fetch. |
@@ -9,9 +11,9 @@
 | Historique Cloud | Les 27 versions du reçu, de la base restaurée et du candidat Plan concordent exactement. |
 | Données, rôles et RLS | 117 jeux de données comparés par empreinte des lignes, états des séquences identiques, 16 rôles avec attributs et appartenances concordants, 76 définitions de politiques identiques sur une base comptant 98 tables sous RLS. |
 | Storage | 9 fichiers sur 9 conformes à l’inventaire Cloud par taille et ETag. SHA-256 et manifeste privés enregistrés. Reçu Storage généré. |
-| Dry-run Cloud | Reçus de restauration Docker et Storage vérifiés. Commande Session Pooler prête, en attente du résultat de la saisie locale masquée. |
+| Dry-run Cloud | Réussi via le Session Pooler avec Supabase CLI 3.5.0. La sortie communiquée confirme la cible `vhctztszenvqumicitxm`, `DryRunOnly=True`, `HistoryCount=27` et les deux migrations attendues dans l’ordre. Le script a validé le code de sortie et le JSON malgré un avertissement stderr. |
 
-Le worktree contient 29 migrations. Les deux seules migrations attendues après les 27 versions de référence sont, dans l’ordre, `20261210000400_msa_plan_contract.sql` puis `20261210000500_plan_surveillance.sql`. Aucune migration distante appliquée. [Recette M05.8B](propositions/malak/M05_8B_finalisation.md) · [Coordination sur la branche Mobile](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3a40311/docs/coordination-malak.md)
+Le worktree contient 29 migrations. Le dry-run a listé uniquement `20261210000400_msa_plan_contract.sql` puis `20261210000500_plan_surveillance.sql`. Aucune migration distante appliquée. [Recette M05.8B](propositions/malak/M05_8B_finalisation.md) · [Coordination sur la branche Mobile](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3a40311/docs/coordination-malak.md)
 
 La vérification des politiques compare les listes de rôles sans tenir compte de leur ordre. PostgreSQL a réordonné cinq listes au réexport, sans changer leurs membres. Le reçu et les exports de comparaison sont conservés avec la sauvegarde privée.
 

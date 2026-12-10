@@ -27,10 +27,6 @@ Candidat 009.4 sur feature/msa-plan-contract depuis b1ffa58. Plan M05.7 consult�
 
 ## Mission 013.1 — Précontrôle Cloud du Plan
 
-Le worktree de recette Plan part de `9ad6ac3`. Créneau exclusif et liaison q-nexus-test confirmés. La sauvegarde Cloud, la restauration de son archive et le dry-run restent à exécuter.
+Mission clôturée sur `q-nexus-test`. La sauvegarde, la restauration Docker, les neuf fichiers Storage et le dry-run Cloud sont validés. Historique exact de 27 versions et deux migrations Plan en attente. [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
-[Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
-
-Sauvegarde Cloud confirmée, trois SHA-256 concordants. Restauration Docker réussie avec 27 migrations et neuf métadonnées Storage vérifiées.
-
-Les neuf fichiers Storage sont conformes et leur reçu privé est généré. Le dry-run reste à confirmer.
+La mission 013.2 est préparée. L’activation et la recette Auth/PostgREST attendent l’autorisation finale. [Procédure 013.2](docs/mission-013-2-activation-plan.md)

@@ -31,3 +31,5 @@ Conserver la sauvegarde existante. Le dry-run reste conditionné aux preuves Sto
 Restauration sur l’image Supabase PostgreSQL 17 dans un conteneur local sans réseau, avec montage de l’archive en lecture seule.
 
 Le reçu Storage privé atteste les neuf correspondances de tailles et d’ETags et conserve les SHA-256 pour les contrôles ultérieurs.
+
+Le dry-run 013.1 valide l’ordre contrat MSA–Plan puis Plan de surveillance. Réutiliser les sauvegardes et tests validés si leur couverture reste valable au moment de l’activation. L’application requiert une autorisation distincte et une revérification dans le créneau exclusif. [Procédure 013.2](docs/mission-013-2-activation-plan.md)

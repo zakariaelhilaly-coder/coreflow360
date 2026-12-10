@@ -17,10 +17,8 @@ Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré
 
 ## Mission 013.1 — Précontrôle Cloud du Plan
 
-Précontrôle Cloud sur q-nexus-test seulement. Le créneau exclusif et la liaison sont confirmés. Reprendre à la saisie PostgreSQL locale et arrêter avant toute application distante.
+Mission clôturée. Sauvegarde, restauration Docker, neuf fichiers Storage et dry-run Cloud validés sur `q-nexus-test`. [Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
 
-[Rapport 013.1](docs/mission-013-1-precontrole-cloud.md)
+## Mission 013.2 — Activation contrôlée et recette Cloud
 
-Restauration Docker et neuf fichiers Storage vérifiés. Reprendre au dry-run Session Pooler avec saisie locale masquée.
-
-Commande de dry-run adaptée à Supabase CLI 3.5.0 et à la gestion de stderr de Windows PowerShell 5.1. Résultat Cloud à confirmer.
+Procédure et scénarios R01–R06 prêts. L’autorisation finale est en attente. Reprendre à la confirmation du créneau exclusif et aux vérifications avant l’application. [Procédure 013.2](docs/mission-013-2-activation-plan.md)

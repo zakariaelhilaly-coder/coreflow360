@@ -1,0 +1,60 @@
+# Mission 013.2 — Activation contrôlée et recette Cloud du Plan
+
+**Préparée, en attente de l’autorisation finale.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, son exercice de restauration, la copie Storage et le dry-run ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
+
+## Conditions avant toute application
+
+1. Obtenir l’autorisation finale et reconfirmer avec Malak le créneau exclusif jusqu’à la fin des vérifications. Identifier les sessions Auth et les données de recette autorisées à l’avance.
+2. Après fetch, relever les têtes de `develop`, de la PR Plan et de la branche de recette. Depuis le worktree isolé et propre, confirmer que la liaison contient exactement `vhctztszenvqumicitxm`. Comparer les blobs des migrations du candidat avec ceux validés ci-dessous et examiner tout changement intervenu depuis le candidat Plan `9ad6ac3`. Toute divergence qui affecte la recette nécessite une décision avant application.
+3. Vérifier les SHA-256 de l’archive, des rôles et de l’inventaire contre le reçu de sauvegarde. Vérifier que le reçu Docker porte la même empreinte d’archive et les comptes attendus, et que le reçu Storage correspond au SHA-256 de l’inventaire. Relire le manifeste privé et vérifier la présence et les SHA-256 des neuf copies. Confirmer que la sauvegarde reste représentative de l’état courant en examinant les interventions et écritures intervenues depuis sa capture. Si l’intégrité, la disponibilité ou la couverture de la sauvegarde a changé, suspendre l’application et documenter le besoin de renouvellement.
+4. Relancer uniquement `scripts/precontrole-0131.ps1 -Phase DryRun` selon la commande du rapport 013.1, dans le créneau confirmé. Le script contrôle le registre PostgreSQL exact via le Session Pooler, port 5432 et certificat CA, ainsi que la cible et la liste proposée par la CLI. Attendre exactement 27 versions existantes, les deux migrations ci-dessous dans cet ordre, aucun seed et aucun rôle. Toute divergence impose un arrêt.
+
+| Ordre | Migration | Blob Git validé |
+| --- | --- | --- |
+| 1 | `20261210000400_msa_plan_contract.sql` | `3ab614c96c76a3f426cd0819bb2f7124e34c767b` |
+| 2 | `20261210000500_plan_surveillance.sql` | `aa4ea74d0d6ef0df471d45bdeaf97644a91182fe` |
+
+## Application et contrôle immédiat
+
+Après franchissement des quatre conditions, revérifier la liaison et la liste proposée juste avant confirmation. Depuis le même worktree, utiliser la CLI 3.5.0 validée et le mot de passe PostgreSQL local, saisi en mode masqué. Garder la confirmation interactive de la CLI.
+
+```powershell
+# À exécuter uniquement après autorisation finale et nouveau dry-run conforme.
+if ((Get-Content supabase/.temp/project-ref -Raw).Trim() -cne 'vhctztszenvqumicitxm') {
+  throw 'Le worktree ne cible pas q-nexus-test.'
+}
+$password = Read-Host 'Mot de passe PostgreSQL de q-nexus-test' -AsSecureString
+$previous = [Environment]::GetEnvironmentVariable('SUPABASE_DB_PASSWORD', 'Process')
+$pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
+try {
+  $env:SUPABASE_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+  $previousPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    & $Cli db push --remote=vhctztszenvqumicitxm
+    $exitCode = $LASTEXITCODE
+  } finally { $ErrorActionPreference = $previousPreference }
+  if ($exitCode -ne 0) { throw "Application interrompue (code $exitCode). Vérifier le registre." }
+} finally {
+  [Environment]::SetEnvironmentVariable('SUPABASE_DB_PASSWORD', $previous, 'Process')
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+  $password.Dispose()
+}
+```
+
+Contrôler le code de sortie puis relire le registre via la connexion PostgreSQL de vérification. Exiger les 29 versions exactes, avec le contrat puis le Plan en fin de registre. Vérifier la disponibilité des RPC via PostgREST, le périmètre des droits Plan et la projection au poste. Si l’application s’interrompt, relever l’historique effectivement inscrit et les objets concernés avant toute autre action. Toute reprise, réparation ou restauration distante nécessite une validation explicite. Aucun reset ni déploiement d’un autre module dans ce créneau.
+
+## Recette Auth/PostgREST R01–R06
+
+Reprendre le jeu de scénarios de Malak, avec des sessions Auth distinctes et les vrais appels PostgREST de `control-plan-service.ts`. Utiliser des données de recette identifiées. Vérifier que les appels positifs et négatifs utilisent le JWT de l’acteur concerné, avec un appel anonyme pour R04. Relever codes et états avant/après, heure serveur et références de preuve expurgées. La mise en place des acteurs utilise les parcours autorisés existants. [R01–R06 de M05.8A](propositions/malak/M05_8A_recette_finale.md) · [Résultats locaux M05.8B](propositions/malak/M05_8B_finalisation.md)
+
+| Scénario | Passage Cloud et critères |
+| --- | --- |
+| R01 · Génération | Depuis une PFMEA approuvée, vérifier la provenance et la révision 4M exacte, le rejeu sans doublon et le conflit d’écriture concurrente. Refuser les sources brouillon, ambiguës, manquantes et hors projet. |
+| R02 · Versions | Parcourir les quatre types de Plan, les champs requis et les critères Safe Launch. Vérifier soumission, vérification, refus motivé, approbation et publication par acteurs habilités. Réviser sans modifier la version publiée ni son historique. |
+| R03 · Qualification | Contrôler la preuve MSA applicable au tuple exact et à la date de décision. Tester preuve absente, refusée, conditionnelle et expirée à la borne. Vérifier qu’un réétalonnage actualise le verdict courant et préserve les références historiques. |
+| R04 · Droits | Vérifier Plan R/U/V avec sessions distinctes sans `msa:R`. Refuser accès anonyme, hors périmètre, membre suspendu et session révoquée. L’opérateur lit uniquement la projection de son poste autorisé sans accès aux preuves privées ni modification de l’audit. |
+| R05 · Domaine SPC | Refuser dès l’activation un domaine absent ou incompatible, accepter le domaine concordant puis revérifier la confirmation et l’applicabilité lors du passage à V2. Contrôler la lecture des cas historiques. |
+| R06 · Publication au poste | Programmer V2 puis relever la version et les lignes visibles avant, à et après la date d’effet serveur. Vérifier le retrait du poste exclu, l’absence de doublons et la minimisation de la projection opérateur. |
+
+Clôturer la recette avec le résultat de chaque scénario, les écarts et la décision de poursuite. Conserver les justificatifs sensibles hors Git.
