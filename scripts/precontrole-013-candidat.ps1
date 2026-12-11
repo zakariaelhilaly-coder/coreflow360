@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $target = 'vhctztszenvqumicitxm'
-$candidate = 'd86acf4fc5eba62faef4f64ddc5479e04a9f64ba'
+$candidate = 'c1d7bcafd4745cc4d1c3957fb04c8f2c81ad0d0b'
 if (!$ExclusiveWindowConfirmed) { throw 'The exclusive q-nexus-test window is required.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $gitDir = git -C $root rev-parse --absolute-git-dir
@@ -20,12 +20,12 @@ if ($LASTEXITCODE -or !$gitDir -or $gitDir -eq $common) { throw 'Use the isolate
 $local = @(Get-ChildItem (Join-Path $root 'supabase/migrations') -Filter '*.sql' | Sort-Object Name | ForEach-Object Name)
 $pinned = @(git -C $root ls-tree -r --name-only $candidate -- supabase/migrations |
   Where-Object { $_ -clike '*.sql' } | ForEach-Object { Split-Path $_ -Leaf })
-if ($LASTEXITCODE -or $pinned.Count -ne 40 -or ($local -join '|') -cne ($pinned -join '|')) {
+if ($LASTEXITCODE -or $pinned.Count -ne 41 -or ($local -join '|') -cne ($pinned -join '|')) {
   throw 'Unexpected migration set for the integrated candidate.'
 }
 git -C $root diff --quiet $candidate -- supabase/migrations
 if ($LASTEXITCODE) { throw 'Migration content differs from the integrated candidate.' }
-$pending = $pinned[29..39]
+$pending = $pinned[29..40]
 $expected = @($pinned[0..28] | ForEach-Object { ($_ -split '_', 2)[0] })
 $backup = (Resolve-Path -LiteralPath $BackupDirectory).Path
 $privateRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'QNexus0131'))
@@ -139,7 +139,7 @@ try {
       }
       if ($result.target.project_ref -cne $target -or @($result.seeds | Where-Object { $_ }).Count -or
           @($result.roles | Where-Object { $_ }).Count -or (@($result.migrations) -join '|') -cne ($pending -join '|')) {
-        throw 'Dry-run did not return the exact target and the eleven ordered candidate migrations.'
+        throw 'Dry-run did not return the exact target and the twelve ordered candidate migrations.'
       }
       if (@($cliOutput | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count) {
         Write-Warning 'The CLI wrote diagnostics to stderr. Exit code and dry-run JSON were verified.'
