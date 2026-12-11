@@ -161,7 +161,7 @@ function InternalPreparation({ dossier, version }: { dossier: PpapDossier; versi
         ['ppapPswSelectedVersion', `v${version.numero} · ${version.id}`],
       ]} />
       <div className="ppap-version-info"><span>{t('ppapVersionStatus')}</span><PpapStatus value={version.statut} /></div>
-      <p className="ppap-notice">{t('ppapSharePublicationBlocked')}</p>
+      {data?.blocages.includes('signature_publication') && <p className="ppap-notice">{t('ppapSharePublicationBlocked')}</p>}
     </SubmissionPanel>
     {readError && <div role="alert">{t('ppapShareLoadError')} <Button type="button" variant="outline" onClick={() => {
       setReadError(false)
@@ -214,11 +214,13 @@ function InternalPreparation({ dossier, version }: { dossier: PpapDossier; versi
       {notice && <p role="status">{t(notice)}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <SubmissionPanel title={t('ppapClientDecision')}>
-        <p>{t('ppapShareMandateBlocked')}</p>
+        {data.blocages.includes('mandat_client') && <p>{t('ppapShareMandateBlocked')}</p>}
         {!data.decisions.length && <p>{t('ppapDeliveryDecisionMissing')}</p>}
         <ul className="ppap-document-links">{data.decisions.map(item => <li key={item.id}>
           <strong>{item.decision}</strong> · {item.acteur} · <time dateTime={item.date}>{date(item.date)}</time>
           {item.motif && <p>{t('ppapReason')} · {item.motif}</p>}
+          {item.decision === 'interim_approval' && <ul>{[item.conditions, item.actions, item.echeance, item.quantite]
+            .filter(Boolean).map((value, index) => <li key={index}>{value}</li>)}</ul>}
           {item.preuve && <p>{t('ppapDeliveryProof')} · {item.preuve}</p>}
         </li>)}</ul>
       </SubmissionPanel>

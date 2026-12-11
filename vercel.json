@@ -3,7 +3,25 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/msa_engine.py": {
+      "maxDuration": 15,
+      "includeFiles": "backend/msa-python/{msa.py,server.py}",
+      "excludeFiles": "{android/**,docs/**,preview/**,public/**,scripts/**,src/**,supabase/**,tests/**,backend/msa-python/test_*.py,backend/msa-python/demo.py,backend/msa-python/compare_malak.py}"
+    }
+  },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/health",
+      "destination": "/api/msa_engine"
+    },
+    {
+      "source": "/v1/analyze",
+      "destination": "/api/msa_engine"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

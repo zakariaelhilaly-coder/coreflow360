@@ -14,6 +14,7 @@ import { PpapPlanEvidence } from './ppap-plan-evidence'
 import { CustomerSubmission, PpapHistory } from './ppap-delivery'
 import { PpapStatus as Status, ProofDetails } from './ppap-documents'
 import { FaiWorkspace } from './ppap-fai'
+import { ClientPpap, PpapOwner } from './ppap-official'
 import { PswWorkspace, VersionedPsw } from './ppap-psw'
 import { PpapProfileAssignment, PpapProfileCatalog } from './ppap-profiles'
 import { PpapEvidenceEditor } from './ppap-evidence'
@@ -83,6 +84,8 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
   const [created, setCreated] = useState(false)
   const requests = useRef(new Map<string, string>())
   const submitting = useRef(false)
+  const shareParameter = new URLSearchParams(window.location.search).get('ppap-share')
+  const clientShare = shareParameter && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(shareParameter) ? shareParameter : null
   const hasRead = can(context, 'ppap', 'R') || can(context, 'ppap', 'C')
   const hasCreate = can(context, 'ppap', 'C')
   const canEditProfile = can(context, 'ppap', 'U')
@@ -94,14 +97,14 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
 
   useEffect(() => {
     let live = true
-    if (!hasRead) return
+    if (!hasRead || clientShare) return
     void loadPPAP(context).then(result => {
       if (live) { setData(result); setLoading(false) }
     }).catch(() => {
       if (live) { setFailed(true); setData(undefined); setLoading(false) }
     })
     return () => { live = false }
-  }, [context, hasRead, reload])
+  }, [context, hasRead, reload, clientShare])
 
   const dossiers = data?.dossiers ?? emptyDossiers
   const selectedDossier = dossiers.find(dossier => dossier.id === selectedId)
@@ -164,6 +167,8 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
       setCreating(false)
     }
   }
+
+  if (clientShare) return <ClientPpap key={clientShare} share={clientShare} />
 
   if (!hasRead) return <section className="ppap-shell"><div className="ppap-state ppap-error" role="alert"><ShieldCheck />{t('ppapNoPermission')}</div></section>
   if (loading) return <section className="ppap-shell"><div className="ppap-state" role="status"><span className="ppap-spinner" />{t('ppapLoading')}</div></section>
@@ -243,6 +248,7 @@ export function PPAPWorkspace({ context }: { context: AccessContext }) {
       <section className="ppap-detail-head"><div><span className="ppap-eyebrow"><FileCheck2 size={14} />{t('ppapDetail')}</span><h2>{selectedDossier.document?.libelle ?? t('ppapUnavailable')}</h2><div className="ppap-detail-meta"><span>{projectLabel(selectedDossier.project, selectedDossier.product, t)}</span><span>·</span><span>{t('ppapLevelLabel', { level: selectedDossier.niveau })}</span></div></div><Status value={expectedStatus(selectedDossier)} /></section>
       <nav className="ppap-detail-tabs" aria-label={t('ppapDetail')}>{ppapTabKeys.map(key => <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} className={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{t(({ overview: 'ppapOverview', elements: 'ppapElements', requirements: 'ppapRequirements', psw: 'ppapPsw', fai: 'ppapFai', customer: 'ppapCustomerSubmission', history: 'ppapHistory' })[key])}</button>)}</nav>
       {tab === 'overview' && <Overview dossier={selectedDossier} selectedVersionId={selectedVersionId} setSelectedVersionId={setSelectedVersionId} selectedVersion={selectedVersion} />}
+      {tab === 'overview' && data && !data.previewOnly && <PpapOwner key={selectedDossier.id} dossier={selectedDossier.id} />}
       {tab === 'elements' && <Elements key={selectedVersionId} dossier={selectedDossier} versionId={selectedVersionId} setVersionId={setSelectedVersionId}
         previewOnly={Boolean(data?.previewOnly)} writable={canEditProfile} onChanged={() => setReload(value => value + 1)} />}
       {tab === 'requirements' && (data?.previewOnly

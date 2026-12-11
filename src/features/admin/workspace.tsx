@@ -9,7 +9,7 @@ import { useQualityProjection } from '@/hooks/use-quality-projection'
 import { useWorkspaceContext } from '@/hooks/use-workspace-context'
 import { WorkspaceShell } from '@/layouts/workspace-shell'
 import { allowedPages, canReadQuality, workspacePage } from '@/layouts/workspace-navigation'
-import { can, contextKey } from '@/services/permissions/access'
+import { can, canAdministerSite, contextKey } from '@/services/permissions/access'
 import { UserAdministration } from './user-administration'
 import './workspace.css'
 
@@ -21,6 +21,7 @@ const APQPWorkspace = lazy(() => import('@/features/apqp/apqp-workspace').then(m
 const PPAPWorkspace = lazy(() => import('@/features/ppap/ppap-workspace').then(module => ({ default: module.PPAPWorkspace })))
 const ControlPlanWorkspace = lazy(() => import('@/features/control-plan/control-plan-workspace').then(module => ({ default: module.ControlPlanWorkspace })))
 const IntelligenceDashboard = lazy(() => import('@/features/dashboard/intelligence').then(module => ({ default: module.IntelligenceDashboard })))
+const PpapMandates = lazy(() => import('@/features/ppap/ppap-official').then(module => ({ default: module.PpapMandates })))
 const MsaWorkspace = lazy(() => import('@/features/msa/workspace').then(module => ({ default: module.MsaWorkspace })))
 
 export function Workspace({ name, userId, token }: { name: string; userId: string; token: string }) {
@@ -61,7 +62,10 @@ export function Workspace({ name, userId, token }: { name: string; userId: strin
           pages.filter(id => ['apqp','amdec','plan','msa','spc','ppap'].includes(id)).map(id => [id, '/espace/' + id]),
         )} /></Suspense> : qualityLoad)}
     {context && access && <Suspense key={revocationKey} fallback={loading}>
-      {page === 'admin' && <UserAdministration context={context} catalogue={access.catalogue} actor={userId} />}
+      {page === 'admin' && <>
+        <UserAdministration context={context} catalogue={access.catalogue} actor={userId} />
+        {canAdministerSite(contexts, context) && <PpapMandates key={context.site_id} site={context.site_id} />}
+      </>}
       {page === 'atelier' && <AtelierWorkspace context={context} actor={userId} />}
       {page === 'spc' && <SpcWorkspace context={context} />}
       {page === 'apqp' && <APQPWorkspace context={context} />}

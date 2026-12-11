@@ -61,6 +61,22 @@ type ProfileRpc = {
   ppap_etat_preuves: { p_version: string }
   ppap_preuves_disponibles: { p_element: string; p_filtre: string; p_offset: number }
   ppap_modifier_preuve: { p_element: string; p_preuve: string; p_ajouter: boolean; p_demande: string }
+  ppap_responsable_candidats: { p_dossier: string }
+  ppap_responsable_modifier: { p_dossier: string; p_responsable: string | null; p_motif: string }
+  ppap_mandats_catalogue: { p_site: string }
+  ppap_habilitation_responsable_modifier: {
+    p_dossier: string; p_chef: string | null; p_processus: string | null; p_profil: string | null
+    p_type_plan: string | null; p_exigence_client: string | null; p_motif: string
+  }
+  ppap_mandat_client_modifier: { p_partage: string; p_actif: boolean; p_motif: string }
+  ppap_psw_pdf_lire: { p_version: string }
+  ppap_psw_pdf_deposer: { p_version: string; p_pdf: string }
+  ppap_psw_pdf_verifier: { p_version: string; p_sha256: string; p_attestation: string }
+  ppap_client_dossier: { p_partage: string }
+  ppap_client_decider: {
+    p_partage: string; p_decision: string; p_motif: string | null; p_conditions: string | null
+    p_actions: string | null; p_echeance: string | null; p_quantite: number | null
+  }
   ppap_psw_lire: { p_version: string }
   ppap_psw_enregistrer: { p_version: string; p_revision: number; p_donnees: Json }
   ppap_psw_soumettre: { p_version: string; p_revision: number }
