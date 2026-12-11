@@ -88,3 +88,7 @@ Le token moteur est sensible et l’API Vercel ne le rend pas lisible après cr�
 ```
 
 Pour un token déjà présent en SecureString, utiliser -EngineToken $b. Le calcul distant et sa relecture nécessitent cette saisie locale. Le timeout a été simulé en local.
+
+### Recette Cloud Atlas réussie
+
+Le 11 décembre 2026 à 23:53:37 (Casablanca), la session Qualité a exécuté l’analyse biais Atlas de révision 3 sur q-nexus-test via analyser-msa v9 et le Preview Vercel protégé. Aya a confirmé HTTP 200, le refus sans JWT et le refus Opérateur. Une lecture indépendante de PostgreSQL confirme le biais persisté de 0,02, la méthode biais, le moteur q-nexus-msa/1.0.0 et l’événement d’audit de la même révision. Le correctif 55bedc9 envoie un objet JSON vide pour vérifier le refus de validation 422. Les paramètres moteur historiques ont été préservés. Le budget de 15 s reste couvert par le scénario de timeout simulé.
