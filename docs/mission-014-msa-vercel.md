@@ -69,3 +69,10 @@ Bascule suspendue : une valeur de la configuration précédente est indisponible
 Cette procédure remplace la bascule décrite plus haut. Conserver les paramètres historiques. Configurer MSA_VERCEL_PREVIEW_ORIGIN (origine exacte), MSA_VERCEL_ENGINE_TOKEN (Bearer indépendant), MSA_VERCEL_BYPASS_SECRET et MSA_VERCEL_STUDY_ID (UUID de l'étude fictive Atlas). Sur q-nexus-test uniquement, définir MSA_VERCEL_ENABLED=true après vérification du Preview et de l'étude. Définir MSA_VERCEL_ENABLED=false pour revenir au moteur historique. Une erreur Vercel termine la requête sans nouvel appel moteur ni écriture du résultat.
 
 Tests Edge locaux : 14/14. Les contrôles incluent la séparation des jetons, la portée par étude et l'absence de repli après timeout.
+
+## Preuves de la bascule Atlas
+
+- Le connecteur Supabase confirme analyser-msa v9 ACTIVE, avec JWT obligatoire, sur vhctztszenvqumicitxm. Le code déployé est celui de fc128d0.
+- Le Preview exact répond HTTP 200 sur /health via Vercel CLI authentifiée.
+- Avec les identités privées du coffre DPAPI, check-014-atlas.ps1 a confirmé l’étude Atlas autorisée, la session Qualité, la méthode biais et la révision 3. Le mode par défaut est en lecture.
+- Depuis un PowerShell local, utiliser scripts/enable-014-atlas.ps1. Ce lanceur accepte des SecureString ou propose une saisie masquée. Il vérifie le Preview avant l’écriture, configure uniquement les paramètres indépendants sur q-nexus-test, contrôle les refus et la persistance, puis désactive Vercel en cas d’échec. Les secrets ne sont pas passés à un processus natif ni stockés sur disque.
