@@ -1,0 +1,15 @@
+create role anon;
+create role authenticated;
+create role service_role bypassrls;
+create schema auth;
+create schema storage;
+create table auth.users (id uuid primary key, email text, deleted_at timestamptz, email_confirmed_at timestamptz, banned_until timestamptz);
+create table auth.sessions (id uuid primary key, user_id uuid references auth.users, not_after timestamptz, created_at timestamptz, updated_at timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),auth.jwt()->>'sub')::uuid $$;
+grant usage on schema auth to anon,authenticated,service_role;
+create table storage.buckets (id text primary key, name text, public boolean);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, metadata jsonb);
+alter table storage.objects enable row level security;
+create schema soutenance;
+create table soutenance.migrations (version text primary key);

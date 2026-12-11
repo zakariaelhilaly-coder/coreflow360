@@ -39,3 +39,7 @@ coverage/
 *.njsproj
 *.sln
 *.sw?
+
+# Local showcase runtime output
+/public/ax01-plan-local.json
+/node_modules-initial-junction/

@@ -13,6 +13,8 @@ import '@/i18n'
 import '@/index.css'
 import '@/features/admin/workspace.css'
 
+declare const __QNEXUS_LOCAL_SHOWCASE__: boolean
+const LocalPlan = lazy(() => import('@/features/control-plan/control-plan-workspace').then(m => ({ default: m.ControlPlanWorkspace })))
 const Intelligence = lazy(() => import('@/features/dashboard/intelligence').then(m => ({ default: m.IntelligenceDashboard })))
 const Apqp = lazy(() => import('@/features/apqp/apqp-workspace').then(m => ({ default: m.APQPWorkspace })))
 const Amdec = lazy(() => import('../amdec/preview').then(m => ({ default: m.Preview })))
@@ -25,7 +27,7 @@ const context: AccessContext = {
 }
 const contexts = [context]
 const projectStatuses = { states: new Map([[contextKey(context), 'en_cours']]), evaluatedAt: fixture.evaluatedAt }
-const pages = allowedPages(contexts, context)
+const pages = allowedPages(contexts, context, __QNEXUS_LOCAL_SHOWCASE__)
 
 export function Preview() {
   const { i18n } = useTranslation()
@@ -39,7 +41,7 @@ export function Preview() {
     {page === 'home' && <>
       <CommandCenter name="Camille Martin" contexts={contexts} active={context} snapshot={fixture} en={en}
         pages={pages} projectStatuses={projectStatuses} object={params.get('objet')} />
-      <p className="qn-empty">{en ? 'Control Plan and user administration are unavailable in this preview. Core Tool pages use their own isolated sample data.'
+      <p className="qn-empty">{__QNEXUS_LOCAL_SHOWCASE__ ? (en ? "Atlas Plan uses the local AX-01 database snapshot. Other modules use their demo data." : "Le Plan Atlas reprend les données AX-01 de la base locale. Les autres modules utilisent leurs données de démonstration.") : en ? 'Control Plan and user administration are unavailable in this preview. Core Tool pages use their own isolated sample data.'
         : 'Le Plan et l’administration des utilisateurs sont indisponibles dans cet aperçu. Les modules utilisent leurs propres données de démonstration isolées.'}</p>
     </>}
     {page === 'projects' && <ProjectDirectory contexts={contexts} select={() => {}} en={en} statuses={projectStatuses} />}
@@ -51,6 +53,7 @@ export function Preview() {
       {page === 'amdec' && <Amdec />}
       {page === 'msa' && <Msa />}
       {page === 'spc' && <Spc />}
+      {page === 'plan' && __QNEXUS_LOCAL_SHOWCASE__ && <LocalPlan context={context} actor={fixture.scope.project} />}
       {page === 'ppap' && <Ppap context={ppapPreviewContext} />}
     </Suspense>
   </WorkspaceShell>
