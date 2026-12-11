@@ -1,0 +1,34 @@
+# Mission 014 — Moteur MSA sur Vercel Functions
+
+Base `10dcc8c`, branche `feature/msa-vercel-engine`. La fonction réutilise le gestionnaire HTTP et le moteur Python existants. Aucun changement métier dans `msa.py`, aucun changement au serveur local ni à la fonction Supabase `analyser-msa`.
+
+## Contrat et protection
+
+Les réécritures explicites `GET /health` et `POST /v1/analyze` précèdent la règle SPA. La seconde correspond au chemin construit par Edge. L’accès direct à la fonction Vercel passe par les mêmes contrôles. La requête conserve le JSON, le Bearer côté serveur et la limite du moteur de 2 000 000 d’octets. Le cache est désactivé et le moteur ne journalise ni les mesures ni les identifiants d’accès. Une configuration sans token d’au moins 32 caractères refuse l’analyse. La limite de quatre analyses concurrentes s’applique à chaque processus, en complément des contrôles de la plateforme.
+
+## Hobby et preuves locales
+
+| Contrôle | Résultat |
+| --- | --- |
+| Runtime | Vercel Python 3.12. Hobby est réservé à l’usage personnel non commercial, à vérifier avant utilisation hors recette académique. |
+| Dépendances | Les 10 roues Linux x86-64 Python 3.12 du verrou ont été téléchargées et leurs SHA-256 PyPI contrôlés. NumPy 2.3.5, SciPy 1.16.3 et Statsmodels 0.14.6 ont des roues compatibles. Les dépendances totalisent 256,4 Mo décompressés pour une limite Python de 500 Mo. Ce chiffre exclut la couche Vercel et ne constitue pas une mesure du bundle effectivement déployé. |
+| Mémoire et durée | La documentation Hobby indique jusqu’à 2 Go et 1 vCPU avec Fluid Compute. Le maximum de la plateforme dépend de Fluid Compute. La fonction est configurée à 15 s et Edge abandonne sa requête après 15 s, réseau inclus. |
+| Statistiques et HTTP | 11 tests Python réussis. Résultat JSON identique au moteur de référence pour les six méthodes via le chemin Edge et les alias de la fonction. Les contrôles scientifiques existants et `compare_malak.py` réussissent. Tests de refus Bearer, mauvais type, taille excessive, plan invalide et surcharge réussis. |
+| Latence | Sur Windows local, premier appel après création d’un nouveau processus Python : 23,90 s, 19,25 s et 20,90 s. Trente appels chauds : médiane 14,0 ms, maximum 61,9 ms. Le démarrage local dépasse le budget Edge. La latence froide Hobby reste à mesurer avant toute bascule. |
+
+[Runtime Python](https://vercel.com/docs/functions/runtimes/python) · [Limites des fonctions](https://vercel.com/docs/functions/limitations) · [Vercel Hobby](https://vercel.com/docs/plans/hobby)
+
+Le lint et le build TypeScript/Vite réussissent avec les avertissements connus. Le premier passage Vitest parallèle a produit deux échecs de temporisation dans App.test.tsx. Le rejeu ciblé donne 21/21 à la fois sur le candidat 10dcc8c et sur cette branche. La suite complète avec deux workers réussit, 133/133. Les fichiers React, le serveur Python local et les fichiers Supabase sont inchangés.
+
+## Preview isolé et validation Edge
+
+1. Créer ou utiliser uniquement le déploiement **Preview** de `feature/msa-vercel-engine` sur le projet Vercel `q-nexus-recette`. Vérifier son SHA dans Vercel et ne pas promouvoir l’alias Production. Définir `MSA_ENGINE_TOKEN` avec un token aléatoire propre à cette branche, dans le périmètre Preview uniquement. Ne pas utiliser le préfixe `VITE_`.
+2. Vérifier que l’origine Preview sera joignable par Edge et que sa protection Vercel ne bloque pas le Bearer du moteur. Garder les protections du projet existant. Si un Preview protégé exige un mécanisme supplémentaire, suspendre la validation Edge jusqu’à décision sur le canal autorisé. Vérifier la route applicative et un asset statique en plus des routes moteur.
+3. Depuis PowerShell local, lancer la commande suivante avec l’origine exacte du Preview. Le jeton se saisit en mode masqué. Le script mesure le premier appel suivi de cinq appels chauds, vérifie la santé et le refus sans Bearer. Lancer la mesure froide sur une instance dont le démarrage est attesté par Vercel, puis comparer au budget Edge de 15 s. Un premier appel seul ne prouve pas une instance froide.
+
+```powershell
+Set-Location -LiteralPath 'D:\Q-NEXUS-msa-vercel'
+& 'D:\Q-NEXUS-runtime-013\python-env\Scripts\python.exe' -B .\scripts\check-msa-vercel-preview.py 'https://<origine-preview-exacte>.vercel.app'
+```
+
+4. Après autorisation distincte, sauvegarder la configuration moteur courante de `q-nexus-test` dans le gestionnaire de secrets, puis utiliser l’origine Preview et le même token dans `MSA_ENGINE_URL` et `MSA_ENGINE_TOKEN`. Lancer un recalcul via une vraie session Qualité sur une étude fictive Atlas analysable. Vérifier le retour `engine` et `result`, la persistance officielle de l’analyse et le maintien des refus. Réutiliser le mode `-MsaStudy` de `check-0132-sessions.ps1` dans le worktree de recette. Restaurer la configuration précédente en cas d’échec.
