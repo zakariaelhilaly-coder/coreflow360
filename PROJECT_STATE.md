@@ -33,4 +33,6 @@ Les deux migrations 013.2 sont appliquées sur `q-nexus-test` et le registre des
 
 Clôture préparée à partir du candidat publié par Malak (`d86acf4`). 29 fichiers historiques intacts et 11 additions vérifiées. Projet Vercel existant et administrateur Atlas disponibles. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3e5bf66bf0ea0a15a34bfd880055b59c23b82fe3/docs/mission-013-candidat-cloud.md)
 
-Le candidat final de Malak est `c1d7bca`. 29 fichiers historiques inchangés, 12 migrations additionnelles. La livraison est synchronisée à `9c00267`. R01–R05 attendent le passage Cloud du provisionnement corrigé. [Moteur MSA permanent](docs/mission-013-moteur-msa-permanent.md)
+Le candidat final de Malak est `c1d7bca`. 29 fichiers historiques inchangés, 12 migrations additionnelles. [Moteur MSA permanent](docs/mission-013-moteur-msa-permanent.md)
+
+Les sept comptes Auth sont confirmés et la passe Cloud Atlas a validé le Plan publié et l’activation SPC conforme. Les écarts de couverture restent suivis dans le [rapport 013.2](docs/mission-013-2-activation-plan.md).

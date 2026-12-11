@@ -47,3 +47,5 @@ Le rapport M06.9 couvre le candidat à 40 migrations. La configuration Vercel de
 Reporter le second poste et R06 après l’ouverture du parcours APQP. Présenter une autorisation unique avec SHA final, liste des migrations, sauvegarde actualisée et dry-run vérifié.
 
 Le lot final `c1d7bca` contient douze migrations à précontrôler, dont le responsable PPAP habilité. Auth Admin utilise un User-Agent non navigateur, `apikey` et un GET obligatoire avant création.
+
+La preuve Atlas vérifie une qualification liée à l’étalonnage. Une qualification complète avec étude MSA applicable reste un cas de recette séparé.

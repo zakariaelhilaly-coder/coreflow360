@@ -44,7 +44,8 @@
 - [x] Reconfirmer l’autorisation, le créneau, la cible locale et la couverture de la sauvegarde. Vérifier les têtes Git, les blobs et les neuf fichiers Storage.
 - [x] Exécuter le dry-run 013.2 et vérifier la cible, les 27 versions et les deux migrations à appliquer.
 - [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
-- [ ] Exécuter R01–R05 dès que les sessions Auth dédiées sont disponibles. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
+- [x] Exécuter la passe Cloud R01–R05 avec les sept sessions Auth et consigner la couverture réelle. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
+- [ ] Compléter les cas Cloud R01–R05 ouverts, en particulier les preuves d’étude MSA applicables et la suspension en session.
 - [ ] Terminer R06 avec le second poste après activation autorisée du parcours APQP. Coordonner R07–R10 avec Malak.
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
 - [x] Récupérer le candidat intégré et vérifier le delta SQL, les contrats et la configuration Vercel.

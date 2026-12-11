@@ -1,6 +1,6 @@
 # Mission 013.2 — Activation contrôlée et recette Cloud du Plan
 
-**Activation Cloud vérifiée. Recette Auth/PostgREST en attente des sessions fictives.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, la restauration et Storage ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
+**Activation Cloud vérifiée. Recette Auth/PostgREST exécutée sur les sept acteurs Atlas, avec écarts ouverts.** Cible unique `q-nexus-test` (`vhctztszenvqumicitxm`). La sauvegarde, la restauration et Storage ont été validés en 013.1. [Rapport 013.1](mission-013-1-precontrole-cloud.md)
 
 Le créneau exclusif et la couverture de la sauvegarde ont été reconfirmés. Les reçus privés, les SHA-256 de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage concordent. Le dry-run 013.2 depuis PowerShell local a confirmé la cible, les 27 versions et les deux migrations dans l’ordre ci-dessous. L’application locale a ensuite réussi sans erreur. La sortie communiquée de `VerifyApplied` confirme `AppliedHistoryVerified=True`, `HistoryCount=29` et `Applied={20261210000400, 20261210000500}`. Les preuves de migration et la recette Auth/PostgREST sont suivies séparément.
 
@@ -64,9 +64,20 @@ Reprendre le jeu de scénarios de Malak, avec des sessions Auth distinctes et le
 
 Clôturer la recette avec le résultat de chaque scénario, les écarts et la décision de poursuite. Conserver les justificatifs sensibles hors Git.
 
-### Résultat Cloud à ce stade
+### Résultat Cloud du 11 décembre 2026
 
-R01, R02, R03, R04, R05 et R06 sont **non exécutés sur Auth/PostgREST réel**. Les résultats SQL et interface de Malak sont disponibles dans ses rapports. Pour la recette Cloud, il reste à mettre à disposition les sessions fictives avec périmètres et rôles distincts, ainsi que les références du jeu de données autorisé. Aucun résultat Cloud de scénario n’est déduit des 29 migrations vérifiées.
+Les sept identités existantes se sont authentifiées réellement depuis le coffre DPAPI. Le script `check-0132-sessions.ps1` a vérifié les contextes effectifs et utilisé le Plan fictif réservé à cette recette. Aucun jeton ni détail privé publié.
+
+| Scénario | Observations Cloud | Reste à vérifier en Cloud |
+| --- | --- | --- |
+| R01 | Une ligne générée depuis la PFMEA approuvée, avec provenance, opération et révision exactes. Écriture périmée rejetée par `40001` et rejeu accepté. | Course simultanée et variantes de sources invalides couvertes localement. |
+| R02 | Quatre types créés et relus. Safe Launch sans critère rejeté. Soumission, vérification, approbation distinctes, publication et refus de modification du publié confirmés. Le même vérificateur ne peut pas approuver. | Refus motivé et révision du publié dans la suite locale. |
+| R03 | Qualification courante acceptée et expiration confirmée à la borne exacte de l’étalonnage. La preuve Atlas renvoyée pour ce contrôle ne contient pas d’étude MSA applicable. | Fixture d’étude applicable pour isoler méthode, domaine, rejet, statut conditionnel et réétalonnage. |
+| R04 | Anonyme et hors périmètre refusés, projet propre permis. Opérateur Plan R sans MSA R, RPC de qualification privée refusée, projection du poste sans preuves privées. JWT de l’acteur révoqué refusé après déconnexion Auth. | Suspension pendant une session existante et autres cas négatifs de la suite locale. |
+| R05 | Edge refuse domaine vide et incompatible en HTTP 422, accepte le domaine conforme en HTTP 201. L’activation de recette utilise une référence distincte avec une décision de comparabilité explicite, requise par les configurations existantes. | Confirmation avec configuration incompatible et reprise des cas historiques. |
+| R06 | Reporté. | Créer le second poste par le référentiel APQP une fois le lot autorisé et appliqué. |
+
+La sauvegarde 013.1 est antérieure aux nouvelles écritures de cette recette. Le précontrôle final doit capturer l’état 29 versions actualisé, restaurer et vérifier Storage, puis comparer le dry-run au lot exact de 12 migrations.
 
 ### Déblocage des comptes et des données
 
