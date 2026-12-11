@@ -11,7 +11,15 @@ Les 29 fichiers SQL historiques sont identiques par chemin et empreinte Git. Les
 | 1 | `20261211000100_apqp_integration.sql` |
 | 2 | `20261212000100_quality_intelligence.sql` |
 | 3 | `20261213000100_mobile_spc_projection.sql` |
-| 4–12 | `20261213000200_ppap_creation.sql` à `20261213001000_ppap_responsable_habilite.sql`, dans l’ordre lexicographique |
+| 4 | `20261213000200_ppap_creation.sql` |
+| 5 | `20261213000300_ppap_profils_client.sql` |
+| 6 | `20261213000400_ppap_preuves.sql` |
+| 7 | `20261213000500_ppap_psw.sql` |
+| 8 | `20261213000600_ppap_fai.sql` |
+| 9 | `20261213000700_ppap_partage_client.sql` |
+| 10 | `20261213000800_ppap_element7_plan.sql` |
+| 11 | `20261213000900_ppap_codes_decision_client.sql` |
+| 12 | `20261213001000_ppap_responsable_habilite.sql` |
 
 Les sauvegardes 013.1 précèdent les migrations Plan et les nouvelles écritures Auth, Plan et SPC de recette. Elles restent une preuve historique. Prévoir une sauvegarde 29 versions avec un créneau exclusif `q-nexus-test`, après les dernières écritures à couvrir. Avant chaque opération, contrôler la liaison à `vhctztszenvqumicitxm` et confirmer le périmètre avec l’équipe. Le worktree de livraison local est lié à cette cible.
 
@@ -20,6 +28,12 @@ Les sauvegardes 013.1 précèdent les migrations Plan et les nouvelles écriture
 3. Exécuter ensuite `precontrole-013-candidat.ps1 -Phase DryRun` dans le même créneau ou après revalidation de la couverture de la sauvegarde. Le script impose `--dry-run`, valide les 29 versions exactes, les reçus, le code de sortie et les 12 fichiers attendus dans l’ordre. Arrêter si la cible, le contenu SQL, l’historique ou les additions diffèrent. Présenter le SHA, les preuves de sauvegarde et les douze fichiers du dry-run dans une seule demande d’autorisation d’application. Les fusions nécessitent leur propre autorisation.
 
 `start-013-final-preflight.ps1` enchaîne ces trois étapes avec une seule saisie masquée. Il réutilise les copies Storage 013.1 lorsque le nouvel inventaire a la même empreinte et que les copies passent tous les contrôles. Si Storage a changé, conserver la nouvelle sauvegarde et reprendre à la vérification des objets à jour.
+
+### Résultat du 11 décembre 2026
+
+Les trois reçus privés du nouveau lot concordent avec `q-nexus-test`. Les empreintes de l’archive, des rôles, de l’inventaire et des neuf fichiers Storage ont été recalculées. La restauration Docker a vérifié les 29 versions historiques, 121 jeux de données, 16 rôles, 76 politiques RLS et neuf métadonnées Storage. Le dry-run local confirmé par Zakaria a réussi avec validation du code de sortie et du JSON. Le script n’accepte que les douze fichiers du tableau dans cet ordre, sans ajout de rôles ni de données de seed.
+
+`apply-013-final.ps1` attend l’autorisation finale explicite et le créneau exclusif. Il relit en lecture seule le registre exact des 29 versions pour détecter une divergence depuis le dry-run, sans refaire la sauvegarde ni relancer le dry-run. Il laisse la CLI afficher la liste pour confirmation interactive, puis compare les 41 versions réelles au candidat. L’opérateur refuse la confirmation si la cible ou la liste affichée diffère. Les contrôles 29 et 41 ainsi que le refus d’un registre incomplet et d’une autorisation absente ont passé les essais simulés. Aucune application effectuée.
 
 ## Web et moteur MSA
 

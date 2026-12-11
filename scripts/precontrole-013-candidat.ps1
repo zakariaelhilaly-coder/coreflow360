@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)][ValidateSet('Backup','DryRun')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('Backup','DryRun','VerifyBaseline','VerifyApplied')][string]$Phase,
   [Parameter(Mandatory)][string]$PgBin,
   [Parameter(Mandatory)][string]$BackupDirectory,
   [string]$Supabase,
@@ -27,6 +27,9 @@ git -C $root diff --quiet $candidate -- supabase/migrations
 if ($LASTEXITCODE) { throw 'Migration content differs from the integrated candidate.' }
 $pending = $pinned[29..40]
 $expected = @($pinned[0..28] | ForEach-Object { ($_ -split '_', 2)[0] })
+$remoteExpected = if ($Phase -eq 'VerifyApplied') {
+  @($pinned | ForEach-Object { ($_ -split '_', 2)[0] })
+} else { $expected }
 $backup = (Resolve-Path -LiteralPath $BackupDirectory).Path
 $privateRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'QNexus0131'))
 if (!$backup.StartsWith($privateRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -45,8 +48,8 @@ function Assert-Target {
 function Read-History {
   Assert-Target
   $result = & (Join-Path $PgBin 'psql.exe') -X -w -qAt -v ON_ERROR_STOP=1 -c 'select version from supabase_migrations.schema_migrations order by version' 2>$null
-  if ($LASTEXITCODE -or (@($result) -join '|') -cne ($expected -join '|')) {
-    throw "Remote history does not match the exact $($expected.Count) expected migrations."
+  if ($LASTEXITCODE -or (@($result) -join '|') -cne ($remoteExpected -join '|')) {
+    throw "Remote history does not match the exact $($remoteExpected.Count) expected migrations."
   }
   @($result)
 }
@@ -113,6 +116,8 @@ try {
     @{projectRef=$target; history=$history; hashes=$hashes; storageObjects=$count; serverVersion=$version
       checkedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $receiptPath -Encoding utf8
     [pscustomobject]@{ Target=$target; HistoryCount=$history.Count; Archived=$true; StorageObjects=$count }
+  } elseif ($Phase -in 'VerifyBaseline','VerifyApplied') {
+    [pscustomobject]@{Target=$target;HistoryVerified=$true;HistoryCount=$history.Count;Phase=$Phase}
   } else {
     if (!$Supabase) { throw 'Provide the verified CLI executable.' }
     $cli = (Resolve-Path -LiteralPath $Supabase).Path
