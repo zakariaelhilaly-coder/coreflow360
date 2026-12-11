@@ -49,3 +49,17 @@ node --experimental-vm-modules --test supabase/functions/analyser-msa/index.test
 ```
 
 Résultat local : 12/12. Le module réel est exécuté avec Auth, RPC et transport simulés. Les tests couvrent l’origine exacte, l’autre Preview, Production, le domaine ressemblant, le port différent, le paramétrage absent ou invalide, le tunnel, HTTP, les identifiants URL, le rejet de redirection, les refus JWT/RLS simulés et le conflit de révision. La validation Auth → Edge déployée → Preview protégé reste à faire sur étude fictive après autorisation.
+
+## Mise en service de la v8 sur q-nexus-test
+
+Aya a confirmé la v8 au commit `eb38544`. Le statut GitHub Vercel est vert. Sur le Preview exact, la route HTTPS /health renvoie 302 sans accès Automation Bypass.
+
+1. Avant toute écriture, conserver les valeurs précédentes des quatre paramètres dans le coffre local et relever ceux qui sont absents. Relever les empreintes Supabase pour vérifier un éventuel retour arrière.
+2. Sur le Preview exact, vérifier la santé avec le header Automation Bypass, le refus sans Bearer et un calcul fictif avec le token existant. Refuser les redirections.
+3. Sous Edge Functions → Secrets du seul projet `vhctztszenvqumicitxm`, définir MSA_ENGINE_URL et MSA_VERCEL_PREVIEW_ORIGIN sur https://q-nexus-recette-edijkqcu0-zakariaelhilaly-coders-projects.vercel.app. Fournir MSA_ENGINE_TOKEN et MSA_VERCEL_BYPASS_SECRET via les champs sécurisés. Conserver les autres paramètres, dont l’allowlist du tunnel.
+4. Appeler la v8 comme Qualité sur une étude fictive Atlas analysable. Relire l’étude et comparer l’analyse persistée à la réponse Python. Vérifier aussi le refus sans JWT et le refus d’un acteur authentifié hors périmètre.
+5. En cas d’échec, restaurer les valeurs depuis le coffre, retirer uniquement les paramètres précédemment absents et comparer les empreintes.
+
+Rerun local Edge : 12/12. Budget de 15 000 ms et refus des redirections au niveau transport. Disponibilité derrière le bypass, persistance réelle et expiration effective d’un appel lent restent à vérifier.
+
+Bascule suspendue : une valeur de la configuration précédente est indisponible dans le coffre local. Aucun secret Cloud modifié. La recette réelle est en attente d’un retour arrière reproductible.
