@@ -38,3 +38,5 @@ Exécuter R01–R05 dès que les comptes Atlas sont prêts. Reporter R06 après 
 Le correctif Auth Admin est publié. Reprendre au GET local avant le provisionnement et le rattachement. Le lot final `c1d7bca` est synchronisé sur `test/mission-013-candidat@9c00267` avec le précontrôle 29 + 12. [Procédure Auth](docs/mission-013-2-activation-plan.md#provisionnement-auth-admin-exceptionnel)
 
 Sept sessions réelles confirmées. La passe Cloud R01–R05 et ses écarts sont consignés. Le lot final est appliqué et les 41 versions sont confirmées. Reprendre à R06 après provisionnement du poste par l’administrateur Atlas, puis préparer la validation Vercel de `83f1bc7`. [Résultats Cloud](docs/mission-013-2-activation-plan.md#résultat-cloud-du-11-décembre-2026)
+
+R06 réussi et Vercel promu selon Zakaria. Reprendre à la validation de l’hôte Python et au recalcul MSA fictif, puis à la recette appareil avec le relevé privé AX-01. [Résultats complémentaires](docs/mission-013-2-activation-plan.md#compléments-après-promotion-vercel)

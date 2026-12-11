@@ -46,7 +46,8 @@
 - [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
 - [x] Exécuter la passe Cloud R01–R05 avec les sept sessions Auth et consigner la couverture réelle. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
 - [ ] Compléter les cas Cloud R01–R05 ouverts, en particulier les preuves d’étude MSA applicables et la suspension en session.
-- [ ] Confirmer le deuxième poste via APQP, exécuter la bascule R06, puis coordonner [AX-01 et R07–R10](docs/mission-013-ax01.md) avec Malak.
+- [x] Confirmer le deuxième poste via APQP et exécuter la bascule R06.
+- [ ] Valider [AX-01 et R07–R10](docs/mission-013-ax01.md) avec Malak sur appareil.
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
 - [x] Récupérer le candidat intégré et vérifier le delta SQL, les contrats et la configuration Vercel.
 - [ ] Renseigner les boîtes contrôlées, puis créer et affecter les acteurs fictifs via l’administrateur Atlas.
@@ -56,3 +57,4 @@
 - [x] Actualiser et restaurer la sauvegarde, vérifier le dry-run et appliquer les douze migrations autorisées. Registre final à 41 versions.
 - [x] Vérifier l’accès en lecture aux six modules avec une session Qualité Atlas.
 - [x] Préparer la supervision et la validation du [moteur Python MSA permanent](docs/mission-013-moteur-msa-permanent.md).
+- [ ] Publier le service Python de recette sur un espace Render autorisé et vérifier Auth → Edge → Python.

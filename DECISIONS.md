@@ -51,3 +51,5 @@ Le lot final `c1d7bca` contient douze migrations à précontrôler, dont le resp
 La preuve Atlas vérifie une qualification liée à l’étalonnage. Une qualification complète avec étude MSA applicable reste un cas de recette séparé.
 
 L’application est clôturée après double confirmation des 41 migrations. Garder l’aperçu Vercel actuel jusqu’à vérification du candidat intégré sur le projet existant.
+
+Render Free est préparé pour les calculs MSA fictifs de recette. Réveiller le service avant le test Edge. Une disponibilité continue nécessite une autre formule ou un hôte d’équipe.

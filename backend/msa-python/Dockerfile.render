@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y nginx \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/qnexus-msa
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY msa.py server.py nginx-render.conf ./
+
+USER 10001:10001
+EXPOSE 10000
+CMD ["/bin/bash", "-c", "python -B server.py & engine=$!; nginx -c /opt/qnexus-msa/nginx-render.conf -g 'daemon off;' & proxy=$!; trap 'kill \"$engine\" \"$proxy\" 2>/dev/null || true' EXIT; wait -n \"$engine\" \"$proxy\""]

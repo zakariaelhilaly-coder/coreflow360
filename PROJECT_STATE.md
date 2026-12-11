@@ -38,3 +38,5 @@ Le candidat final de Malak est `c1d7bca`. 29 fichiers historiques inchangés, 12
 Les sept comptes Auth sont confirmés et la passe Cloud Atlas a validé le Plan publié et l’activation SPC conforme. Les écarts de couverture restent suivis dans le [rapport 013.2](docs/mission-013-2-activation-plan.md).
 
 Les 41 migrations de `q-nexus-test` sont appliquées et vérifiées. Les six modules répondent en lecture avec une session Qualité Atlas.
+
+R06 réussi sur les deux postes Atlas. Vercel signale un déploiement réussi pour `83f1bc7`, promu sur le domaine de recette selon Zakaria. Les preuves d’hébergement MSA et de recette appareil restent ouvertes.

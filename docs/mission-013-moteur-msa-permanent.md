@@ -36,3 +36,13 @@ WantedBy=multi-user.target
 - Conserver la version précédente de l’hôte et le jeu URL/token précédent dans le gestionnaire de secrets. En cas d’échec, revenir à cette version et à sa configuration, puis vérifier la santé et le parcours Edge.
 
 [Contrat et dépendances du moteur](../backend/msa-python/README.md)
+
+## Option sans carte pour la recette
+
+Render annonce un service web Docker gratuit sans carte. Il se met en veille après 15 minutes sans trafic. Un démarrage à froid peut dépasser les 15 secondes de délai Edge. Avant une recette, appeler `/health` et attendre HTTP 200. Cette option convient à la démonstration sur données fictives et n’offre pas une disponibilité continue. [Offre Docker](https://render.com/hosting/docker) · [Limites Free](https://render.com/docs/free)
+
+Sur l’espace Render autorisé, créer un service web Docker Free et sélectionner la branche `test/mission-013-1`. Utiliser `backend/msa-python` comme contexte de build et `Dockerfile.render` comme Dockerfile dans ce contexte. Définir le health check `/health`, le port `10000` et `MSA_ENGINE_TOKEN` dans les secrets du service. Le proxy du conteneur publie uniquement `/health` et `/v1/analyze`, conserve le Bearer et garde Python en écoute sur la boucle locale. Le proxy n’enregistre pas les requêtes.
+
+Après déploiement, prendre l’URL HTTPS stable de Render, vérifier la santé et le refus sans token, puis renseigner cette origine et le même token dans les secrets Edge de `q-nexus-test`. Sélectionner une étude fictive analysable du projet Atlas. Le contrôle `./scripts/check-0132-sessions.ps1 -MsaStudy <UUID>` ouvre une vraie session Qualité et exige une réponse d’analyse Edge réussie. Les résultats du moteur restent hors Git.
+
+Le build local a atteint l’installation des dépendances puis Docker Desktop a signalé que son stockage BuildKit était en lecture seule. L’image et le calcul Cloud restent à valider sur l’hôte. Aucun service ni secret distant créé.

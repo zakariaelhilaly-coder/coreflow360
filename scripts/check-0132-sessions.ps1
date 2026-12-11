@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param([switch]$ExercisePlan,[switch]$ResumePlan,[switch]$SpcOnly,[switch]$MsaOnly,
-  [switch]$ModuleSmoke,[switch]$ProvisionStation,[switch]$StationTransition)
+  [switch]$ModuleSmoke,[switch]$ProvisionStation,[switch]$StationTransition,[switch]$PlanNegatives,[switch]$Ax01Read,
+  [guid]$MsaStudy = [guid]::Empty)
 $ErrorActionPreference = 'Stop'
 $ref = 'vhctztszenvqumicitxm'
 $base = "https://$ref.supabase.co"
@@ -28,8 +29,10 @@ function Invoke-Api {
   if ($Actor) { $headers.Authorization = "Bearer $($sessions[$Actor].access_token)" }
   try {
     $request = @{Uri=($base + $Route);UseBasicParsing=$true;Method=$Method;Headers=$headers
-      MaximumRedirection=0;TimeoutSec=30;ContentType='application/json'}
-    if ($Method -eq 'Post') { $request.Body = ConvertTo-Json -InputObject $Body -Depth 20 -Compress }
+      MaximumRedirection=0;TimeoutSec=30;ContentType='application/json; charset=utf-8'}
+    if ($Method -eq 'Post') {
+      $request.Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Body -Depth 20 -Compress))
+    }
     $response = Invoke-WebRequest @request
     $data = if ($response.Content) { ConvertFrom-Json -InputObject $response.Content }
     [pscustomobject]@{ Status=[int]$response.StatusCode; Data=$data; ServerDate=$response.Headers['Date'] }
@@ -130,7 +133,7 @@ try {
     return
   }
   $actors = 'author','reviewer','approver','operator','outsider','suspended','revoked'
-  if ($ModuleSmoke) { $actors = @('reviewer') }
+  if ($ModuleSmoke -or $Ax01Read -or $MsaStudy -ne [guid]::Empty) { $actors = @('reviewer') }
   foreach ($actor in $actors) {
     $entry = $vault.$actor
     if (!$entry.id -or $entry.email -ine $manifest.accounts.$actor) { throw "Unexpected private fixture entry for $actor." }
@@ -146,7 +149,7 @@ try {
     } finally { $secure.Dispose() }
   }
   if (@($sessions.Values | ForEach-Object {$_.user.id} | Select-Object -Unique).Count -ne $actors.Count) {
-    throw 'Expected seven distinct authenticated users.'
+    throw 'Expected distinct authenticated users.'
   }
   if ($ModuleSmoke) {
     $context = Invoke-Api '/rest/v1/rpc/contexte_nexqual' @{} 'reviewer'
@@ -169,7 +172,80 @@ try {
     }
     return
   }
-  'Auth sign-in: 7/7 distinct sessions'
+  if ($MsaStudy -ne [guid]::Empty) {
+    $study = Invoke-Api "/rest/v1/etude_msa?select=id&id=eq.$MsaStudy&projet_id=eq.$project" $null 'reviewer' Get
+    Require-Response $study 200 'Read authorized Atlas study'
+    if (@($study.Data | Where-Object id -eq $MsaStudy.ToString()).Count -ne 1) { throw 'The study is outside the verified Atlas test project.' }
+    $analysis = Invoke-Api '/functions/v1/analyser-msa' @{id=$MsaStudy} 'reviewer'
+    Require-Response $analysis 200 'Auth to Edge to Python calculation'
+    if (!$analysis.Data.engine -or !$analysis.Data.result) { throw 'Unexpected MSA engine result.' }
+    [pscustomobject]@{Target=$ref;CalculationVerified=$true;Engine=$analysis.Data.engine}
+    return
+  }
+  "Auth sign-in: $($actors.Count)/$($actors.Count) distinct sessions"
+  if ($Ax01Read) {
+    $saved = Get-Content (Join-Path $directory 'auth-0132-plan-run.json') -Raw | ConvertFrom-Json
+    $v1 = [guid]$saved.safe_launch.version
+    $plan = Invoke-Api '/rest/v1/rpc/plan_surveillance_lire' @{p_projet=$project} 'reviewer'
+    Require-Response $plan 200 'AX-01 Atlas Plan inventory'
+    $document = @($plan.Data.plans | Where-Object { $v1.ToString() -in $_.versions.id })
+    if ($document.Count -ne 1) { throw 'Expected one Cloud Atlas test Plan.' }
+    $versions = @(foreach ($version in $document[0].versions) {
+      @{id=$version.id;parent=$version.parent;number=$version.number;status=$version.status;effective=$version.effective
+        pfmea=$version.pfmea; rows=@($version.rows | Select-Object source,operation,revision,station,instrument,msaDomain)}
+    })
+    $studies = Invoke-Api "/rest/v1/etude_msa?select=id,revision_caracteristique_id,instrument_id,decision&projet_id=eq.$project" $null 'reviewer' Get
+    Require-Response $studies 200 'AX-01 studies inventory'
+    $configs = Invoke-Api "/rest/v1/configuration_spc?select=id,version_plan_id,revision_caracteristique_id,statut&projet_id=eq.$project" $null 'reviewer' Get
+    Require-Response $configs 200 'AX-01 configuration inventory'
+    @{target=$ref;project=$project;site=$manifest.site;product=$plan.Data.product;versions=$versions
+      stations=$plan.Data.stations; studies=$studies.Data;configs=$configs.Data} |
+      ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $directory 'ax01-atlas-references.json') -Encoding UTF8
+    [pscustomobject]@{AtlasReferencesSaved=$true;PlanVersions=$versions.Count;Stations=@($plan.Data.stations).Count
+      Studies=@($studies.Data).Count;Configurations=@($configs.Data).Count}
+    return
+  }
+  if ($PlanNegatives) {
+    $saved = Get-Content (Join-Path $directory 'auth-0132-plan-run.json') -Raw | ConvertFrom-Json
+    $draft = [guid]$saved.pre_lancement.version
+    $v1 = [guid]$saved.safe_launch.version
+    $query = @{p_projet=$project}
+    $route = '/rest/v1/rpc/plan_surveillance_lire'
+    $before = Invoke-Api $route $query 'author'
+    Require-Response $before 200 'Read fixture draft and published V1'
+    $baseline = $before.Data.plans | ForEach-Object versions | Where-Object id -eq $draft.ToString()
+    $proof = $before.Data.plans | ForEach-Object versions | Where-Object id -eq $v1.ToString()
+    if ($baseline.status -cne 'brouillon' -or $baseline.etag -ne 0 -or $proof.status -cne 'publie' -or !$proof.pfmea) {
+      throw 'Expected an unused test draft and the published V1.'
+    }
+    $bad = Invoke-PlanAction author $draft 0 generer @{pfmea=[guid]::NewGuid()}
+    Require-Response $bad 200 'R01 unknown PFMEA'
+    if (!$bad.Data.emptySource) { throw 'R01 unknown source was not rejected.' }
+    $after = Invoke-Api $route $query 'author'
+    Require-Response $after 200 'Verify unchanged R01 draft'
+    $stable = $after.Data.plans | ForEach-Object versions | Where-Object id -eq $draft.ToString()
+    if ($stable.etag -ne 0 -or $stable.pfmea -or @($stable.rows).Count) { throw 'R01 invalid source changed the draft.' }
+    'R01 unknown PFMEA rejected without modifying the test draft'
+    Require-Response (Invoke-PlanAction author $draft 0 generer @{pfmea=$proof.pfmea}) 200 'Generate refusal fixture'
+    $rows = @(foreach ($row in $proof.rows) {
+      @{source=$row.source;operation=$row.operation;revision=$row.revision;station=$row.station
+        instrument=$row.instrument;sampling=$row.sampling;reminder=$row.reminder;frequency=$row.frequency
+        method=$row.method;msaDomain=$row.msaDomain;reaction=$row.reaction}
+    })
+    Require-Response (Invoke-PlanAction author $draft 1 soumettre @{rows=$rows;criteria=$proof.criteria}) 200 'Submit refusal fixture'
+    Require-Response (Invoke-PlanAction reviewer $draft 2 refuser @{attested=$true;step='verification'}) 400 'R02 require refusal reason' '23514'
+    Require-Response (Invoke-PlanAction reviewer $draft 2 refuser @{
+      attested=$true;step='verification';reason='Motif fictif de recette 013.2'
+    }) 200 'R02 record reason'
+    $after = Invoke-Api $route $query 'reviewer'
+    Require-Response $after 200 'Read R02 refusal evidence'
+    $rejected = $after.Data.plans | ForEach-Object versions | Where-Object id -eq $draft.ToString()
+    if (@($rejected.decisions | Where-Object { !$_.accepted -and $_.reason -eq 'Motif fictif de recette 013.2' }).Count -ne 1) {
+      throw 'R02 missing recorded refusal.'
+    }
+    'R02 motivated refusal verified on the separate draft'
+    return
+  }
   if ($StationTransition) {
     $saved = Get-Content (Join-Path $directory 'auth-0132-plan-run.json') -Raw | ConvertFrom-Json
     $v1 = [guid]$saved.safe_launch.version
@@ -177,10 +253,10 @@ try {
     Require-Response $plan 200 'R06 read Atlas test Plan'
     $document = @($plan.Data.plans | Where-Object { $v1.ToString() -in $_.versions.id })
     $station = @($plan.Data.stations | Where-Object label -eq 'TOUR-0132-R06')
-    if ($document.Count -ne 1 -or @($document[0].versions).Count -ne 1 -or $station.Count -ne 1) {
-      throw 'R06 requires the distinct second Atlas station and the unrevised test Plan.'
+    if ($document.Count -ne 1 -or @($document[0].versions).Count -gt 2 -or $station.Count -ne 1) {
+      throw 'R06 requires the distinct second Atlas station and the exact test Plan.'
     }
-    $initial = $document[0].versions[0]
+    $initial = $document[0].versions | Where-Object id -eq $v1.ToString()
     if ($initial.status -cne 'publie' -or !@($initial.rows).Count -or @($initial.rows.station | Select-Object -Unique).Count -ne 1) {
       throw 'R06 expected the published test V1 at one station.'
     }
@@ -193,9 +269,17 @@ try {
     $before = Invoke-Api $route $atFirst 'operator'
     Require-Response $before 200 'R06 initial station'
     if ($v1.ToString() -notin $before.Data.id) { throw 'R06 old station does not expose V1.' }
-    $revision = Invoke-PlanAction author $v1 $initial.etag reviser @{}
-    Require-Response $revision 200 'R06 create V2 revision'
-    $v2 = [guid]$revision.Data.id
+    $existing = $document[0].versions | Where-Object id -ne $v1.ToString()
+    if ($existing) {
+      if ($existing.status -cne 'brouillon' -or $existing.parent -ne $v1.ToString() -or $existing.etag -ne 0) {
+        throw 'R06 existing revision is not the untouched draft.'
+      }
+      $v2 = [guid]$existing.id
+    } else {
+      $revision = Invoke-PlanAction author $v1 $initial.etag reviser @{}
+      Require-Response $revision 200 'R06 create V2 revision'
+      $v2 = [guid]$revision.Data.id
+    }
     if ($v2 -eq [guid]::Empty -or $v2 -eq $v1) { throw 'R06 invalid V2.' }
     $rows = @(foreach ($row in $initial.rows) {
       @{source=$row.source;operation=$row.operation;revision=$row.revision;station=$second

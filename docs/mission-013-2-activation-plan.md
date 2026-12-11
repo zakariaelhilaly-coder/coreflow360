@@ -77,6 +77,12 @@ Les sept identités existantes se sont authentifiées réellement depuis le coff
 | R05 | Edge refuse domaine vide et incompatible en HTTP 422, accepte le domaine conforme en HTTP 201. L’activation de recette utilise une référence distincte avec une décision de comparabilité explicite, requise par les configurations existantes. | Confirmation avec configuration incompatible et reprise des cas historiques. |
 | R06 | Reporté. | Créer le second poste par le référentiel APQP une fois le lot autorisé et appliqué. |
 
+### Compléments après promotion Vercel
+
+- R06 réussi via les sessions Auth Atlas. V1 est restée visible au premier poste avant l’heure d’effet serveur. Après l’effet, V2 est apparue au second poste avec une seule ligne et V1 a été retirée du premier. La révision du publié est également vérifiée pour R02. Le premier essai avait laissé un brouillon V2 après un rejet JSON. La reprise a conservé le brouillon et transmis les corps explicitement en UTF-8.
+- R01 a rejeté une PFMEA inconnue sans modifier le brouillon. R02 a rejeté le refus sans motif puis enregistré un refus motivé sur un brouillon distinct.
+- Le SHA `83f1bc7` porte le statut GitHub Vercel `success`. La route Plan, un asset JavaScript et le service worker répondent sur l’origine définitive. Le rattachement de l’alias au SHA est confirmé par Zakaria. Les en-têtes publics vérifiés ne fournissent pas le SHA.
+
 La sauvegarde 013.1 est antérieure aux nouvelles écritures de cette recette. Le précontrôle final doit capturer l’état 29 versions actualisé, restaurer et vérifier Storage, puis comparer le dry-run au lot exact de 12 migrations.
 
 Le lot a ensuite été appliqué et les 41 versions confirmées par Zakaria et Aya. Le smoke test après activation obtient HTTP 200 pour APQP, AMDEC, Plan, MSA, SPC et PPAP depuis une seule session réelle Qualité Atlas. `check-0132-sessions.ps1 -ProvisionStation` crée ou retrouve le deuxième poste fictif via l’administrateur Atlas. `-StationTransition` crée la révision du Plan de recette, programme V2 à partir de l’heure serveur et contrôle les deux postes avant et après l’effet. Les appels mobiles R07–R10 et les cas Cloud R01–R05 encore ouverts restent séparés.
