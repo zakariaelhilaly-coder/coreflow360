@@ -57,9 +57,18 @@ Deno.serve(async request => {
       const allowlist = (Deno.env.get('MSA_ENGINE_DEMO_STUDIES') ?? '').split(',').map(value => value.trim())
       if (!allowlist.includes(id)) return json(403, { error: 'demo_scope_required' })
     }
+    const headers = new Headers({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' })
+    const previewOrigin = Deno.env.get('MSA_VERCEL_PREVIEW_ORIGIN')
+    if (
+      /^https:\/\/q-nexus-recette-[a-z0-9]+(?:-[a-z0-9]+)*\.vercel\.app$/.test(endpoint.origin) &&
+      (previewOrigin === endpoint.origin || previewOrigin === `${endpoint.origin}/`)
+    ) {
+      const bypass = Deno.env.get('MSA_VERCEL_BYPASS_SECRET')
+      if (bypass) headers.set('x-vercel-protection-bypass', bypass)
+    }
     const response = await fetch(new URL('/v1/analyze', endpoint), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(source.request),
     })
     if (response.status === 422) return json(422, { error: 'invalid_design' })

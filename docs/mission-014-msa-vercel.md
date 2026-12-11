@@ -32,3 +32,20 @@ Set-Location -LiteralPath 'D:\Q-NEXUS-msa-vercel'
 ```
 
 4. Après autorisation distincte, sauvegarder la configuration moteur courante de `q-nexus-test` dans le gestionnaire de secrets, puis utiliser l’origine Preview et le même token dans `MSA_ENGINE_URL` et `MSA_ENGINE_TOKEN`. Lancer un recalcul via une vraie session Qualité sur une étude fictive Atlas analysable. Vérifier le retour `engine` et `result`, la persistance officielle de l’analyse et le maintien des refus. Réutiliser le mode `-MsaStudy` de `check-0132-sessions.ps1` dans le worktree de recette. Restaurer la configuration précédente en cas d’échec.
+
+## Preuves du Preview 1054093 et passage protégé
+
+Mesures communiquées pour le Preview validé au commit `1054093`. Santé HTTP 200. Analyse sans Bearer HTTP 401. JSON invalide avec Bearer HTTP 422. Biais de 0,1 HTTP 200. Démarrage à froid attesté à 3,339 s. Les quatre appels suivants ont pris 0,250247 s, 0,241328 s, 0,359501 s et 0,257596 s. Ces cinq mesures sont inférieures au délai Edge de 15 s.
+
+Pour un Preview protégé, utiliser deux paramètres serveur dans le périmètre de recette, uniquement après validation et autorisation :
+
+- `MSA_VERCEL_PREVIEW_ORIGIN` contient l’origine HTTPS exacte du déploiement Preview MSA, vérifiée dans le projet Vercel `q-nexus-recette` au SHA attendu. Utiliser l’URL du déploiement, sans chemin, paramètre ni port personnalisé. Ne pas utiliser un domaine Production ou un alias de branche mutable.
+- `MSA_VERCEL_BYPASS_SECRET` est facultatif. Le fournir dans le gestionnaire de secrets serveur, sans l’inscrire dans une URL, un fichier ou une trace. [Automation Bypass Vercel](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+
+La fonction Edge ajoute le header uniquement lorsque l’origine finale du moteur correspond exactement à l’origine autorisée et au format d’un Preview `q-nexus-recette-*.vercel.app`. Toute redirection est refusée par le transport. Le tunnel historique conserve son filtre d’études et le Bearer, sans recevoir le header Vercel. Le JWT utilisateur et les données de l’étude restent soumis aux RPC existantes, dont la vérification de révision à l’enregistrement.
+
+```powershell
+node --experimental-vm-modules --test supabase/functions/analyser-msa/index.test.mjs
+```
+
+Résultat local : 12/12. Le module réel est exécuté avec Auth, RPC et transport simulés. Les tests couvrent l’origine exacte, l’autre Preview, Production, le domaine ressemblant, le port différent, le paramétrage absent ou invalide, le tunnel, HTTP, les identifiants URL, le rejet de redirection, les refus JWT/RLS simulés et le conflit de révision. La validation Auth → Edge déployée → Preview protégé reste à faire sur étude fictive après autorisation.
