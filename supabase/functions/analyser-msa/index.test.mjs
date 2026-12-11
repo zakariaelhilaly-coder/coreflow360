@@ -9,6 +9,7 @@ const preview = 'https://q-nexus-recette-preview-one.vercel.app'
 const tunnel = 'https://fixture.trycloudflare.com'
 const study = '0737c068-6c50-4df5-802f-847c054160a0'
 const request = { method: 'biais', values: [9.9, 10.1, 10.3], reference: 10 }
+const activePreview = { MSA_VERCEL_ENABLED: 'true', MSA_VERCEL_STUDY_ID: study, MSA_VERCEL_ENGINE_TOKEN: 'fixture-vercel-token' }
 const analysis = { engine: 'fixture', result: { bias: 0.1 } }
 const header = 'x-vercel-protection-bypass'
 
@@ -35,6 +36,7 @@ async function invoke(overrides = {}, fixtures = {}) {
     fetch: async (url, options) => {
       calls.requests.push({ url: String(url), options })
       if (fixtures.redirect) throw new TypeError('redirect rejected')
+      if (fixtures.timeout) throw new DOMException('request timed out', 'TimeoutError')
       return Response.json(analysis)
     },
   })
@@ -67,14 +69,14 @@ async function invoke(overrides = {}, fixtures = {}) {
 }
 
 test('sends the server header only to the configured Preview and preserves the Edge contract', async () => {
-  const { response, calls } = await invoke({ MSA_VERCEL_PREVIEW_ORIGIN: preview + '/' })
+  const { response, calls } = await invoke({ ...activePreview, MSA_VERCEL_PREVIEW_ORIGIN: preview + '/' })
   assert.equal(response.status, 200)
   assert.deepEqual(await response.json(), analysis)
   assert.deepEqual(calls.auth, [{ jwt: 'fixture-user-jwt', bearer: 'Bearer fixture-user-jwt', key: 'fixture-anon' }])
   const [{ url, options }] = calls.requests
   assert.equal(url, preview + '/v1/analyze')
   assert.equal(options.headers.get(header), 'fixture-bypass')
-  assert.equal(options.headers.get('Authorization'), 'Bearer fixture-engine-token')
+  assert.equal(options.headers.get('Authorization'), 'Bearer fixture-vercel-token')
   assert.equal(options.headers.get('Content-Type'), 'application/json')
   assert.equal(options.method, 'POST')
   assert.equal(options.redirect, 'error')
@@ -140,4 +142,24 @@ test('rejects destinations using HTTP or URL credentials before sending any head
     assert.equal(response.status, 503)
     assert.equal(calls.requests.length, 0)
   }
+})
+
+test('fails closed for the active study and never retries through the historical engine', async () => {
+  for (const origin of ['https://q-nexus-recette.vercel.app', preview + ':444', preview + '/path', undefined]) {
+    const result = await invoke({ ...activePreview, MSA_VERCEL_PREVIEW_ORIGIN: origin })
+    assert.equal(result.response.status, 503)
+    assert.equal(result.calls.requests.length, 0)
+  }
+  const timedOut = await invoke(activePreview, { timeout: true })
+  assert.equal(timedOut.response.status, 503)
+  assert.equal(timedOut.calls.requests.length, 1)
+  assert.deepEqual(timedOut.calls.timeout, [15000])
+  assert.equal(timedOut.calls.rpc.length, 1)
+})
+
+test('keeps the historical engine and strips the bypass outside the authorized study', async () => {
+  const result = await invoke({ ...activePreview, MSA_VERCEL_STUDY_ID: '00000000-0000-0000-0000-000000000000' })
+  assert.equal(result.response.status, 200)
+  assert.equal(result.calls.requests[0].options.headers.get(header), null)
+  assert.equal(result.calls.requests[0].options.headers.get('Authorization'), 'Bearer fixture-engine-token')
 })

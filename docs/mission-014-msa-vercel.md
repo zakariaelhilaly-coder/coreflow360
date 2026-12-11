@@ -63,3 +63,9 @@ Aya a confirmé la v8 au commit `eb38544`. Le statut GitHub Vercel est vert. Sur
 Rerun local Edge : 12/12. Budget de 15 000 ms et refus des redirections au niveau transport. Disponibilité derrière le bypass, persistance réelle et expiration effective d’un appel lent restent à vérifier.
 
 Bascule suspendue : une valeur de la configuration précédente est indisponible dans le coffre local. Aucun secret Cloud modifié. La recette réelle est en attente d’un retour arrière reproductible.
+
+## Activation indépendante et retour arrière
+
+Cette procédure remplace la bascule décrite plus haut. Conserver les paramètres historiques. Configurer MSA_VERCEL_PREVIEW_ORIGIN (origine exacte), MSA_VERCEL_ENGINE_TOKEN (Bearer indépendant), MSA_VERCEL_BYPASS_SECRET et MSA_VERCEL_STUDY_ID (UUID de l'étude fictive Atlas). Sur q-nexus-test uniquement, définir MSA_VERCEL_ENABLED=true après vérification du Preview et de l'étude. Définir MSA_VERCEL_ENABLED=false pour revenir au moteur historique. Une erreur Vercel termine la requête sans nouvel appel moteur ni écriture du résultat.
+
+Tests Edge locaux : 14/14. Les contrôles incluent la séparation des jetons, la portée par étude et l'absence de repli après timeout.
