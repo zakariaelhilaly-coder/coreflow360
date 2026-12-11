@@ -13,11 +13,13 @@ Les 29 fichiers SQL historiques sont identiques par chemin et empreinte Git. Les
 | 3 | `20261213000100_mobile_spc_projection.sql` |
 | 4–12 | `20261213000200_ppap_creation.sql` à `20261213001000_ppap_responsable_habilite.sql`, dans l’ordre lexicographique |
 
-Les sauvegardes 013.1 précèdent les migrations Plan et les nouvelles écritures Auth de recette. Elles restent une preuve historique. Prévoir une sauvegarde 29 versions avec un créneau exclusif `q-nexus-test`, après les dernières écritures à couvrir. Avant chaque opération, contrôler la liaison à `vhctztszenvqumicitxm` et confirmer le périmètre avec l’équipe. Le worktree de livraison est livré sans liaison Supabase.
+Les sauvegardes 013.1 précèdent les migrations Plan et les nouvelles écritures Auth, Plan et SPC de recette. Elles restent une preuve historique. Prévoir une sauvegarde 29 versions avec un créneau exclusif `q-nexus-test`, après les dernières écritures à couvrir. Avant chaque opération, contrôler la liaison à `vhctztszenvqumicitxm` et confirmer le périmètre avec l’équipe. Le worktree de livraison local est lié à cette cible.
 
 1. Lier le worktree uniquement à `vhctztszenvqumicitxm` après confirmation du créneau. Utiliser `precontrole-013-candidat.ps1 -Phase Backup` avec les outils PostgreSQL, le certificat CA et le Session Pooler déjà validés, dans un nouveau dossier privé vide. Le script vérifie l’identité du lot par rapport au candidat, les 29 versions et la cible, puis archive schémas, données et rôles et inventorie Storage.
 2. Copier Storage via l’accès autorisé et vérifier son inventaire actuel avec `check-0131-storage.ps1`. Pour les objets dont taille et ETag n’ont pas changé, réutiliser les binaires vérifiés après rapprochement avec le nouvel inventaire. Copier séparément les objets nouveaux ou modifiés. Vérifier la restauration de la nouvelle archive sur le moteur Docker local avec `check-013-candidat-restore.ps1`. Les reçus et fichiers restent hors Git.
 3. Exécuter ensuite `precontrole-013-candidat.ps1 -Phase DryRun` dans le même créneau ou après revalidation de la couverture de la sauvegarde. Le script impose `--dry-run`, valide les 29 versions exactes, les reçus, le code de sortie et les 12 fichiers attendus dans l’ordre. Arrêter si la cible, le contenu SQL, l’historique ou les additions diffèrent. Présenter le SHA, les preuves de sauvegarde et les douze fichiers du dry-run dans une seule demande d’autorisation d’application. Les fusions nécessitent leur propre autorisation.
+
+`start-013-final-preflight.ps1` enchaîne ces trois étapes avec une seule saisie masquée. Il réutilise les copies Storage 013.1 lorsque le nouvel inventaire a la même empreinte et que les copies passent tous les contrôles. Si Storage a changé, conserver la nouvelle sauvegarde et reprendre à la vérification des objets à jour.
 
 ## Web et moteur MSA
 
