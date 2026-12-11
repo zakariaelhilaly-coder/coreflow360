@@ -46,12 +46,13 @@
 - [x] Appliquer les deux migrations avec confirmation interactive et vérifier les 29 versions.
 - [x] Exécuter la passe Cloud R01–R05 avec les sept sessions Auth et consigner la couverture réelle. [Rapport 013.2](docs/mission-013-2-activation-plan.md)
 - [ ] Compléter les cas Cloud R01–R05 ouverts, en particulier les preuves d’étude MSA applicables et la suspension en session.
-- [ ] Terminer R06 avec le second poste après activation autorisée du parcours APQP. Coordonner R07–R10 avec Malak.
+- [ ] Confirmer le deuxième poste via APQP, exécuter la bascule R06, puis coordonner [AX-01 et R07–R10](docs/mission-013-ax01.md) avec Malak.
 - [ ] Mission 013.3. Finaliser le dossier de fusion de la PR #3 après la recette Cloud et obtenir une autorisation distincte.
 - [x] Récupérer le candidat intégré et vérifier le delta SQL, les contrats et la configuration Vercel.
 - [ ] Renseigner les boîtes contrôlées, puis créer et affecter les acteurs fictifs via l’administrateur Atlas.
 - [x] Préparer la procédure accélérée et les prérequis MSA Python et web. [Plan 013.3](docs/mission-013-3-cloture.md)
 - [x] Préparer le déploiement web de recette et le parcours de confirmation de l’identité Atlas existante.
 - [x] Disposer d’un hébergement HTTPS de recette et d’une session Auth administrateur réelle. Redirections et invitations configurées selon Zakaria.
-- [ ] Reprendre la sauvegarde sur l’historique actuel de 29 versions, vérifier sa restauration et exécuter le dry-run des douze migrations. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/9c002676be6e40d177679c4e20fe724a50d1f927/docs/mission-013-candidat-cloud.md)
+- [x] Actualiser et restaurer la sauvegarde, vérifier le dry-run et appliquer les douze migrations autorisées. Registre final à 41 versions.
+- [x] Vérifier l’accès en lecture aux six modules avec une session Qualité Atlas.
 - [x] Préparer la supervision et la validation du [moteur Python MSA permanent](docs/mission-013-moteur-msa-permanent.md).

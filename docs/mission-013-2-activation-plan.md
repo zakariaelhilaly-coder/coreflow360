@@ -79,6 +79,8 @@ Les sept identités existantes se sont authentifiées réellement depuis le coff
 
 La sauvegarde 013.1 est antérieure aux nouvelles écritures de cette recette. Le précontrôle final doit capturer l’état 29 versions actualisé, restaurer et vérifier Storage, puis comparer le dry-run au lot exact de 12 migrations.
 
+Le lot a ensuite été appliqué et les 41 versions confirmées par Zakaria et Aya. Le smoke test après activation obtient HTTP 200 pour APQP, AMDEC, Plan, MSA, SPC et PPAP depuis une seule session réelle Qualité Atlas. `check-0132-sessions.ps1 -ProvisionStation` crée ou retrouve le deuxième poste fictif via l’administrateur Atlas. `-StationTransition` crée la révision du Plan de recette, programme V2 à partir de l’heure serveur et contrôle les deux postes avant et après l’effet. Les appels mobiles R07–R10 et les cas Cloud R01–R05 encore ouverts restent séparés.
+
 ### Déblocage des comptes et des données
 
 Depuis le worktree de recette, préparer un fichier `%LOCALAPPDATA%/QNexus0131/auth-0132.json` hors Git. Renseigner les UUID des projets fictifs depuis les référentiels Q-NEXUS, ainsi que sept adresses de boîtes de test contrôlées. Le projet hors périmètre peut être sur le même site avec une affectation limitée à ce projet. Le compte administrateur doit déjà disposer de `comptes:G` sur les sites concernés.

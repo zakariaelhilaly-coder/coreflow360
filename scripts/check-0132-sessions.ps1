@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([switch]$ExercisePlan,[switch]$ResumePlan,[switch]$SpcOnly,[switch]$MsaOnly)
+param([switch]$ExercisePlan,[switch]$ResumePlan,[switch]$SpcOnly,[switch]$MsaOnly,
+  [switch]$ModuleSmoke,[switch]$ProvisionStation,[switch]$StationTransition)
 $ErrorActionPreference = 'Stop'
 $ref = 'vhctztszenvqumicitxm'
 $base = "https://$ref.supabase.co"
@@ -31,7 +32,7 @@ function Invoke-Api {
     if ($Method -eq 'Post') { $request.Body = ConvertTo-Json -InputObject $Body -Depth 20 -Compress }
     $response = Invoke-WebRequest @request
     $data = if ($response.Content) { ConvertFrom-Json -InputObject $response.Content }
-    [pscustomobject]@{ Status=[int]$response.StatusCode; Data=$data }
+    [pscustomobject]@{ Status=[int]$response.StatusCode; Data=$data; ServerDate=$response.Headers['Date'] }
   } catch {
     $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
     $errorText = $_.ErrorDetails.Message
@@ -93,7 +94,43 @@ function Invoke-SpcChecks {
 }
 
 try {
+  if ($ProvisionStation) {
+    $email = Read-Host 'Atlas Q-NEXUS administrator email'
+    $secure = Read-Host 'Atlas Q-NEXUS administrator password' -AsSecureString
+    try {
+      $login = Invoke-Api '/auth/v1/token?grant_type=password' @{
+        email=$email;password=[System.Net.NetworkCredential]::new('', $secure).Password
+      }
+    } finally { $secure.Dispose() }
+    Require-Response $login 200 'Atlas administrator login'
+    $sessions.admin = $login.Data
+    $site = [guid]$manifest.site
+    $rights = Invoke-Api '/rest/v1/rpc/contexte_nexqual' @{} 'admin'
+    Require-Response $rights 200 'Atlas administrator context'
+    if (!@($rights.Data | Where-Object { $_.site_id -eq $site.ToString() -and !$_.projet_id -and 'comptes:G' -in $_.droits }).Count) {
+      throw 'Atlas site-level comptes:G is required.'
+    }
+    $path = '/rest/v1/rpc/apqp_catalogue'
+    $catalogue = Invoke-Api $path @{p_site=$site;p_projet=$project} 'admin'
+    Require-Response $catalogue 200 'Atlas catalogue'
+    $stationCode = 'TOUR-0132-R06'
+    $match = @($catalogue.Data.directory.stations | Where-Object label -eq $stationCode)
+    if ($match.Count -gt 1) { throw 'Ambiguous Atlas test station.' }
+    if (!$match.Count) {
+      $new = Invoke-Api '/rest/v1/rpc/apqp_referentiel' @{
+        p_site=$site;p_projet=$project;p_type='poste';p_id=$null;p_data=@{label=$stationCode;code=$stationCode}
+      } 'admin'
+      Require-Response $new 200 'Create second Atlas test station'
+      $catalogue = Invoke-Api $path @{p_site=$site;p_projet=$project} 'admin'
+      Require-Response $catalogue 200 'Verify second Atlas test station'
+      $match = @($catalogue.Data.directory.stations | Where-Object label -eq $stationCode)
+      if ($match.Count -ne 1 -or $match[0].id -ne $new.Data) { throw 'New station could not be confirmed.' }
+    }
+    [pscustomobject]@{Target=$ref;Station=$stationCode;StationVerified=$true}
+    return
+  }
   $actors = 'author','reviewer','approver','operator','outsider','suspended','revoked'
+  if ($ModuleSmoke) { $actors = @('reviewer') }
   foreach ($actor in $actors) {
     $entry = $vault.$actor
     if (!$entry.id -or $entry.email -ine $manifest.accounts.$actor) { throw "Unexpected private fixture entry for $actor." }
@@ -108,10 +145,91 @@ try {
       $sessions[$actor] = $login.Data
     } finally { $secure.Dispose() }
   }
-  if (@($sessions.Values | ForEach-Object {$_.user.id} | Select-Object -Unique).Count -ne 7) {
+  if (@($sessions.Values | ForEach-Object {$_.user.id} | Select-Object -Unique).Count -ne $actors.Count) {
     throw 'Expected seven distinct authenticated users.'
   }
+  if ($ModuleSmoke) {
+    $context = Invoke-Api '/rest/v1/rpc/contexte_nexqual' @{} 'reviewer'
+    Require-Response $context 200 'Six-module Auth scope'
+    $scope = @($context.Data | Where-Object projet_id -eq $project.ToString())
+    if ($scope.Count -ne 1) { throw 'Expected one Atlas project context.' }
+    $site = [guid]$manifest.site
+    $checks = [ordered]@{
+      APQP=@('/rest/v1/rpc/apqp_catalogue',@{p_site=$site;p_projet=$project},'Post')
+      AMDEC=@("/rest/v1/etude_amdec?select=id&projet_id=eq.$project",$null,'Get')
+      Plan=@('/rest/v1/rpc/plan_surveillance_lire',@{p_projet=$project},'Post')
+      MSA=@("/rest/v1/etude_msa?select=id&projet_id=eq.$project",$null,'Get')
+      SPC=@("/rest/v1/configuration_spc?select=id&projet_id=eq.$project",$null,'Get')
+      PPAP=@('/rest/v1/rpc/ppap_projets',@{p_entreprise=$scope[0].entreprise_id;p_site=$site;p_projet=$project},'Post')
+    }
+    foreach ($module in $checks.Keys) {
+      $check = $checks[$module]
+      $response = Invoke-Api $check[0] $check[1] 'reviewer' $check[2]
+      [pscustomobject]@{Module=$module;Status=$response.Status;Code=$response.Code}
+    }
+    return
+  }
   'Auth sign-in: 7/7 distinct sessions'
+  if ($StationTransition) {
+    $saved = Get-Content (Join-Path $directory 'auth-0132-plan-run.json') -Raw | ConvertFrom-Json
+    $v1 = [guid]$saved.safe_launch.version
+    $plan = Invoke-Api '/rest/v1/rpc/plan_surveillance_lire' @{p_projet=$project} 'author'
+    Require-Response $plan 200 'R06 read Atlas test Plan'
+    $document = @($plan.Data.plans | Where-Object { $v1.ToString() -in $_.versions.id })
+    $station = @($plan.Data.stations | Where-Object label -eq 'TOUR-0132-R06')
+    if ($document.Count -ne 1 -or @($document[0].versions).Count -ne 1 -or $station.Count -ne 1) {
+      throw 'R06 requires the distinct second Atlas station and the unrevised test Plan.'
+    }
+    $initial = $document[0].versions[0]
+    if ($initial.status -cne 'publie' -or !@($initial.rows).Count -or @($initial.rows.station | Select-Object -Unique).Count -ne 1) {
+      throw 'R06 expected the published test V1 at one station.'
+    }
+    $first = [guid]$initial.rows[0].station
+    $second = [guid]$station[0].id
+    if ($first -eq $second) { throw 'R06 stations are identical.' }
+    $route = '/rest/v1/rpc/plan_surveillance_poste'
+    $atFirst = @{p_projet=$project;p_poste=$first}
+    $atSecond = @{p_projet=$project;p_poste=$second}
+    $before = Invoke-Api $route $atFirst 'operator'
+    Require-Response $before 200 'R06 initial station'
+    if ($v1.ToString() -notin $before.Data.id) { throw 'R06 old station does not expose V1.' }
+    $revision = Invoke-PlanAction author $v1 $initial.etag reviser @{}
+    Require-Response $revision 200 'R06 create V2 revision'
+    $v2 = [guid]$revision.Data.id
+    if ($v2 -eq [guid]::Empty -or $v2 -eq $v1) { throw 'R06 invalid V2.' }
+    $rows = @(foreach ($row in $initial.rows) {
+      @{source=$row.source;operation=$row.operation;revision=$row.revision;station=$second
+        instrument=$row.instrument;sampling=$row.sampling;reminder=$row.reminder;frequency=$row.frequency
+        method=$row.method;msaDomain=$row.msaDomain;reaction=$row.reaction}
+    })
+    Require-Response (Invoke-PlanAction author $v2 0 soumettre @{rows=$rows;criteria=$initial.criteria}) 200 'R06 submit V2'
+    Require-Response (Invoke-PlanAction reviewer $v2 1 verifier @{attested=$true}) 200 'R06 verify V2'
+    $approved = Invoke-PlanAction approver $v2 1 approuver @{attested=$true}
+    Require-Response $approved 200 'R06 approve V2'
+    $effective = [DateTimeOffset]::Parse($approved.ServerDate).AddSeconds(30)
+    Require-Response (Invoke-PlanAction approver $v2 1 publier @{effective=$effective.ToString('o')}) 200 'R06 schedule V2'
+    $oldRead = Invoke-Api $route $atFirst 'operator'
+    $newRead = Invoke-Api $route $atSecond 'operator'
+    Require-Response $oldRead 200 'R06 pre-effective old station'
+    Require-Response $newRead 200 'R06 pre-effective new station'
+    if ([DateTimeOffset]::Parse($newRead.ServerDate) -ge $effective -or $v1.ToString() -notin $oldRead.Data.id -or
+        $v2.ToString() -in $newRead.Data.id) { throw 'R06 pre-effective projection mismatch.' }
+    $delay = [Math]::Max(0, [Math]::Ceiling(($effective - [DateTimeOffset]::Parse($newRead.ServerDate)).TotalSeconds) + 1)
+    Start-Sleep -Seconds $delay
+    $oldRead = Invoke-Api $route $atFirst 'operator'
+    $newRead = Invoke-Api $route $atSecond 'operator'
+    Require-Response $oldRead 200 'R06 post-effective old station'
+    Require-Response $newRead 200 'R06 post-effective new station'
+    $current = @($newRead.Data | Where-Object id -eq $v2.ToString())
+    if ([DateTimeOffset]::Parse($newRead.ServerDate) -lt $effective -or $v1.ToString() -in $oldRead.Data.id -or
+        $current.Count -ne $rows.Count -or @($current.line | Select-Object -Unique).Count -ne $rows.Count -or
+        @($current | Where-Object { $_.source -or $_.evidence -or $_.justification }).Count) {
+      throw 'R06 post-effective projection mismatch.'
+    }
+    [pscustomobject]@{Scenario='R06';EffectiveUtc=$effective.ToString('o');BeforeVerified=$true
+      AfterVerified=$true;PreviousStationWithdrawn=$true;Rows=$current.Count}
+    return
+  }
   if ($SpcOnly -or $MsaOnly) {
     $saved = Get-Content (Join-Path $directory 'auth-0132-plan-run.json') -Raw | ConvertFrom-Json
     $version = [guid]$saved.safe_launch.version

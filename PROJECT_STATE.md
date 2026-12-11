@@ -36,3 +36,5 @@ Clôture préparée à partir du candidat publié par Malak (`d86acf4`). 29 fich
 Le candidat final de Malak est `c1d7bca`. 29 fichiers historiques inchangés, 12 migrations additionnelles. [Moteur MSA permanent](docs/mission-013-moteur-msa-permanent.md)
 
 Les sept comptes Auth sont confirmés et la passe Cloud Atlas a validé le Plan publié et l’activation SPC conforme. Les écarts de couverture restent suivis dans le [rapport 013.2](docs/mission-013-2-activation-plan.md).
+
+Les 41 migrations de `q-nexus-test` sont appliquées et vérifiées. Les six modules répondent en lecture avec une session Qualité Atlas.

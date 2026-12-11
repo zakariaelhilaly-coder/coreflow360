@@ -49,3 +49,5 @@ Reporter le second poste et R06 après l’ouverture du parcours APQP. Présente
 Le lot final `c1d7bca` contient douze migrations à précontrôler, dont le responsable PPAP habilité. Auth Admin utilise un User-Agent non navigateur, `apikey` et un GET obligatoire avant création.
 
 La preuve Atlas vérifie une qualification liée à l’étalonnage. Une qualification complète avec étude MSA applicable reste un cas de recette séparé.
+
+L’application est clôturée après double confirmation des 41 migrations. Garder l’aperçu Vercel actuel jusqu’à vérification du candidat intégré sur le projet existant.
