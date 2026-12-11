@@ -23,7 +23,7 @@ function Unseal([Security.SecureString]$Secret) {
 function Status($Uri,$Headers,$Method='Get') {
   try {
     $argsHttps = @{Uri=$Uri;UseBasicParsing=$true;Headers=$Headers;Method=$Method;MaximumRedirection=0;TimeoutSec=30}
-    if ($Method -eq 'Post') { $argsHttps.Body = '{'; $argsHttps.ContentType = 'application/json' }
+    if ($Method -eq 'Post') { $argsHttps.Body = '{}'; $argsHttps.ContentType = 'application/json' }
     [int](Invoke-WebRequest @argsHttps).StatusCode
   } catch {
     if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
