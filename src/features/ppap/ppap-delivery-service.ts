@@ -19,6 +19,7 @@ const preparation = z.object({
 const decision = z.object({
   id, partage: id, version: id, acteur: z.string(), date,
   decision: z.string(), motif: z.string().nullable(), preuve: id.nullable(),
+  conditions: z.string().nullish(), actions: z.string().nullish(), echeance: date.nullish(), quantite: z.number().int().nullish(),
 })
 const overview = z.object({
   preparable: z.boolean(), peut_modifier: z.boolean(),

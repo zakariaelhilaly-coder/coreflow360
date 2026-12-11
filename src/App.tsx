@@ -17,7 +17,9 @@ function Login({ auth }: { auth: AuthState }) {
     return <AuthLayout><p role="status">{t('loading')}</p></AuthLayout>
   }
   if (auth.recovery) return <Navigate to="/reinitialiser" replace />
-  if (auth.access?.kind === 'allowed') return <Navigate to="/espace" replace />
+  if (auth.access?.kind === 'allowed') return <Navigate to={typeof state?.ppapShare === 'string'
+    ? { pathname: '/espace/ppap', search: new URLSearchParams({ 'ppap-share': state.ppapShare }).toString() }
+    : '/espace'} replace />
   if (auth.access) {
     return <AuthLayout>
       <h1>{t('denied')}</h1>
@@ -32,11 +34,13 @@ function Login({ auth }: { auth: AuthState }) {
 
 function PrivateHome({ auth }: { auth: AuthState }) {
   const { t } = useTranslation()
+  const { pathname, search } = useLocation()
   if (auth.session === undefined || (auth.session && !auth.recovery && !auth.access)) {
     return <AuthLayout><p role="status">{t('loading')}</p></AuthLayout>
   }
   if (auth.recovery) return <Navigate to="/reinitialiser" replace />
-  if (auth.access?.kind !== 'allowed' || !auth.session) return <Navigate to="/connexion" replace />
+  if (auth.access?.kind !== 'allowed' || !auth.session) return <Navigate to="/connexion"
+    state={pathname === '/espace/ppap' ? { ppapShare: new URLSearchParams(search).get('ppap-share') } : undefined} replace />
   return <Suspense fallback={<AuthLayout><p role="status">{t('loading')}</p></AuthLayout>}>
     <Workspace key={auth.session.user.id} name={auth.access.name} userId={auth.session.user.id}
       token={auth.session.access_token} />

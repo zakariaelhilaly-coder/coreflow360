@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Printer } from 'lucide-react'
+import { SignedPsw } from './ppap-official'
 import { Button } from '@/components/ui/button'
 import { ppapStatusLabels, proofStateLabels } from './ppap-catalog'
 import { DraftFields, SubmissionPanel, SubmissionValues, type DraftField } from './ppap-submission-fields'
@@ -289,6 +290,8 @@ export function VersionedPsw({ version, onChanged }: {
       {error && <div role="alert" className="ppap-notice">{t(error)} {error === 'ppapPswConcurrent' &&
         <Button type="button" variant="outline" onClick={() => { setError(''); setReload(value => value + 1) }}>{t('ppapRetry')}</Button>}</div>}
     </SubmissionPanel>
+    {(psw.statut === 'approuve' || psw.statut === 'publie') && <SignedPsw key={psw.version} version={psw.version}
+      canDeposit={psw.courante && psw.peut_modifier && psw.statut === 'approuve'} canVerify={psw.courante && psw.peut_decider} />}
     {psw.donnees && <SubmissionPrint active showPreview={showPreview} printLabel="ppapPswPrintUnsigned" onToggle={() => setShowPreview(value => !value)}>
       <header><p className="ppap-psw-draft-mark">{t('ppapPswUnsigned')}</p><h2>{t('ppapPswHeading')}</h2></header>
       <SubmissionValues entries={identification} />
