@@ -75,4 +75,16 @@ Tests Edge locaux : 14/14. Les contrôles incluent la séparation des jetons, la
 - Le connecteur Supabase confirme analyser-msa v9 ACTIVE, avec JWT obligatoire, sur vhctztszenvqumicitxm. Le code déployé est celui de fc128d0.
 - Le Preview exact répond HTTP 200 sur /health via Vercel CLI authentifiée.
 - Avec les identités privées du coffre DPAPI, check-014-atlas.ps1 a confirmé l’étude Atlas autorisée, la session Qualité, la méthode biais et la révision 3. Le mode par défaut est en lecture.
-- Depuis un PowerShell local, utiliser scripts/enable-014-atlas.ps1. Ce lanceur accepte des SecureString ou propose une saisie masquée. Il vérifie le Preview avant l’écriture, configure uniquement les paramètres indépendants sur q-nexus-test, contrôle les refus et la persistance, puis désactive Vercel en cas d’échec. Les secrets ne sont pas passés à un processus natif ni stockés sur disque.
+- Depuis un PowerShell local, utiliser scripts/enable-014-atlas.ps1. Ce lanceur accepte des SecureString ou propose une saisie masquée. Il vérifie le Preview avant l’écriture, configure uniquement les paramètres indépendants sur q-nexus-test, contrôle les refus et la persistance, puis désactive Vercel en cas d’échec. Les valeurs passent par un canal Windows en mémoire limité au compte courant. La CLI réutilise sa session locale. Le bypass existant est lu dans le coffre DPAPI.
+
+### État de la recette
+
+Le bypass existant a été vérifié sur le Preview exact, puis sauvegardé dans le coffre DPAPI local. L’origine, le bypass et l’étude Atlas autorisée ont été configurés sur q-nexus-test avec MSA_VERCEL_ENABLED=false. La v9 renvoie 401 sans JWT et 403 à la session Auth réelle Opérateur. La session Qualité a lu l’entrée biais à la révision 3. Les paramètres historiques sont exclus des écritures.
+
+Le token moteur est sensible et l’API Vercel ne le rend pas lisible après création. Depuis le terminal Windows qui détient le token :
+
+```powershell
+& 'D:\Q-NEXUS-msa-vercel\scripts\enable-014-atlas.ps1'
+```
+
+Pour un token déjà présent en SecureString, utiliser -EngineToken $b. Le calcul distant et sa relecture nécessitent cette saisie locale. Le timeout a été simulé en local.

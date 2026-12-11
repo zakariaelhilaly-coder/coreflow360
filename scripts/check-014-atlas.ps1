@@ -93,13 +93,13 @@ try {
   $input = Invoke-Api '/rest/v1/rpc/msa_entree_analyse' @{p_etude=$study} 'reviewer'
   Require-Response $input 200 'Quality session and study design'
   if ($input.Data.request.method -cne 'biais' -or $input.Data.revision -ne 3) { throw 'Unexpected synthetic study design or revision.' }
-  if (-not $RunCalculation) {
-    [pscustomobject]@{Target=$ref;QualitySession=$true;SyntheticRevision=3;Mode='Preflight'}
-    return
-  }
   $edge = '/functions/v1/analyser-msa'
   Require-Response (Invoke-Api $edge @{id=$study}) 401 'Missing JWT'
   Require-Response (Invoke-Api $edge @{id=$study} 'operator') 403 'Operator denied'
+  if (-not $RunCalculation) {
+    [pscustomobject]@{Target=$ref;QualitySession=$true;SyntheticRevision=3;DeniedWithoutJwt=$true;DeniedOperator=$true;Mode='Preflight'}
+    return
+  }
   $analysis = Invoke-Api $edge @{id=$study} 'reviewer'
   Require-Response $analysis 200 'MSA official calculation'
   $after = Invoke-Api $route $null 'reviewer' Get
