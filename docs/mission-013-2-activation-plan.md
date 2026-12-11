@@ -126,6 +126,8 @@ $manifest = Join-Path $env:LOCALAPPDATA 'QNexus0131/auth-0132.json'
 
 La première commande demande la clé secrète de `q-nexus-test` à l’invite masquée. Elle est utilisée exclusivement pour Auth Admin. Les mots de passe sont chiffrés par DPAPI dans `auth-0132-passwords.dpapi.json`, à côté du manifeste hors Git. Le fichier se lit sous le même utilisateur Windows et sur le même poste. S’assurer que ce dossier privé appartient à l’utilisateur autorisé.
 
+Sous PowerShell 5.1, utiliser `provision-0132-auth.ps1 -Manifest $manifest -ProbeOnly` pour vérifier le GET Auth Admin sans modifier les fichiers ou créer de compte. Le script utilise un User-Agent non navigateur et transmet la clé secrète uniquement dans `apikey`. Le mode de provisionnement exige aussi la réussite de ce GET avant toute création. Le correctif a été vérifié sur un transport simulé, y compris l’arrêt sans écriture après un GET refusé. [Diagnostic 401 Supabase](https://supabase.com/kb/troubleshooting/auth-error-401-unauthorized_missing_api_key-on-admin-endpoints-ac2afd)
+
 La seconde commande ouvre une session Zakaria avec la clé publique et son mot de passe masqué. Elle utilise `inviter-utilisateur` sur les identités déjà confirmées pour enregistrer l’appartenance et son audit, puis active et affecte les membres par les RPC Q-NEXUS. Le script vérifie l’UUID Auth contre l’annuaire avant toute affectation et s’arrête en cas d’écart. La réception de courriels d’invitation reste une recette distincte.
 
 Provisionnement, rejeu idempotent et rattachement de sept acteurs vérifiés avec des réponses simulées. Le passage Cloud attend la saisie locale de l’administrateur. Jouer R01–R05 après vérification des sessions réelles. R06 est reporté après activation du parcours APQP.
