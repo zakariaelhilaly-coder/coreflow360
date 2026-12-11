@@ -52,5 +52,5 @@
 - [x] Préparer la procédure accélérée et les prérequis MSA Python et web. [Plan 013.3](docs/mission-013-3-cloture.md)
 - [x] Préparer le déploiement web de recette et le parcours de confirmation de l’identité Atlas existante.
 - [x] Disposer d’un hébergement HTTPS de recette et d’une session Auth administrateur réelle. Redirections et invitations configurées selon Zakaria.
-- [ ] Reprendre la sauvegarde sur l’historique actuel de 29 versions, vérifier sa restauration et préparer le dry-run des onze migrations. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/3e5bf66bf0ea0a15a34bfd880055b59c23b82fe3/docs/mission-013-candidat-cloud.md)
+- [ ] Reprendre la sauvegarde sur l’historique actuel de 29 versions, vérifier sa restauration et exécuter le dry-run des douze migrations. [Livraison de recette](https://github.com/zakariaelhilaly-coder/coreflow360/blob/9c002676be6e40d177679c4e20fe724a50d1f927/docs/mission-013-candidat-cloud.md)
 - [x] Préparer la supervision et la validation du [moteur Python MSA permanent](docs/mission-013-moteur-msa-permanent.md).

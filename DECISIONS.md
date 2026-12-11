@@ -45,3 +45,5 @@ Réutiliser la recette SQL M06.7 de Malak sur le SHA correspondant. Réserver la
 Le rapport M06.9 couvre le candidat à 40 migrations. La configuration Vercel de recette est reprise sur une branche de livraison distincte. Les 11 migrations attendent une sauvegarde actualisée et une autorisation explicite d’application.
 
 Reporter le second poste et R06 après l’ouverture du parcours APQP. Présenter une autorisation unique avec SHA final, liste des migrations, sauvegarde actualisée et dry-run vérifié.
+
+Le lot final `c1d7bca` contient douze migrations à précontrôler, dont le responsable PPAP habilité. Auth Admin utilise un User-Agent non navigateur, `apikey` et un GET obligatoire avant création.

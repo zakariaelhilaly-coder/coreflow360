@@ -35,4 +35,4 @@ Vercel HTTPS et session Auth administrateur Atlas opérationnels selon Zakaria. 
 
 Exécuter R01–R05 dès que les comptes Atlas sont prêts. Reporter R06 après l’ouverture du parcours poste APQP. Après publication du SHA final par Malak et les dernières écritures de recette, synchroniser la branche de livraison, actualiser la sauvegarde, vérifier le dry-run et présenter une seule demande d’application du lot exact. [Préparation MSA permanente](docs/mission-013-moteur-msa-permanent.md)
 
-Le provisionnement exceptionnel des sept comptes est prêt via Auth Admin, suivi du rattachement Q-NEXUS. Reprendre aux invites locales masquées. [Procédure](docs/mission-013-2-activation-plan.md#provisionnement-auth-admin-exceptionnel)
+Le correctif Auth Admin est publié. Reprendre au GET local avant le provisionnement et le rattachement. Le lot final `c1d7bca` est synchronisé sur `test/mission-013-candidat@9c00267` avec le précontrôle 29 + 12. [Procédure Auth](docs/mission-013-2-activation-plan.md#provisionnement-auth-admin-exceptionnel)
