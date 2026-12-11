@@ -83,3 +83,7 @@ Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstratio
 ## Mission 009.6
 
 - Synchronisation APQP sur develop 54e935b. Migration Plan 20261210000500 avant APQP 20261211000100. [Rapport et recette à poursuivre](docs/mission-009-6-preparation-apqp.md).
+
+## Candidat de livraison 017
+
+Candidat isolé test/mission-017-livraison. MSA Cloud validé, PPAP officiel vérifié localement. Les 41 migrations Cloud restent en place. [Rapport](docs/mission-017-livraison.md)

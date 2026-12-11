@@ -2,7 +2,8 @@
 param(
   [Parameter(Mandatory)][string]$BackupDirectory,
   [ValidatePattern('^supabase/postgres:17\.[0-9.]+$')]
-  [string]$Image = 'supabase/postgres:17.12.0.006'
+  [string]$Image = 'supabase/postgres:17.12.0.006',
+  [switch]$PpapDelivery
 )
 $ErrorActionPreference = 'Stop'
 $backup = (Resolve-Path -LiteralPath $BackupDirectory).Path
@@ -12,9 +13,10 @@ if (!$backup.StartsWith($private + [IO.Path]::DirectorySeparatorChar,[StringComp
   throw 'Use a private backup directory without commas.'
 }
 $r = Get-Content -LiteralPath (Join-Path $backup 'backup-receipt.json') -Raw | ConvertFrom-Json
+$baselineCount = if ($PpapDelivery) { 41 } else { 29 }
 $baseline = @(Get-ChildItem (Join-Path $PSScriptRoot '../supabase/migrations') -Filter '*.sql' |
-  Sort-Object Name | Select-Object -First 29 | ForEach-Object { ($_.Name -split '_',2)[0] })
-if ($r.projectRef -cne 'vhctztszenvqumicitxm' -or $baseline.Count -ne 29 -or
+  Sort-Object Name | Select-Object -First $baselineCount | ForEach-Object { ($_.Name -split '_',2)[0] })
+if ($r.projectRef -cne 'vhctztszenvqumicitxm' -or $baseline.Count -ne $baselineCount -or
     ($baseline -join '|') -cne (@($r.history) -join '|') -or [int]$r.serverVersion -lt 170000 -or [int]$r.serverVersion -ge 180000) {
   throw 'Unexpected backup provenance or migration history.'
 }

@@ -77,3 +77,7 @@ Fenêtre de saisie hors ligne proposée de cinq minutes dans une session déjà 
 ## Mission 009.6
 
 - Synchronisation APQP sur develop 54e935b. Migration Plan 20261210000500 avant APQP 20261211000100. [Rapport et recette à poursuivre](docs/mission-009-6-preparation-apqp.md).
+
+## Candidat de livraison 017
+
+Composition MSA et PPAP sur test/mission-017-livraison. Pilote Vercel limité à Atlas et sauvegarde actualisée avant le delta PPAP. [Rapport](docs/mission-017-livraison.md)

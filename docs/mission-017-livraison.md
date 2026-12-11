@@ -1,0 +1,36 @@
+﻿# Candidat de livraison — missions 015 à 017
+
+Composition isolée a4a5e10 sur 10dcc8c, intégrant MSA 66f37cd et PPAP 02ae8d7. Les travaux intégrés de Malak sont des ancêtres de ce candidat.
+
+| Périmètre | Preuve disponible | Reste à valider |
+| --- | --- | --- |
+| MSA | Biais Atlas de 0,02 persisté en Cloud, révision 3, pilote Vercel. | Extension éventuelle du périmètre du pilote. |
+| PPAP-02/03/05, S06 | Habilitations, SHA-256 du PSW privé, séparation des acteurs, décision client mandatée et intérim borné. SQL validé sur les 41 migrations plus le delta. | Recette Auth réelle avec PSW fictif signé après activation contrôlée. |
+| AX-01, S01–S06 | Six modules HTTP 200 avec la session Qualité. Inventaire Atlas : deux versions du Plan, deux postes, une étude MSA et une configuration SPC. Chaîne SQL M06.7 acquise. | Corrélation des références Cloud jusqu’à l’élément 7 PPAP. |
+| Plan / SPC | Preuves 013 réutilisées, dont R06. | Cas résiduels documentés dans l’audit de reprise, dont concurrence R01, qualification datée R03, suspension active R04 et confirmation d’un domaine incompatible R05. |
+| Mobile, R07–R10 / S07 | Tests intégrés locaux. APK M012 historique préservé. | Recette connectée sur appareil, dont démarrage à froid, retrait d’accès, FR/EN et arrière-plan. ADB ne détecte aucun appareil. |
+
+Build et lint réussis, avec deux avertissements existants dans le Plan. Vitest 136/136, Edge 14/14 et Python 11/11. Recette SQL fonctionnelle et sécurité PPAP réussie. Les 41 identifiants Cloud concordent. Seuls les trois fichiers suivants sont nouveaux :
+
+- 20261213001100_ppap_administration_mandats.sql
+- 20261213001200_ppap_psw_pdf.sql
+- 20261213001300_ppap_decision_client_officielle.sql
+
+## Précontrôle Cloud PPAP
+
+Réserver le créneau exclusif q-nexus-test, vérifier Docker et utiliser une sauvegarde privée actualisée. La procédure réutilise le Pooler, la saisie masquée du mot de passe, la vérification Storage, la restauration jetable et le dry-run limité au delta. Les scripts passent le parseur PowerShell. La sauvegarde actualisée, sa restauration et le dry-run Cloud restent à exécuter.
+
+```powershell
+Set-Location -LiteralPath 'D:\Q-NEXUS-livraison-017'
+$localTools = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'OneDrive/Bureau'
+$cli = Join-Path $localTools 'Q-NEXUS-recette-0131/node_modules/@supabase/cli-windows-x64/bin/supabase.exe'
+$pg = Join-Path $localTools 'Q-NEXUS-tooling/pg17-cli/pgsql/bin'
+$ca = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads/prod-ca-2021.crt'
+$backup = Join-Path $env:LOCALAPPDATA ('QNexus0131/ppap-017-' + (Get-Date -Format yyyyMMdd-HHmmss))
+& $cli link --project-ref vhctztszenvqumicitxm
+if ($LASTEXITCODE) { throw 'Échec du lien de recette.' }
+New-Item -ItemType Directory -Path $backup | Out-Null
+& .\scripts\start-013-final-preflight.ps1 -PpapDelivery -ExclusiveWindowConfirmed -PgBin $pg -Supabase $cli -RootCertificate $ca -BackupDirectory $backup
+```
+
+Le précontrôle précède toute application. Après application contrôlée, vérifier les 44 migrations et reprendre les acteurs et cas de scripts/test-015-ppap.sql via Auth/PostgREST. La décision de fusion et de promotion Production reste séparée.

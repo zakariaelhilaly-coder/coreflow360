@@ -61,3 +61,7 @@ Mission 010 en revue. Reprendre la recette Auth/PostgREST après l’assemblage 
 Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré. La recette Auth/PostgREST et les essais Android restent à coordonner. [Rapport Plan](docs/propositions/malak/M05_8B_finalisation.md)
 
 - [Recette APQP 009.5](docs/mission-009-5-apqp.md).
+
+## Candidat de livraison 017
+
+Missions 015 à 017, candidat de livraison et recette résiduelle. [Rapport](docs/mission-017-livraison.md)

@@ -70,3 +70,7 @@ Livré : SPC provisoire, QR instrument, coffre durable et reprise de file. Resta
 ## Mission 009.6
 
 - Synchronisation APQP sur develop 54e935b. Migration Plan 20261210000500 avant APQP 20261211000100. [Rapport et recette à poursuivre](docs/mission-009-6-preparation-apqp.md).
+
+## Candidat de livraison 017
+
+Restant avant livraison finale : précontrôle et recette Cloud PPAP, cas Atlas résiduels et recette Android sur appareil. [Rapport](docs/mission-017-livraison.md)

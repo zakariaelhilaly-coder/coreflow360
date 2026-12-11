@@ -4,7 +4,7 @@ param(
   [Parameter(Mandatory)][string]$PgBin,
   [Parameter(Mandatory)][string]$Supabase,
   [Parameter(Mandatory)][string]$RootCertificate,
-  [switch]$ExclusiveWindowConfirmed
+  [switch]$ExclusiveWindowConfirmed, [switch]$PpapDelivery
 )
 $ErrorActionPreference = 'Stop'
 if (!$ExclusiveWindowConfirmed) { throw 'The exclusive q-nexus-test window is required.' }
@@ -26,7 +26,7 @@ if ($copies.Count -ne [int]$priorReceipt.verifiedObjects -or !$priorDirectory.St
 $password = Read-Host 'q-nexus-test PostgreSQL password' -AsSecureString
 try {
   $options = @{PgBin=$PgBin;BackupDirectory=$backup;Supabase=$Supabase;RootCertificate=$RootCertificate
-    PoolerHost='aws-0-eu-west-1.pooler.supabase.com';DatabasePassword=$password;ExclusiveWindowConfirmed=$true}
+    PoolerHost='aws-0-eu-west-1.pooler.supabase.com';DatabasePassword=$password;ExclusiveWindowConfirmed=$true;PpapDelivery=$PpapDelivery}
   & (Join-Path $PSScriptRoot 'precontrole-013-candidat.ps1') -Phase Backup @options
   $receipt = Get-Content -LiteralPath (Join-Path $backup 'backup-receipt.json') -Raw | ConvertFrom-Json
   if ([int]$receipt.storageObjects -gt 0) {
@@ -42,6 +42,6 @@ try {
     }
     & (Join-Path $PSScriptRoot 'check-0131-storage.ps1') -BackupDirectory $backup -Inbox $inbox.FullName -ExclusiveWindowConfirmed
   }
-  & (Join-Path $PSScriptRoot 'check-013-candidat-restore.ps1') -BackupDirectory $backup
+  & (Join-Path $PSScriptRoot 'check-013-candidat-restore.ps1') -BackupDirectory $backup -PpapDelivery:$PpapDelivery
   & (Join-Path $PSScriptRoot 'precontrole-013-candidat.ps1') -Phase DryRun @options
 } finally { $password.Dispose() }

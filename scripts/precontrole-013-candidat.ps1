@@ -7,11 +7,13 @@ param(
   [string]$PoolerHost,
   [string]$RootCertificate,
   [securestring]$DatabasePassword,
-  [switch]$ExclusiveWindowConfirmed
+  [switch]$ExclusiveWindowConfirmed, [switch]$PpapDelivery
 )
 $ErrorActionPreference = 'Stop'
 $target = 'vhctztszenvqumicitxm'
-$candidate = 'c1d7bcafd4745cc4d1c3957fb04c8f2c81ad0d0b'
+$candidate = if ($PpapDelivery) { 'a4a5e10fb03de96b589f70f37c45aaf78ec7c6c8' } else { 'c1d7bcafd4745cc4d1c3957fb04c8f2c81ad0d0b' }
+$baselineCount = if ($PpapDelivery) { 41 } else { 29 }
+$candidateCount = if ($PpapDelivery) { 44 } else { 41 }
 if (!$ExclusiveWindowConfirmed) { throw 'The exclusive q-nexus-test window is required.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $gitDir = git -C $root rev-parse --absolute-git-dir
@@ -20,13 +22,13 @@ if ($LASTEXITCODE -or !$gitDir -or $gitDir -eq $common) { throw 'Use the isolate
 $local = @(Get-ChildItem (Join-Path $root 'supabase/migrations') -Filter '*.sql' | Sort-Object Name | ForEach-Object Name)
 $pinned = @(git -C $root ls-tree -r --name-only $candidate -- supabase/migrations |
   Where-Object { $_ -clike '*.sql' } | ForEach-Object { Split-Path $_ -Leaf })
-if ($LASTEXITCODE -or $pinned.Count -ne 41 -or ($local -join '|') -cne ($pinned -join '|')) {
+if ($LASTEXITCODE -or $pinned.Count -ne $candidateCount -or ($local -join '|') -cne ($pinned -join '|')) {
   throw 'Unexpected migration set for the integrated candidate.'
 }
 git -C $root diff --quiet $candidate -- supabase/migrations
 if ($LASTEXITCODE) { throw 'Migration content differs from the integrated candidate.' }
-$pending = $pinned[29..40]
-$expected = @($pinned[0..28] | ForEach-Object { ($_ -split '_', 2)[0] })
+$pending = @($pinned | Select-Object -Skip $baselineCount)
+$expected = @($pinned | Select-Object -First $baselineCount | ForEach-Object { ($_ -split '_', 2)[0] })
 $remoteExpected = if ($Phase -eq 'VerifyApplied') {
   @($pinned | ForEach-Object { ($_ -split '_', 2)[0] })
 } else { $expected }
@@ -60,7 +62,7 @@ if ($Phase -eq 'Backup') {
   $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
   $restored = Get-Content -LiteralPath $restorePath -Raw | ConvertFrom-Json
   if ($receipt.projectRef -cne $target -or !$restored.success -or $restored.projectRef -cne $target -or
-      ($expected -join '|') -cne (@($receipt.history) -join '|') -or $restored.historyCount -ne 29 -or
+      ($expected -join '|') -cne (@($receipt.history) -join '|') -or $restored.historyCount -ne $baselineCount -or
       $restored.archiveHash -cne $receipt.hashes.'database.dump') {
     throw 'A successful restoration of this q-nexus-test archive is required.'
   }
@@ -144,7 +146,7 @@ try {
       }
       if ($result.target.project_ref -cne $target -or @($result.seeds | Where-Object { $_ }).Count -or
           @($result.roles | Where-Object { $_ }).Count -or (@($result.migrations) -join '|') -cne ($pending -join '|')) {
-        throw 'Dry-run did not return the exact target and the twelve ordered candidate migrations.'
+        throw 'Dry-run did not return the exact target and the ordered candidate migrations.'
       }
       if (@($cliOutput | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count) {
         Write-Warning 'The CLI wrote diagnostics to stderr. Exit code and dry-run JSON were verified.'
