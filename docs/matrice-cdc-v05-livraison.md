@@ -91,7 +91,7 @@ Chaque ligne reprend un identifiant des six pages du CDC. M est obligatoire, S s
 | MOB-05 | M | Signal et consigne SPC disponibles. Parcours de réaction natif complet à vérifier. |
 | MOB-06 | M | Contrat de médias annotation et note vocale hors ligne incomplet. Parcours appareil complet non validé. |
 | MOB-07 | S | Consultation de détail et consignes partielle. Ensemble des instructions et étalons visuels à qualifier. |
-| MOB-08 | M | AOSP 33 confirme le signal hors ligne, le cache Plan dans une session ouverte et la relecture serveur au retour réseau. Lecture privée à froid bloquée par la revalidation. Publication croisée V2 et retrait d’accès en attente. |
+| MOB-08 | M | AOSP 33 confirme le signal hors ligne, le cache Plan dans une session ouverte et la relecture serveur au retour réseau. Lecture privée à froid bloquée par la revalidation. Révocation de session sur un second AVD validée (200 → 403 avec le même JWT, consigne masquée). Publication croisée V2, retrait du poste et retrait d’appartenance restent à vérifier. |
 | MOB-09 | M | Alertes et outbox côté serveur. Push natif non validé. |
 | MOB-10 | M | Installation, lancement à froid, FR/EN et retour depuis l’arrière-plan vérifiés sur émulateur. Gestes, capteurs et conditions d’atelier restent à qualifier sur appareil. |
 
