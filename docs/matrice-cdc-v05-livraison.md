@@ -29,3 +29,5 @@ Le repli de soutenance est la démonstration locale avec la fixture AX-01 M06.7.
 La campagne suivante valide R04 sur le même JWT, l’approbation interne du PSW, le PDF vérifié par un acteur distinct et la preuve Plan V1 figée sur l’élément 7. Voir la section de recette authentifiée dans le rapport de livraison. La décision du client externe et la mesure SPC avec preuve MSA restent ouvertes.
 
 La fixture AX-01 dédiée possède un instrument soumis à MSA, un étalonnage fictif enregistré, une étude avec trois mesures et un brouillon Plan généré depuis la PFMEA. La chaîne Cloud reste incomplète car le moteur officiel renvoie HTTP 503 sur cette nouvelle étude. Le représentant client a été invité par le circuit Edge et attend la confirmation Auth.
+
+AX-01 Cloud est validé sur une chaîne de preuve unique. La nouvelle étude MSA calculée, approuvée et publiée est consommée par le sous-groupe SPC, avec étalonnage. Le Plan prototype applicable est figé comme élément 7 du dossier PPAP distinct. Le dossier signé historique conserve Safe Launch V1. La décision client et la validation navigateur du courriel de réinitialisation restent ouvertes.
