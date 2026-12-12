@@ -63,7 +63,7 @@ async function invoke(overrides = {}, fixtures = {}) {
   const response = await serve(new Request('https://example.invalid/analyser-msa', {
     method: 'POST',
     headers: { Authorization: 'Bearer fixture-user-jwt', [header]: 'fixture-incoming-header' },
-    body: JSON.stringify({ id: study }),
+    body: JSON.stringify({ id: fixtures.studyId ?? study }),
   }))
   return { response, calls }
 }
@@ -162,4 +162,24 @@ test('keeps the historical engine and strips the bypass outside the authorized s
   assert.equal(result.response.status, 200)
   assert.equal(result.calls.requests[0].options.headers.get(header), null)
   assert.equal(result.calls.requests[0].options.headers.get('Authorization'), 'Bearer fixture-engine-token')
+})
+
+test('one fixed scope routes both explicitly authorized studies', async () => {
+  const second = '12345678-abcd-4abc-8abc-123456789abc'
+  const allowlist = { ...activePreview, MSA_ENGINE_URL: tunnel, MSA_VERCEL_STUDY_IDS: ` ${study}, ${second.toUpperCase()}` }
+  for (const studyId of [study, second]) {
+    const result = await invoke(allowlist, { studyId })
+    assert.equal(result.response.status, 200)
+    assert.equal(result.calls.requests[0].url, preview + '/v1/analyze')
+    assert.equal(result.calls.requests[0].options.headers.get('Authorization'), 'Bearer fixture-vercel-token')
+  }
+  const denied = await invoke(allowlist, { studyId: '12345678-abcd-4abc-8abc-123456789abd' })
+  assert.equal(denied.response.status, 403)
+  assert.equal(denied.calls.requests.length, 0)
+})
+
+test('setting an empty multi-study scope never reopens the legacy single-study pilot', async () => {
+  const result = await invoke({ ...activePreview, MSA_VERCEL_STUDY_IDS: '', MSA_ENGINE_URL: tunnel })
+  assert.equal(result.response.status, 403)
+  assert.equal(result.calls.requests.length, 0)
 })

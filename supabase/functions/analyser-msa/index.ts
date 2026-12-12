@@ -47,8 +47,9 @@ Deno.serve(async request => {
   if (identityError || !identity.user) return json(401, { error: 'unauthorized' })
   const { data: source, error: sourceError } = await caller.rpc('msa_entree_analyse', { p_etude: id })
   if (sourceError || !source) return json(sourceError?.code === '42501' ? 403 : 422, { error: 'study_unavailable' })
+  const vercelScope = Deno.env.get('MSA_VERCEL_STUDY_IDS') ?? Deno.env.get('MSA_VERCEL_STUDY_ID') ?? ''
   const useVercel = Deno.env.get('MSA_VERCEL_ENABLED') === 'true' &&
-    Deno.env.get('MSA_VERCEL_STUDY_ID')?.toLowerCase() === id.toLowerCase()
+    vercelScope.split(',').some(study => study.trim().toLowerCase() === id.toLowerCase())
   const token = Deno.env.get(useVercel ? 'MSA_VERCEL_ENGINE_TOKEN' : 'MSA_ENGINE_TOKEN')
   const address = Deno.env.get(useVercel ? 'MSA_VERCEL_PREVIEW_ORIGIN' : 'MSA_ENGINE_URL')
   if (!token || !address) return json(503, { error: 'engine_unavailable' })
