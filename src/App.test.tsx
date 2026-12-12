@@ -120,6 +120,16 @@ test('connexion avec profil et appartenance actifs, puis déconnexion', async ()
   expect(service.signOut).toHaveBeenCalledWith({ scope: 'local' })
 })
 
+test('revalidates a temporarily unavailable session when connectivity returns', async () => {
+  service.initial = userSession
+  service.profile.mockResolvedValueOnce({ data: null, error: { message: 'transport unavailable' } })
+  open('/espace')
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  fireEvent(window, new Event('online'))
+  expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
+  expect(service.profile).toHaveBeenCalledTimes(2)
+})
+
 test('une session avec profil suspendu ne donne pas accès à l’espace', async () => {
   service.initial = userSession
   service.profile.mockResolvedValue({ data: { nom: 'Camille Test', statut: 'suspendu' }, error: null })

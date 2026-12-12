@@ -62,10 +62,12 @@ export function useAuth() {
     const recheckVisible = () => {
       if (document.visibilityState === 'visible') recheck()
     }
+    window.addEventListener('online', recheckVisible)
     window.addEventListener('focus', recheckVisible)
     document.addEventListener('visibilitychange', recheckVisible)
     const timer = window.setInterval(recheckVisible, 60_000)
     return () => {
+      window.removeEventListener('online', recheckVisible)
       window.removeEventListener('focus', recheckVisible)
       document.removeEventListener('visibilitychange', recheckVisible)
       window.clearInterval(timer)
