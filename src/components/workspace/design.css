@@ -39,3 +39,24 @@
 .qn-primary:hover { background:#304c76; }
 .qn-table thead { background:var(--qn-canvas); }
 .qn-table tbody tr:hover { background:var(--qn-canvas); }
+
+:root {
+  --qn-brand-teal:#087477;
+  --qn-gradient-coral:linear-gradient(132deg,#ae2841,#c62940 62%,#e43744);
+  --qn-gradient-mint:linear-gradient(145deg,#dff8e8,#88d8b8);
+  --qn-gradient-aqua:linear-gradient(145deg,#dbfaf7,#91d9d8);
+  --qn-gradient-teal:linear-gradient(145deg,#158480,#075d67);
+  --qn-gradient-steel:linear-gradient(145deg,#467894,#305674);
+  --qn-gradient-night:linear-gradient(145deg,#285275,#142d50);
+  --qn-gradient-header:linear-gradient(105deg,#a9dbdc,#e1f9f0 58%,#cbefeb);
+  --qn-hero:linear-gradient(110deg,#f8f6f0,#edfdf1 62%,#a9dbdc);
+  --qn-panel-radius:13px;
+  --qn-shadow:0 4px 12px #1f345a19;
+  --qn-surface-warm:#f7f6f1;
+}
+.qn.qn-shell { background:var(--qn-surface-warm); }
+.qn-card { border-radius:var(--qn-panel-radius); box-shadow:var(--qn-shadow); }
+.qn :is(input,select,textarea) { accent-color:var(--qn-brand-teal); }
+.qn [role=tab][aria-selected=true],.qn [role=tab][data-state=active] { box-shadow:inset 0 -2px var(--qn-brand-teal); }
+.qn input:disabled,.qn select:disabled { opacity:.65; }
+.qn button:focus-visible,.qn a:focus-visible,.qn select:focus-visible,.qn input:focus-visible { outline-offset:3px; }

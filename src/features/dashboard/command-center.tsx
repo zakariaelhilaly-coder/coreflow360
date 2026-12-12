@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Activity, ArrowUpRight, CalendarClock, ChevronRight, CircleAlert, ClipboardList, Clock3, FileCheck2, Gauge, GitBranch, ListChecks, ShieldCheck, Waypoints } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, CalendarClock, CircleAlert, ClipboardList, Clock3, FileCheck2, FolderKanban, Gauge, GitBranch, Layers3, ListChecks, ShieldCheck, Waypoints } from 'lucide-react'
 import type { ProjectStatuses } from '@/services/workspace/project-statuses'
 import type { Snapshot, ThreadNode } from '@/services/coherence/contracts'
 import { can, contextKey, type AccessContext } from '@/services/permissions/access'
@@ -10,12 +10,12 @@ import './command-center.css'
 
 const names = { apqp: 'APQP', amdec: 'AMDEC', plan: 'Plan', msa: 'MSA', spc: 'SPC', ppap: 'PPAP' }
 const coreTools = [
-  { id: 'apqp', label: ['APQP', 'APQP'], purpose: ['Planification qualité', 'Quality planning'], icon: ClipboardList, tone: 'steel' },
-  { id: 'amdec', label: ['AMDEC', 'FMEA'], purpose: ['Analyse des risques', 'Risk analysis'], icon: GitBranch, tone: 'attention' },
+  { id: 'apqp', label: ['APQP', 'APQP'], purpose: ['Planification qualité', 'Quality planning'], icon: GitBranch, tone: 'coral' },
+  { id: 'amdec', label: ['AMDEC', 'FMEA'], purpose: ['Analyse des risques', 'Risk analysis'], icon: ShieldCheck, tone: 'mint' },
   { id: 'plan', label: ['Plan de surveillance', 'Control plan'], purpose: ['Contrôles du processus', 'Process controls'], icon: ListChecks, tone: 'aqua' },
-  { id: 'msa', label: ['MSA', 'MSA'], purpose: ['Systèmes de mesure', 'Measurement systems'], icon: Gauge, tone: 'mint' },
+  { id: 'msa', label: ['MSA', 'MSA'], purpose: ['Systèmes de mesure', 'Measurement systems'], icon: Gauge, tone: 'teal' },
   { id: 'spc', label: ['SPC', 'SPC'], purpose: ['Maîtrise statistique', 'Statistical control'], icon: Activity, tone: 'steel' },
-  { id: 'ppap', label: ['PPAP', 'PPAP'], purpose: ['Validation client', 'Customer approval'], icon: FileCheck2, tone: 'aqua' },
+  { id: 'ppap', label: ['PPAP', 'PPAP'], purpose: ['Validation client', 'Customer approval'], icon: Layers3, tone: 'night' },
 ] as const
 
 const activityKinds: Record<string, [string, string]> = {
@@ -24,7 +24,10 @@ const activityKinds: Record<string, [string, string]> = {
   dossier: ['Dossier PPAP', 'PPAP submission'], milestone: ['Jalon APQP', 'APQP milestone'],
 }
 
+const activityIcons = { alert: CircleAlert, subgroup: Activity, plan: ListChecks, study: Gauge, dossier: FileCheck2, milestone: CalendarClock }
+
 function readableLabel(node: ThreadNode, en: boolean) {
+  if (node.kind === 'subgroup' && /^\d{4}-\d{2}-\d{2}/.test(node.label)) return en ? 'Confirmed subgroup' : 'Sous-groupe confirmé'
   if (node.kind !== 'alert') return node.label
   if (node.label === 'point_hors_limite' || /^(primary|dispersion):N1$/.test(node.label)) {
     return en ? 'Point outside control limits' : 'Point hors limites de contrôle'
@@ -69,9 +72,14 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
     ? snapshot.nodes.filter(row => row.kind === 'alert' && ['ouverte', 'accusee'].includes(row.status ?? '')).length : null
   const metrologyDue = snapshot?.availability.msa === 'available'
     ? snapshot.nodes.filter(row => row.kind === 'calibration' && row.due && Date.parse(row.due) <= Date.parse(snapshot.evaluatedAt)).length : null
+  const measured = summary?.data.reduce((count, row) => count + row.denominator, 0) ?? 0
+  const passed = summary?.data.reduce((count, row) => count + row.numerator, 0) ?? 0
+  const readiness = measured ? Math.round(passed * 100 / measured) : null
+  const firstName = name.trim().split(/[. +@]+/)[0]
+  const shortName = firstName ? firstName[0].toLocaleUpperCase() + firstName.slice(1) : name
   const project = snapshot?.nodes.find(node => node.kind === 'project')
   const selected = object && snapshot?.nodes.find(node => node.id === object)
-  const recent = snapshot?.nodes.filter(node => node.date && activityKinds[node.kind] &&
+  const recent = snapshot?.nodes.filter(node => node.date && Object.hasOwn(activityIcons, node.kind) &&
     Number.isFinite(Date.parse(node.date)) && Date.parse(node.date) <= Date.parse(snapshot.evaluatedAt))
     .sort((a, b) => Date.parse(b.date!) - Date.parse(a.date!)).slice(0, 5) ?? []
   const t = (fr: string, english: string) => en ? english : fr
@@ -91,7 +99,7 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
     ppap: t(evidence + ' preuves contrôlées conformes', evidence + ' checked evidence items passed'),
   }
   const kpis = [
-    { name: t('Projets accessibles','Accessible projects'), value: contextsKnown ? projectCount : null, source: t('Affectations autorisées','Authorized assignments'), icon: ClipboardList },
+    { name: t('Projets accessibles','Accessible projects'), value: contextsKnown ? projectCount : null, source: t('Affectations autorisées','Authorized assignments'), icon: FolderKanban },
     { name: t('Projets actifs visibles','Visible active projects'), value: activeCount,
       source: projectStatuses ? t('Projets · ','Projects · ') + timeLabel(projectStatuses.evaluatedAt, en) : t('États de projet indisponibles','Project status unavailable'), icon: ClipboardList },
     { name: t('Blocages identifiés','Identified blockers'), value: summary?.blockers.length ?? null, source: t('Contrôles de cohérence','Consistency checks'), icon: ShieldCheck },
@@ -101,36 +109,41 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
   ]
   return <>
     <div className="cc-dashboard"><header className="cc-heading">
-      <div><p className="qn-muted">{t('Pilotage qualité','Quality operations')}</p>
-        <h1>{t('Bienvenue, ','Welcome, ')}{name}</h1>
-        <p>{active ? [active.entreprise, active.site, active.projet].filter(Boolean).join(' · ')
-          : t('Aucun contexte autorisé.','No authorized context.')}</p></div>
-      {pages.includes('thread') && <Link className="qn-primary" to={navigation.thread.path}><Waypoints size={17} />
-        {t('Explorer le Digital Thread','Explore the Digital Thread')}</Link>}
+      <img className="cc-hero-image" src="/qn-industrial-hero.webp" alt="" fetchPriority="high" />
+      <div className="cc-welcome">
+        <h1 aria-label={t('Bienvenue, ', 'Welcome, ') + name}>{t('Bonjour ', 'Hello ')}{shortName},</h1>
+        <p>{t('Pilotez la qualité industrielle et vos six Core Tools.',
+          'Manage industrial quality and your six Core Tools.')}</p>
+        <div className="cc-hero-context">{active ? [active.entreprise, active.site, active.projet].filter(Boolean).join(' · ')
+          : t('Aucun contexte autorisé.','No authorized context.')}</div>
+        <div className="cc-quick">
+          {project?.status && <span className="qn-badge">{t('État projet','Project status')} · {statusLabel(project.status, en)}</span>}
+          {pages.includes('thread') && <Link className="qn-primary" to={navigation.thread.path}><Waypoints size={15} />
+            {t('Explorer le Digital Thread','Explore the Digital Thread')}</Link>}
+          {quick.filter(id => pages.includes(id)).map(id => <Link className="qn-button" key={id} to={navigation[id].path}>
+            {navigation[id].name[en ? 1 : 0]}</Link>)}
+        </div>
+      </div>
     </header>
-    {(project?.status || quick.some(id => pages.includes(id))) && <div className="cc-quick">
-      {project?.status && <span className="qn-badge">{t('État projet','Project status')} · {statusLabel(project.status, en)}</span>}
-      {quick.filter(id => pages.includes(id)).map(id => <Link className="qn-button" key={id} to={navigation[id].path}>
-        {navigation[id].name[en ? 1 : 0]}</Link>)}
-    </div>}
     {waiting && <p role="status" className="qn-empty">{t('Chargement des preuves qualité…','Loading quality evidence…')}</p>}
     {error && <div role="alert" className="qn-alert">{t('Données qualité indisponibles dans ce périmètre.','Quality evidence unavailable in this scope.')}
       {onRetry && <button type="button" className="qn-button" onClick={onRetry}>{t('Réessayer','Retry')}</button>}</div>}
     {object && selected && <ObjectCard object={selected} en={en} pages={pages} />}
     {object && snapshot && !selected && <p role="status">{t('Objet indisponible dans ce périmètre.','Object unavailable in this scope.')}</p>}
     <div className="cc-kpis" aria-label={t('Indicateurs qualité','Quality indicators')}>{kpis.map((item, index) =>
-      <article className="qn-card cc-kpi" data-tone={['steel', 'mint', 'attention', 'aqua', 'attention', 'mint'][index]} key={item.name}>
+      <article className="qn-card cc-kpi" data-tone={['mint', 'teal', 'coral', 'steel', 'night', 'aqua'][index]} key={item.name}>
         <div className="cc-kpi-top"><span className="cc-tile-icon"><item.icon size={19} aria-hidden="true" /></span><h2>{item.name}</h2></div>
         <strong>{item.value ?? '—'}</strong><small>{item.source}</small>
       </article>)}</div>
+    <h2 className="cc-tool-heading">{t('Accès rapide aux Core Tools', 'Quick access to Core Tools')}</h2>
     <nav className="cc-tools" aria-label="Core Tools">
       {coreTools.map(({ id, label, purpose, icon: Icon, tone }) => {
         const contents = <>
-          <span className="cc-tile-icon"><Icon size={21} aria-hidden="true" /></span>
+          <Icon className="cc-tool-watermark" size={89} aria-hidden="true" /><span className="cc-tile-icon"><Icon size={25} aria-hidden="true" /></span>
           <strong>{label[en ? 1 : 0]}</strong><small>{purpose[en ? 1 : 0]}</small>
         </>
         return pages.includes(id)
-          ? <Link className="cc-tool qn-card" data-tone={tone} key={id} to={navigation[id].path}>{contents}<ChevronRight className="cc-tool-arrow" size={17} aria-hidden="true" /></Link>
+          ? <Link className="cc-tool qn-card" data-tone={tone} key={id} to={navigation[id].path}>{contents}<span className="cc-tool-arrow"><ArrowRight size={14} aria-hidden="true" /></span></Link>
           : <div className="cc-tool qn-card" data-tone={tone} key={id}>{contents}<small className="cc-tool-restricted">{t('Accès indisponible','Access unavailable')}</small></div>
       })}
     </nav>
@@ -142,11 +155,20 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
       <section className="qn-card cc-progress"><div className="cc-section"><div><h2>{t('Avancement des Core Tools','Core Tools readiness')}</h2>
         <p className="qn-muted">{t('Contrôles conformes sur les contrôles mesurés','Passing checks out of measured checks')}</p></div></div>
       {summary && snapshot ? <>
-        <ul className="cc-bars">{summary.data.map(row => <li key={row.module}>
-          <div><span>{coreTools.find(tool => tool.id === row.module)?.label[en ? 1 : 0]}</span>
-            <strong>{row.score === null ? '—' : row.score + '%'}</strong></div>
-          {row.score !== null && <progress value={row.score} max={100} aria-label={names[row.module]} />}
-        </li>)}</ul>
+        {readiness === null ? <p className="qn-empty">{t('Aucun contrôle mesuré disponible.', 'No measured checks available.')}</p>
+          : <div className="cc-overview">
+            <div className="cc-donut" role="img" aria-label={t('Contrôles mesurés conformes', 'Passing measured checks') + ' · ' + readiness + '%'}>
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle className="cc-donut-track" cx="60" cy="60" r="51" />
+                <circle className="cc-donut-value" cx="60" cy="60" r="51" pathLength="100" strokeDasharray={readiness + ' 100'} />
+              </svg>
+              <div><strong>{readiness}%</strong><small>{t('Conformes', 'Passing')}</small></div>
+            </div>
+            <dl className="cc-overview-legend">
+              <div><dt>{t('Conformes', 'Passing')}</dt><dd>{passed}</dd></div>
+              <div><dt>{t('Écarts constatés', 'Failed checks')}</dt><dd>{measured - passed}</dd></div>
+            </dl>
+          </div>}
         <details className="cc-details"><summary>{t('Détail des indicateurs','Indicator details')}</summary>
         <div className="qn-table-wrap"><table className="qn-table"><thead><tr><th>Module</th><th>{t('Maturité','Readiness')}</th>
           <th>{t('Suivi observable','Observed progress')}</th><th>{t('Disponibilité','Availability')}</th></tr></thead><tbody>
@@ -163,10 +185,11 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
         <h2><Clock3 size={18} aria-hidden="true" /> {t('Activités récentes','Recent activity')}</h2>
       </div>
         {recent.length ? <ul className="cc-actions">{recent.map(node => {
-          const path = sourceRoute(node, pages)
+          const path = navigation.home.path + '?objet=' + encodeURIComponent(node.id)
+          const Icon = activityIcons[node.kind as keyof typeof activityIcons]
           const label = readableLabel(node, en)
-          return <li key={node.id}><div><small>{activityKinds[node.kind][en ? 1 : 0]}</small>
-            <strong>{path ? <Link to={path}>{label}</Link> : label}</strong>
+          return <li key={node.id}><span className="cc-activity-icon"><Icon size={17} aria-hidden="true" /></span><div><small>{activityKinds[node.kind][en ? 1 : 0]}</small>
+            <strong><Link to={path}>{label}</Link></strong>
             <time dateTime={node.date!}>{timeLabel(node.date!, en)}</time></div></li>
         })}</ul> : <p className="qn-empty">{t('Aucune activité datée visible.','No dated activity is visible.')}</p>}
       </section>

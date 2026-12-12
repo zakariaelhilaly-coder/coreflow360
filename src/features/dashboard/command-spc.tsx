@@ -80,7 +80,10 @@ function SpcSeries({ project, configuration, unit, en }: {
   const latest = groups.at(-1)!
   return <>
     <Suspense fallback={<p role="status" className="qn-empty">{en ? 'Loading chart…' : 'Chargement de la carte…'}</p>}>
-      <ControlChart data={points} label={en ? 'Confirmed control-chart values, center line and control limits' : 'Points confirmés, ligne centrale et limites de contrôle'} />
+      <ControlChart data={points} seriesLabels={en
+        ? { point: 'Confirmed point', upper: 'Upper control limit', center: 'Center line', lower: 'Lower control limit' }
+        : { point: 'Point confirmé', upper: 'Limite supérieure', center: 'Ligne centrale', lower: 'Limite inférieure' }}
+        label={en ? 'Confirmed control-chart values, center line and control limits' : 'Points confirmés, ligne centrale et limites de contrôle'} />
     </Suspense>
     <ul className="cc-chart-legend">
       <li>{en ? 'Confirmed point' : 'Point confirmé'}</li>
