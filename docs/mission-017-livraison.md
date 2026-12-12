@@ -54,3 +54,11 @@ Cible q-nexus-test (vhctztszenvqumicitxm), candidat 81a2efc. Le premier pg_dump 
 | AX-01 | Lecture Qualité : deux versions Plan, deux postes, deux études MSA et quatre configurations SPC. Aucun lien d’élément 7 figé sur le dossier Atlas. Le parcours connecté bout en bout reste ouvert. |
 
 Les reçus et archives restent hors dépôt. Aucune promotion Production.
+
+## Préparation des fixtures Cloud
+
+Sur q-nexus-test, une vraie session Qualité a créé le dossier séparé RECETTE FICTIVE 017 AX-01 - PPAP, au niveau 3, via une demande idempotente. Le profil de recette lié au dossier exige la preuve Plan de l’élément 7. Les exemptions des autres éléments sont spécifiques à la fixture. Le PSW a été enregistré en brouillon, révision 1. Les références du dossier et de sa version restent dans le reçu privé local.
+
+Les identités disponibles ne comprennent aucun administrateur de site et aucun représentant client mandaté. L’habilitation, la suspension R04 et la désignation du responsable attendent une session administrateur. L’approbation puis le PDF signé supposent que la preuve Plan soit réellement associée. Pour R05, le garde d’activation refuse de créer la configuration incompatible recherchée et les deux configurations actuelles comparables sont compatibles. Aucune configuration n’a été altérée pour forcer ce cas.
+
+[Matrice CDC/V0.5 et scénario de soutenance](matrice-cdc-v05-livraison.md).
