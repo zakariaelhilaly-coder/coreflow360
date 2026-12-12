@@ -4,6 +4,16 @@
 
 Q-NEXUS est une application web et mobile de digitalisation des six Core Tools développée par une équipe de cinq étudiants en Génie Industriel à l’ENSA Kénitra. Les identifiants techniques du dépôt, du projet Supabase et de Capacitor conservent leur nom d’origine.
 
+
+## Candidat V1.0 et soutenance
+
+La branche de livraison est test/mission-017-livraison. Le candidat utilise q-nexus-test pour la recette Web et Android. Les instructions de la branche commune restent ci-dessous pour le développement.
+
+- [Guide utilisateur](docs/guide-utilisateur-v1.md) et [rôles de démonstration](docs/comptes-demonstration-v1.md)
+- [Architecture, exploitation et retour arrière](docs/documentation-technique-v1.md)
+- [Matrice CDC / V0.5 et soutenance](docs/matrice-cdc-v05-livraison.md)
+- [Rapport de recette et décision de livraison](docs/mission-017-livraison.md)
+
 ## Démarrer sur chaque poste
 
 Installer Git et Node.js 26. Le dépôt est privé. Chaque membre doit accepter l’accès GitHub avec son propre compte. Pour la première installation, cloner la branche commune.

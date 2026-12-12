@@ -76,3 +76,10 @@ Livré : SPC provisoire, QR instrument, coffre durable et reprise de file. Resta
 Restant avant livraison finale : précontrôle et recette Cloud PPAP, cas Atlas résiduels et recette Android sur appareil. [Rapport](docs/mission-017-livraison.md)
 
 12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
+
+## Livraison V1.0
+
+- [x] Vérifier le candidat, la signature APK, le routage MSA et les 44 migrations.
+- [ ] Valider les courriels Auth et terminer le parcours client PPAP avec la session externe.
+- [ ] Installer sur un téléphone autorisé et exécuter R07–R10.
+- [ ] Arbitrer les exigences obligatoires ouvertes et soumettre la promotion à validation finale. [Matrice](docs/matrice-cdc-v05-livraison.md).

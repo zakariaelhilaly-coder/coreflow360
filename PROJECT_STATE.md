@@ -89,3 +89,7 @@ Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstratio
 Candidat isolé test/mission-017-livraison. MSA Cloud validé, PPAP officiel vérifié localement. Les 41 migrations Cloud restent en place. [Rapport](docs/mission-017-livraison.md)
 
 12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
+
+## Livraison V1.0
+
+Le candidat Web et l’APK de recette sont compilés. AX-01 et R04 sont acquis, Edge MSA v16 prend en charge deux études autorisées, 44 migrations de recette concordent. Le statut de promotion est NO GO. [Preuves et blocages](docs/mission-017-livraison.md).

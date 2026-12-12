@@ -67,3 +67,7 @@ Migration `20261210000500` et recette locale R01–R06 avec le contrat intégré
 Missions 015 à 017, candidat de livraison et recette résiduelle. [Rapport](docs/mission-017-livraison.md)
 
 12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
+
+## Livraison V1.0
+
+Candidat de recette publié, en attente des preuves de session externe et de l’appareil Android. Reprendre le parcours client et la recette physique sans relancer les migrations ni rejouer AX-01 ou R04. [Rapport](docs/mission-017-livraison.md).

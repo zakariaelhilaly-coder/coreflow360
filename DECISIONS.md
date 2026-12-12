@@ -83,3 +83,7 @@ Fenêtre de saisie hors ligne proposée de cinq minutes dans une session déjà 
 Composition MSA et PPAP sur test/mission-017-livraison. Pilote Vercel limité à Atlas et sauvegarde actualisée avant le delta PPAP. [Rapport](docs/mission-017-livraison.md)
 
 12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
+
+## Livraison V1.0
+
+Le périmètre Vercel MSA est une liste explicite d’études autorisées. Son absence conserve le réglage précédent et une liste vide bloque le routage. La promotion reste NO GO tant que les contrôles bloquants figurent dans le rapport. [Recette](docs/mission-017-livraison.md).

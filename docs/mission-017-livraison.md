@@ -102,3 +102,23 @@ Tests ciblés : 37 réussis, dont fragments invitation et récupération, PKCE, 
 - La relecture SQL relie un sous-groupe à la révision APQP, au contrôle AMDEC, au Plan prototype publié, à l’étude MSA et à l’étalonnage, ainsi qu’à l’élément 7 PPAP figé dans le nouveau dossier. Le dossier historique reste approuvé et lié à Safe Launch V1, avec le même PDF vérifié. La décision client sur le dossier historique reste distincte de la clôture AX-01 et attend une session externe opérationnelle.
 
 [Limites Auth Supabase](https://supabase.com/docs/guides/auth/rate-limits). Aucune migration ni promotion Production.
+
+## Décision de livraison V1.0 — 12 décembre 2026
+
+**NO GO pour la promotion. Candidat et APK disponibles pour la recette.**
+
+| Contrôle | Preuve |
+| --- | --- |
+| Source applicative | `6389f970fab2e1c657216d52c00539e6bdccf9c0`, branche `test/mission-017-livraison`. [Contrôle Vercel du commit](https://vercel.com/zakariaelhilaly-coders-projects/q-nexus-recette/6XWT6ZFHgiVBDm2mPpaU8mdux3X1). |
+| Build et tests | Build Web connecté, lint avec deux avertissements historiques du Plan, 148/148 Vitest, 16 tests Edge MSA et 11 tests Python. Une exécution Vitest à concurrence élevée a dépassé le délai d’un test de connexion. Les 148 tests passent avec deux workers. |
+| Sécurité des dépendances | `unzipper 0.12.5` sous ExcelJS. Audit des dépendances de production avec 0 alerte élevée ou critique et 6 modérées ouvertes. |
+| Base de recette | 44 migrations distantes concordantes, dans l’ordre du dépôt. Aucune migration appliquée lors de cette vérification. |
+| MSA | Le commit `d65dca3` correspond à Edge v16 sur q-nexus-test. Deux études fictives sont configurées simultanément par liste d’UUID exacte. La session Qualité et les refus sans JWT et pour l’Opérateur ont été revérifiés sur v16. La persistance Cloud et l’usage par SPC sont les preuves AX-01 précédentes. |
+| AX-01 et R04 | Chaîne des six Core Tools jusqu’à la preuve figée de l’élément 7. R04 200 → 403 → 200 avec le même JWT. Les preuves historiques demeurent référencées ci-dessus. |
+| Android | Compilation Gradle offline, paquet `com.coreflow360.app`, signature de recette v2 vérifiée. SHA-256 `1e1c950af5db582d1773d87aad576ad61521aeda9de71bc8308d4f2f3b6ef0b6`. Fichier local `D:/Q-NEXUS-runtime-013/release-v1/Q-NEXUS-v1.0-recette.apk`. ADB ne détecte aucun téléphone. Installation et R07–R10 ouverts. |
+
+Le parcours courriel invitation/réinitialisation attend une preuve de session réelle après réception du lien. Le représentant Atlas a été invité. Le partage, le mandat, les décisions intérimaire et finale et la révocation attendent la session externe. Le PSW approuvé et le PDF vérifié restent les preuves acquises. R05 reste non validé en Cloud au point de confirmation de domaine, avec refus à l’activation acquis. La matrice indique les autres écarts d’exigences obligatoires.
+
+Le déploiement Production de retour arrière est `dpl_BmKBUwWDGjdh4oMAXTtpT37xHRCV` au commit `83f1bc772f33ad1fa33a958e71b8f85b83f0af25`. Attendre la fermeture des contrôles bloquants et une validation finale unique avant fusion ou promotion. Après promotion, vérifier le SHA servi, la connexion, AX-01, PPAP et SPC. En cas de régression critique, restaurer le déploiement identifié et vérifier à nouveau les mêmes accès. Pour le moteur, retirer la configuration de liste ramène au périmètre mono-étude conservé.
+
+[Conformité CDC/V0.5 et scénario](matrice-cdc-v05-livraison.md) · [Guide utilisateur](guide-utilisateur-v1.md) · [Documentation technique](documentation-technique-v1.md) · [Comptes de démonstration](comptes-demonstration-v1.md).
