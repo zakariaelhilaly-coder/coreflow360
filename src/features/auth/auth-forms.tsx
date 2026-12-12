@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Mail } from 'lucide-react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '@/lib/supabase'
+import { restorePasswordSession, supabase } from '@/lib/supabase'
 import type { TranslationKey } from '@/i18n'
 import type { AuthState } from './use-auth'
 
@@ -152,43 +152,87 @@ export function SignOut() {
   </div>
 }
 
+type PasswordCallback =
+  | { kind: 'none' | 'invalid' }
+  | { kind: 'pkce' | 'otp'; value: string }
+  | { kind: 'fragment'; access_token: string; refresh_token: string }
+
+function passwordCallback(search: string, hash: string, invitation: boolean): PasswordCallback {
+  const query = new URLSearchParams(search)
+  const fragment = new URLSearchParams(hash.slice(1))
+  const kind = invitation ? 'invite' : 'recovery'
+  if ([query, fragment].some(params => params.has('error') || params.has('error_code') || params.has('error_description'))) {
+    return { kind: 'invalid' }
+  }
+  const codes = query.getAll('code')
+  const hashes = query.getAll('token_hash')
+  const access = fragment.getAll('access_token')
+  const refresh = fragment.getAll('refresh_token')
+  const types = fragment.getAll('type')
+  if (query.has('access_token') || query.has('refresh_token') || fragment.has('code') || fragment.has('token_hash')) {
+    return { kind: 'invalid' }
+  }
+  if (access.length || refresh.length || types.length) {
+    return !codes.length && !hashes.length && access.length === 1 && refresh.length === 1 &&
+      types.length === 1 && types[0] === kind && access[0] && refresh[0]
+      ? { kind: 'fragment', access_token: access[0], refresh_token: refresh[0] }
+      : { kind: 'invalid' }
+  }
+  const queryTypes = query.getAll('type')
+  if (queryTypes.length > 1 || (queryTypes.length && queryTypes[0] !== kind)) return { kind: 'invalid' }
+  if (codes.length || hashes.length) {
+    if (!invitation && codes.length === 1 && !hashes.length && codes[0]) return { kind: 'pkce', value: codes[0] }
+    if (!codes.length && hashes.length === 1 && hashes[0]) return { kind: 'otp', value: hashes[0] }
+    return { kind: 'invalid' }
+  }
+  return queryTypes.length ? { kind: 'invalid' } : { kind: 'none' }
+}
+
 export function RecoveryPage({ auth, invitation = false }: { auth: AuthState; invitation?: boolean }) {
-  const [params] = useSearchParams()
+  const { search, hash } = useLocation()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const code = params.get(invitation ? 'token_hash' : 'code')
-  const locationHash = new URLSearchParams(window.location.hash.slice(1))
-  const callbackError = params.has('error') || params.has('error_code') || locationHash.has('error_code')
+  const [callback] = useState(() => passwordCallback(search, hash, invitation))
+  const [result, setResult] = useState<'pending' | 'failed' | 'ready'>('pending')
+  const exchange = useRef<Promise<boolean>>(undefined)
   const initialized = auth.session !== undefined
+  const currentUser = auth.session?.user.id
   const beginPasswordSetup = auth.beginPasswordSetup
-  const exchange = useRef<{ code: string; pending: Promise<boolean> }>(undefined)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    if (!code || !supabase || !initialized) return
-    if (exchange.current?.code !== code) {
-      exchange.current = {
-        code,
-        pending: (invitation
-          ? supabase.auth.verifyOtp({ token_hash: code, type: 'invite' }).then(({ data, error }) => {
-              if (error || !data.session) return false
-              beginPasswordSetup(data.session)
-              return true
-            })
-          : supabase.auth.exchangeCodeForSession(code).then(({ error }) => !error))
-          .catch(() => false),
-      }
-    }
-    let active = true
-    void exchange.current.pending.then((ok) => {
-      if (!active) return
-      setFailed(!ok)
-      navigate(invitation ? '/invitation' : '/reinitialiser', { replace: true })
-    })
-    return () => { active = false }
-  }, [beginPasswordSetup, code, initialized, invitation, navigate])
 
-  if (!callbackError && !failed && supabase) {
-    if (code || auth.session === undefined) return <p role="status">{t('loading')}</p>
+  useEffect(() => {
+    if (callback.kind !== 'none' && (search || hash)) {
+      navigate(invitation ? '/invitation' : '/reinitialiser', { replace: true })
+    }
+  }, [callback.kind, hash, invitation, navigate, search])
+
+  useEffect(() => {
+    if (!initialized || !supabase || callback.kind === 'invalid' || callback.kind === 'none') return
+    const client = supabase
+    exchange.current ??= (async () => {
+      if (callback.kind === 'pkce') {
+        // Supabase emits PASSWORD_RECOVERY only for a recovery PKCE verifier.
+        const { error } = await client.auth.exchangeCodeForSession(callback.value)
+        return !error
+      }
+      if (callback.kind === 'fragment') {
+        const restored = await restorePasswordSession(callback, currentUser)
+        if (!restored) return false
+        beginPasswordSetup(restored)
+        return true
+      }
+      if (callback.kind !== 'otp' || currentUser) return false
+      const { data, error } = await client.auth.verifyOtp({ token_hash: callback.value, type: invitation ? 'invite' : 'recovery' })
+      if (error || !data.session) return false
+      beginPasswordSetup(data.session)
+      return true
+    })().catch(() => false)
+    let active = true
+    void exchange.current.then(ok => { if (active) setResult(ok ? 'ready' : 'failed') })
+    return () => { active = false }
+  }, [beginPasswordSetup, callback, currentUser, initialized, invitation])
+
+  if (callback.kind !== 'invalid' && result !== 'failed' && supabase) {
+    if (!initialized || (callback.kind !== 'none' && result === 'pending')) return <p role="status">{t('loading')}</p>
     if (auth.recovery && auth.session) return <AuthForm mode="reset" />
   }
   return <><h1>{t('resetTitle')}</h1><p className="auth-error" role="alert">{t('invalidLink')}</p>

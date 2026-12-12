@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import i18n from 'i18next'
 import { AppRoutes } from './App'
+import { RecoveryPage } from './features/auth/auth-forms'
+import { useAuth } from './features/auth/use-auth'
 import { fixture as qualityFixture } from '../preview/intelligence/fixture'
 
 const service = vi.hoisted(() => ({
@@ -11,6 +13,8 @@ const service = vi.hoisted(() => ({
   signOut: vi.fn(),
   reset: vi.fn(),
   exchange: vi.fn(),
+  restore: vi.fn(),
+  verifyOtp: vi.fn(),
   update: vi.fn(),
   profile: vi.fn(),
   membership: vi.fn(),
@@ -25,6 +29,7 @@ const service = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/supabase', () => ({
+  restorePasswordSession: service.restore,
   supabase: {
     auth: {
       onAuthStateChange(listener: NonNullable<typeof service.listener>) {
@@ -36,6 +41,7 @@ vi.mock('@/lib/supabase', () => ({
       signOut: service.signOut,
       resetPasswordForEmail: service.reset,
       exchangeCodeForSession: service.exchange,
+      verifyOtp: service.verifyOtp,
       updateUser: service.update,
     },
     rpc: service.rpc,
@@ -294,4 +300,51 @@ test.each(['/espace/apqp', '/espace/ppap', '/espace/amdec'])('un droit Plan seul
   open(path)
   expect(await screen.findByRole('heading', { name: 'Bienvenue, Camille Test' })).toBeTruthy()
   expect(service.rpc).not.toHaveBeenCalled()
+})
+
+test('a recovery fragment opens password setup and stores the recovery marker', async () => {
+  service.restore.mockResolvedValue(userSession)
+  open('/reinitialiser#access_token=fixture-access&refresh_token=fixture-refresh&type=recovery')
+  expect(await screen.findByLabelText('Nouveau mot de passe')).toBeTruthy()
+  expect(service.restore).toHaveBeenCalledTimes(1)
+  expect(sessionStorage.getItem('coreflow-password-recovery')).toBe(userSession.user.id)
+  expect(service.exchange).not.toHaveBeenCalled()
+})
+
+test('an invitation fragment enters password setup through the same verified session path', async () => {
+  service.restore.mockResolvedValue(userSession)
+  function Invitation() { return <RecoveryPage auth={useAuth()} invitation /> }
+  render(<MemoryRouter initialEntries={['/invitation#access_token=fixture-access&refresh_token=fixture-refresh&type=invite']}>
+    <Invitation />
+  </MemoryRouter>)
+  expect(await screen.findByLabelText('Nouveau mot de passe')).toBeTruthy()
+  expect(sessionStorage.getItem('coreflow-password-recovery')).toBe(userSession.user.id)
+})
+
+test('a recovery token hash uses recovery OTP verification', async () => {
+  service.verifyOtp.mockResolvedValue({ data: { session: userSession }, error: null })
+  open('/reinitialiser?token_hash=fixture-hash&type=recovery')
+  expect(await screen.findByLabelText('Nouveau mot de passe')).toBeTruthy()
+  expect(service.verifyOtp).toHaveBeenCalledWith({ token_hash: 'fixture-hash', type: 'recovery' })
+})
+
+test.each([
+  '/reinitialiser#access_token=access&refresh_token=refresh&type=invite',
+  '/reinitialiser#access_token=access&type=recovery',
+  '/reinitialiser?code=code#access_token=access&refresh_token=refresh&type=recovery',
+  '/reinitialiser#access_token=access&refresh_token=refresh&type=recovery&error_code=otp_expired',
+])('a malformed or expired error callback never establishes a session (%s)', async (path) => {
+  open(path)
+  expect((await screen.findByRole('alert')).textContent).toContain('invalide')
+  expect(service.restore).not.toHaveBeenCalled()
+  expect(service.exchange).not.toHaveBeenCalled()
+  expect(sessionStorage.getItem('coreflow-password-recovery')).toBeNull()
+})
+
+test('a rejected token pair never sets a recovery marker', async () => {
+  service.restore.mockResolvedValue(null)
+  open('/reinitialiser#access_token=expired&refresh_token=refresh&type=recovery')
+  expect((await screen.findByRole('alert')).textContent).toContain('invalide')
+  expect(service.restore).toHaveBeenCalledTimes(1)
+  expect(sessionStorage.getItem('coreflow-password-recovery')).toBeNull()
 })
