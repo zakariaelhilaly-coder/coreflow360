@@ -8,7 +8,7 @@ import { navigation } from '@/layouts/workspace-navigation'
 const ControlChart = lazy(() => import('@/features/spc/control-chart').then(module => ({ default: module.ControlChart })))
 
 const configurations = z.object({ configs: z.array(z.object({
-  id: z.uuid(), revision: z.string(), chart: z.string(), active: z.boolean(), unit: z.string().nullable(),
+  id: z.guid(), revision: z.string(), chart: z.string(), active: z.boolean(), unit: z.string().nullable(),
 })) })
 const samples = z.object({ groups: z.array(z.object({
   date: z.iso.datetime({ offset: true }),

@@ -4,7 +4,7 @@ La branche feature/ui-ux-v11 part de c7d8a94. Cette première livraison couvre l
 
 - La palette officielle est centralisée dans src/index.css. Les composants partagés l’appliquent aux surfaces, accents, alertes, focus, bordures et textes. Le nom et le logo existants sont conservés.
 - Les six cartes utilisent les mêmes autorisations et routes que la navigation. Les KPI et l’avancement réutilisent les projections existantes. Un score est affiché lorsque les contrôles applicables sont mesurés. Aucun historique de tendance n’est ajouté.
-- Le graphique SPC affiche jusqu’à 30 points confirmés de la configuration choisie, avec les limites déjà calculées par le serveur. Le tableau de bord utilise la RPC existante en lecture sur le projet autorisé. Les essais avec la session Opérateur Atlas ont confirmé des configurations avec zéro, un ou deux points. Le backend, les migrations et les règles métier sont inchangés.
+- Le graphique SPC affiche jusqu’à 30 points confirmés de la configuration choisie, avec les limites déjà calculées par le serveur. Le tableau de bord utilise la RPC existante en lecture sur le projet autorisé. Les essais avec la session Opérateur Atlas ont confirmé des configurations avec zéro, un ou deux points. Le premier essai sur Android a révélé des identifiants PostgreSQL valides dont les bits de version ne respectent pas le format UUID RFC strict. Le validateur de présentation accepte ce format PostgreSQL, avec test de régression. Le backend, les migrations et les règles métier sont inchangés.
 - Les activités sont tirées des objets datés de la projection autorisée. Elles ne représentent pas un audit exhaustif.
 
 ## Captures de revue

@@ -19,7 +19,7 @@ test('does not ask for SPC data without a permitted project', () => {
 
 test('displays only the existing confirmed points and their server control limits', async () => {
   const project = '14c3a4a9-ad92-4e16-8b78-b805196a7544'
-  const configuration = '94f9be62-2ea9-4932-9607-06b49dbf4850'
+  const configuration = '94f9be62-2ea9-0932-0607-06b49dbf4850'
   const date = '2026-12-12T12:00:00+00:00'
   rpc.mockResolvedValueOnce({ data: { configs: [{ id: configuration, active: true, revision: 'Diameter', chart: 'I-MR', unit: 'mm' }] } })
     .mockResolvedValueOnce({ data: { groups: [
