@@ -122,3 +122,14 @@ Le parcours courriel invitation/réinitialisation attend une preuve de session r
 Le déploiement Production de retour arrière est `dpl_BmKBUwWDGjdh4oMAXTtpT37xHRCV` au commit `83f1bc772f33ad1fa33a958e71b8f85b83f0af25`. Attendre la fermeture des contrôles bloquants et une validation finale unique avant fusion ou promotion. Après promotion, vérifier le SHA servi, la connexion, AX-01, PPAP et SPC. En cas de régression critique, restaurer le déploiement identifié et vérifier à nouveau les mêmes accès. Pour le moteur, retirer la configuration de liste ramène au périmètre mono-étude conservé.
 
 [Conformité CDC/V0.5 et scénario](matrice-cdc-v05-livraison.md) · [Guide utilisateur](guide-utilisateur-v1.md) · [Documentation technique](documentation-technique-v1.md) · [Comptes de démonstration](comptes-demonstration-v1.md).
+
+
+## Auth Preview et decision client PPAP
+
+- A 16 h 51 sur 45c983d, la recuperation a echoue. Les journaux agreges de q-nexus-test montrent deux verifications, aucun echange PKCE et aucune occurrence des erreurs Auth recherchees sur le creneau. Cette observation ne permet pas d'attribuer les requetes a une tentative precise.
+- Sur 45c983d, le nettoyage de l'URL supprimait sb_flow_id avant l'echange. Le SDK indexe le verificateur PKCE par ce selecteur et peut echouer localement avant tout appel Auth. Le correctif capture le selecteur et le transmet explicitement. Le formulaire exige toujours la session et le marquage PASSWORD_RECOVERY. Une session active est preservee. Le test par courriel reel demeure ouvert. Aucun nouvel envoi durant ce diagnostic.
+- 35 tests Auth cibles, lint et build reussis.
+- PPAP Cloud valide avec une vraie session du representant Atlas fictif existant. Mot de passe defini via Auth Admin sur cette seule identite et conserve sous DPAPI. Partage prepare avec la preuve Plan figee, refus 403 avant mandat et lecture 200 apres mandat. Empreinte du PDF historique intacte. Approbation interimaire avec conditions, actions, echeance et quantite 10, puis decision finale approuvee et relue. Apres revocation du mandat, refus 403 avec le meme JWT. Affectation temporaire retiree.
+- Auth par courriel et Android restent ouverts. Aucune promotion Production.
+
+[Flux PKCE Supabase](https://supabase.com/docs/guides/auth/sessions/pkce-flow) et [Auth Admin](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid).

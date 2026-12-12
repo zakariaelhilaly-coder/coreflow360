@@ -154,7 +154,8 @@ export function SignOut() {
 
 type PasswordCallback =
   | { kind: 'none' | 'invalid' }
-  | { kind: 'pkce' | 'otp'; value: string }
+  | { kind: 'pkce'; value: string; flowId?: string }
+  | { kind: 'otp'; value: string }
   | { kind: 'fragment'; access_token: string; refresh_token: string }
 
 function passwordCallback(search: string, hash: string, invitation: boolean): PasswordCallback {
@@ -166,6 +167,9 @@ function passwordCallback(search: string, hash: string, invitation: boolean): Pa
   }
   const codes = query.getAll('code')
   const hashes = query.getAll('token_hash')
+  const flowIds = query.getAll('sb_flow_id')
+  if (fragment.has('sb_flow_id') || flowIds.length > 1 ||
+    (flowIds.length && (!codes.length || !/^[a-zA-Z0-9_-]{8,64}$/.test(flowIds[0])))) return { kind: 'invalid' }
   const access = fragment.getAll('access_token')
   const refresh = fragment.getAll('refresh_token')
   const types = fragment.getAll('type')
@@ -181,7 +185,7 @@ function passwordCallback(search: string, hash: string, invitation: boolean): Pa
   const queryTypes = query.getAll('type')
   if (queryTypes.length > 1 || (queryTypes.length && queryTypes[0] !== kind)) return { kind: 'invalid' }
   if (codes.length || hashes.length) {
-    if (!invitation && codes.length === 1 && !hashes.length && codes[0]) return { kind: 'pkce', value: codes[0] }
+    if (!invitation && codes.length === 1 && !hashes.length && codes[0]) return { kind: 'pkce', value: codes[0], flowId: flowIds[0] }
     if (!codes.length && hashes.length === 1 && hashes[0]) return { kind: 'otp', value: hashes[0] }
     return { kind: 'invalid' }
   }
@@ -211,7 +215,9 @@ export function RecoveryPage({ auth, invitation = false }: { auth: AuthState; in
     exchange.current ??= (async () => {
       if (callback.kind === 'pkce') {
         // Supabase emits PASSWORD_RECOVERY only for a recovery PKCE verifier.
-        const { error } = await client.auth.exchangeCodeForSession(callback.value)
+        if (currentUser) return false
+        const options = callback.flowId ? { flowId: callback.flowId } : undefined
+        const { error } = await client.auth.exchangeCodeForSession(callback.value, options)
         return !error
       }
       if (callback.kind === 'fragment') {

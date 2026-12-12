@@ -161,10 +161,11 @@ test('un lien de récupération ouvre la mise à jour et clôture la session apr
     return { error: null }
   })
   service.update.mockResolvedValue({ error: null })
-  open('/reinitialiser?code=fixture-code')
+  open('/reinitialiser?code=fixture-code&sb_flow_id=recovery_slot')
   fireEvent.change(await screen.findByLabelText('Nouveau mot de passe'), { target: { value: 'nouveau-test' } })
   fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'nouveau-test' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }))
+  expect(service.exchange).toHaveBeenCalledWith('fixture-code', { flowId: 'recovery_slot' })
   await waitFor(() => expect(service.update).toHaveBeenCalledWith({ password: 'nouveau-test' }))
   expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy()
   expect(service.signOut).toHaveBeenCalledWith({ scope: 'local' })
@@ -339,6 +340,19 @@ test.each([
   expect(service.restore).not.toHaveBeenCalled()
   expect(service.exchange).not.toHaveBeenCalled()
   expect(sessionStorage.getItem('coreflow-password-recovery')).toBeNull()
+})
+
+test('a recovery code cannot replace an active session', async () => {
+  service.initial = userSession
+  open('/reinitialiser?code=fixture-code&sb_flow_id=recovery_slot')
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(service.exchange).not.toHaveBeenCalled()
+})
+
+test('duplicate PKCE flow identifiers are rejected before exchange', async () => {
+  open('/reinitialiser?code=fixture-code&sb_flow_id=recovery_slot&sb_flow_id=another_slot')
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(service.exchange).not.toHaveBeenCalled()
 })
 
 test('a rejected token pair never sets a recovery marker', async () => {
