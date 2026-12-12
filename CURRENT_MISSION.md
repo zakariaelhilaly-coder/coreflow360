@@ -71,3 +71,7 @@ Missions 015 à 017, candidat de livraison et recette résiduelle. [Rapport](doc
 ## Livraison V1.0
 
 Candidat de recette publié. PPAP côté client vérifié avec Auth réelle. R07 et R09 partiels sur AOSP 33, R08 privé à froid bloqué, R10 FR/EN et reprise vérifiés sur émulateur. La validation Auth par courriel et les essais dépendant du matériel restent ouverts. [Rapport](docs/mission-017-livraison.md).
+
+## Revue visuelle V1.1
+
+Branche feature/ui-ux-v11 issue de c7d8a94. Palette, navigation et Command Center livrés pour revue avant extension aux modules. [Captures et vérifications](docs/ui-ux-v11.md).

@@ -29,18 +29,33 @@
 }
 
 :root {
+  --qn-brand-red: #E43744;
+  --qn-brand-mint: #EDFDF1;
+  --qn-brand-aqua: #A9DBDC;
+  --qn-brand-steel: #447C9D;
+  --qn-brand-night: #1F345A;
+  --qn-ink: var(--qn-brand-night);
+  --qn-accent: var(--qn-brand-steel);
+  --qn-surface: #fff;
+  --qn-canvas: #f3f7f8;
+  --qn-line: #dbe6ec;
+  --qn-text-muted: #415a70;
+  --qn-positive-ink: #256154;
+  --qn-alert-ink: #9b2835;
+  --qn-alert-surface: #fff1f3;
+  --qn-focus: var(--qn-accent);
   --radius: 0.625rem;
-  --background: #eef3ef;
-  --foreground: #1f3a5f;
+  --background: var(--qn-canvas);
+  --foreground: var(--qn-ink);
   --card: #fff;
   --card-foreground: var(--foreground);
-  --primary: #1f3a5f;
+  --primary: var(--qn-ink);
   --primary-foreground: #fff;
-  --muted: #a7cdd0;
-  --muted-foreground: #365673;
-  --destructive: #e63946;
-  --border: #c8d3e1;
-  --ring: #4f7ea1;
+  --muted: var(--qn-brand-aqua);
+  --muted-foreground: var(--qn-text-muted);
+  --destructive: var(--qn-brand-red);
+  --border: var(--qn-line);
+  --ring: var(--qn-focus);
 }
 
 .dark {

@@ -1,13 +1,48 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, CalendarClock, CircleAlert, ClipboardList, ShieldCheck, Waypoints } from 'lucide-react'
+import { Activity, ArrowUpRight, CalendarClock, ChevronRight, CircleAlert, ClipboardList, Clock3, FileCheck2, Gauge, GitBranch, ListChecks, ShieldCheck, Waypoints } from 'lucide-react'
 import type { ProjectStatuses } from '@/services/workspace/project-statuses'
 import type { Snapshot, ThreadNode } from '@/services/coherence/contracts'
-import { contextKey, type AccessContext } from '@/services/permissions/access'
+import { can, contextKey, type AccessContext } from '@/services/permissions/access'
 import { navigation, type WorkspacePage } from '@/layouts/workspace-navigation'
 import { commandSummary, referenceKinds, sourceRoute } from './command-data'
+import { CommandSpc } from './command-spc'
 import './command-center.css'
 
 const names = { apqp: 'APQP', amdec: 'AMDEC', plan: 'Plan', msa: 'MSA', spc: 'SPC', ppap: 'PPAP' }
+const coreTools = [
+  { id: 'apqp', label: ['APQP', 'APQP'], purpose: ['Planification qualité', 'Quality planning'], icon: ClipboardList, tone: 'steel' },
+  { id: 'amdec', label: ['AMDEC', 'FMEA'], purpose: ['Analyse des risques', 'Risk analysis'], icon: GitBranch, tone: 'attention' },
+  { id: 'plan', label: ['Plan de surveillance', 'Control plan'], purpose: ['Contrôles du processus', 'Process controls'], icon: ListChecks, tone: 'aqua' },
+  { id: 'msa', label: ['MSA', 'MSA'], purpose: ['Systèmes de mesure', 'Measurement systems'], icon: Gauge, tone: 'mint' },
+  { id: 'spc', label: ['SPC', 'SPC'], purpose: ['Maîtrise statistique', 'Statistical control'], icon: Activity, tone: 'steel' },
+  { id: 'ppap', label: ['PPAP', 'PPAP'], purpose: ['Validation client', 'Customer approval'], icon: FileCheck2, tone: 'aqua' },
+] as const
+
+const activityKinds: Record<string, [string, string]> = {
+  alert: ['Signal SPC', 'SPC signal'], subgroup: ['Mesure SPC', 'SPC measurement'],
+  plan: ['Version du Plan', 'Control plan version'], study: ['Étude MSA', 'MSA study'],
+  dossier: ['Dossier PPAP', 'PPAP submission'], milestone: ['Jalon APQP', 'APQP milestone'],
+}
+
+function readableLabel(node: ThreadNode, en: boolean) {
+  if (node.kind !== 'alert') return node.label
+  if (node.label === 'point_hors_limite' || /^(primary|dispersion):N1$/.test(node.label)) {
+    return en ? 'Point outside control limits' : 'Point hors limites de contrôle'
+  }
+  return /^[a-z0-9_:-]+$/i.test(node.label)
+    ? (en ? 'Control chart signal' : 'Signal de carte de contrôle') : node.label
+}
+
+function statusLabel(status: string, en: boolean) {
+  const labels: Record<string, [string, string]> = {
+    en_cours: ['En cours', 'In progress'], actif: ['Actif', 'Active'], brouillon: ['Brouillon', 'Draft'],
+    termine: ['Terminé', 'Completed'], suspendu: ['Suspendu', 'Suspended'], annule: ['Annulé', 'Cancelled'],
+    publie: ['Publié', 'Published'], approuve: ['Approuvé', 'Approved'],
+    ouverte: ['Ouverte', 'Open'], accusee: ['Acquittée', 'Acknowledged'], cloturee: ['Clôturée', 'Closed'],
+  }
+  return labels[status]?.[en ? 1 : 0] ?? status.replaceAll('_', ' ').replaceAll('-', ' ')
+}
+
 const actionLabels: Record<string, [string, string]> = {
   PFMEA_PLAN:['Contrôle PFMEA','PFMEA control'], REVISION_MATCH:['Révision','Revision'], INSTRUMENT_AVAILABLE:['Instrument','Gauge'],
   CALIBRATION_CURRENT:['Étalonnage','Calibration'], MSA_QUALIFICATION:['Qualification','Qualification'], MSA_DOMAIN:['Domaine MSA','MSA domain'],
@@ -36,6 +71,9 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
     ? snapshot.nodes.filter(row => row.kind === 'calibration' && row.due && Date.parse(row.due) <= Date.parse(snapshot.evaluatedAt)).length : null
   const project = snapshot?.nodes.find(node => node.kind === 'project')
   const selected = object && snapshot?.nodes.find(node => node.id === object)
+  const recent = snapshot?.nodes.filter(node => node.date && activityKinds[node.kind] &&
+    Number.isFinite(Date.parse(node.date)) && Date.parse(node.date) <= Date.parse(snapshot.evaluatedAt))
+    .sort((a, b) => Date.parse(b.date!) - Date.parse(a.date!)).slice(0, 5) ?? []
   const t = (fr: string, english: string) => en ? english : fr
   const quick = pages.includes('admin') ? ['admin', 'references'] as const
     : pages.includes('apqp') ? ['apqp', 'projects'] as const
@@ -62,7 +100,7 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
     { name: t('Étalonnages échus visibles','Visible expired calibrations'), value: metrologyDue, source: t('Étalonnages visibles','Visible calibrations'), icon: CalendarClock },
   ]
   return <>
-    <header className="cc-heading">
+    <div className="cc-dashboard"><header className="cc-heading">
       <div><p className="qn-muted">{t('Pilotage qualité','Quality operations')}</p>
         <h1>{t('Bienvenue, ','Welcome, ')}{name}</h1>
         <p>{active ? [active.entreprise, active.site, active.projet].filter(Boolean).join(' · ')
@@ -71,7 +109,7 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
         {t('Explorer le Digital Thread','Explore the Digital Thread')}</Link>}
     </header>
     {(project?.status || quick.some(id => pages.includes(id))) && <div className="cc-quick">
-      {project?.status && <span className="qn-badge">{t('État projet','Project status')} · {project.status === 'en_cours' ? t('En cours','In progress') : project.status}</span>}
+      {project?.status && <span className="qn-badge">{t('État projet','Project status')} · {statusLabel(project.status, en)}</span>}
       {quick.filter(id => pages.includes(id)).map(id => <Link className="qn-button" key={id} to={navigation[id].path}>
         {navigation[id].name[en ? 1 : 0]}</Link>)}
     </div>}
@@ -80,15 +118,36 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
       {onRetry && <button type="button" className="qn-button" onClick={onRetry}>{t('Réessayer','Retry')}</button>}</div>}
     {object && selected && <ObjectCard object={selected} en={en} pages={pages} />}
     {object && snapshot && !selected && <p role="status">{t('Objet indisponible dans ce périmètre.','Object unavailable in this scope.')}</p>}
-    <div className="cc-kpis">{kpis.map(item => <article className="qn-card" key={item.name}>
-      <div><item.icon size={17} aria-hidden="true" /><h2>{item.name}</h2></div>
-      <strong>{item.value ?? '—'}</strong><small>{item.source}</small>
-    </article>)}</div>
+    <div className="cc-kpis" aria-label={t('Indicateurs qualité','Quality indicators')}>{kpis.map((item, index) =>
+      <article className="qn-card cc-kpi" data-tone={['steel', 'mint', 'attention', 'aqua', 'attention', 'mint'][index]} key={item.name}>
+        <div className="cc-kpi-top"><span className="cc-tile-icon"><item.icon size={19} aria-hidden="true" /></span><h2>{item.name}</h2></div>
+        <strong>{item.value ?? '—'}</strong><small>{item.source}</small>
+      </article>)}</div>
+    <nav className="cc-tools" aria-label="Core Tools">
+      {coreTools.map(({ id, label, purpose, icon: Icon, tone }) => {
+        const contents = <>
+          <span className="cc-tile-icon"><Icon size={21} aria-hidden="true" /></span>
+          <strong>{label[en ? 1 : 0]}</strong><small>{purpose[en ? 1 : 0]}</small>
+        </>
+        return pages.includes(id)
+          ? <Link className="cc-tool qn-card" data-tone={tone} key={id} to={navigation[id].path}>{contents}<ChevronRight className="cc-tool-arrow" size={17} aria-hidden="true" /></Link>
+          : <div className="cc-tool qn-card" data-tone={tone} key={id}>{contents}<small className="cc-tool-restricted">{t('Accès indisponible','Access unavailable')}</small></div>
+      })}
+    </nav>
     {active && !active.projet_id && <p className="qn-empty">{t('Sélectionnez un projet autorisé pour consulter les preuves qualité.',
       'Select an authorized project to view its quality evidence.')}</p>}
-    {summary && snapshot && <div className="cc-grid">
-      <section className="qn-card"><div className="cc-section"><div><h2>{t('Avancement des Core Tools','Core Tools readiness')}</h2>
-        <p className="qn-muted">{t('Indice interne · contrôles mesurés','Internal index · measured checks')}</p></div></div>
+    <div className="cc-grid">
+      <CommandSpc key={active ? contextKey(active) + active.droits.join('|') : 'none'}
+        project={pages.includes('spc') && can(active, 'spc', 'R') ? active?.projet_id ?? undefined : undefined} en={en} />
+      <section className="qn-card cc-progress"><div className="cc-section"><div><h2>{t('Avancement des Core Tools','Core Tools readiness')}</h2>
+        <p className="qn-muted">{t('Contrôles conformes sur les contrôles mesurés','Passing checks out of measured checks')}</p></div></div>
+      {summary && snapshot ? <>
+        <ul className="cc-bars">{summary.data.map(row => <li key={row.module}>
+          <div><span>{coreTools.find(tool => tool.id === row.module)?.label[en ? 1 : 0]}</span>
+            <strong>{row.score === null ? '—' : row.score + '%'}</strong></div>
+          {row.score !== null && <progress value={row.score} max={100} aria-label={names[row.module]} />}
+        </li>)}</ul>
+        <details className="cc-details"><summary>{t('Détail des indicateurs','Indicator details')}</summary>
         <div className="qn-table-wrap"><table className="qn-table"><thead><tr><th>Module</th><th>{t('Maturité','Readiness')}</th>
           <th>{t('Suivi observable','Observed progress')}</th><th>{t('Disponibilité','Availability')}</th></tr></thead><tbody>
           {summary.data.map(row => <tr key={row.module}><th scope="row">{names[row.module]}</th>
@@ -96,34 +155,48 @@ export function CommandCenter({ name, active, contexts, snapshot, waiting, error
               : row.score === null ? '—' : row.score + '%'}</td><td>{row.visible === null ? '—' : observed[row.module]}</td>
             <td><span className="qn-badge">{availability[row.availability][en ? 1 : 0]}</span></td></tr>)}
         </tbody></table></div>
-        <p className="cc-foot">{t('Évaluation','Evaluated')} <time dateTime={snapshot.evaluatedAt}>{timeLabel(snapshot.evaluatedAt, en)}</time>
-          {' · '}{active?.projet ?? snapshot.scope.project}</p>
+        </details><p className="cc-foot">{t('Évaluation','Evaluated')} <time dateTime={snapshot.evaluatedAt}>{timeLabel(snapshot.evaluatedAt, en)}</time>
+          {' · '}{active?.projet}</p>
+      </> : <p className="qn-empty">{t('Aucun indicateur mesuré disponible.','No measured indicators available.')}</p>}
       </section>
-      <section className="qn-card"><div className="cc-section"><h2>{t('Actions prioritaires','Priority actions')}</h2>
+      <section className="qn-card cc-activity"><div className="cc-section">
+        <h2><Clock3 size={18} aria-hidden="true" /> {t('Activités récentes','Recent activity')}</h2>
+      </div>
+        {recent.length ? <ul className="cc-actions">{recent.map(node => {
+          const path = sourceRoute(node, pages)
+          const label = readableLabel(node, en)
+          return <li key={node.id}><div><small>{activityKinds[node.kind][en ? 1 : 0]}</small>
+            <strong>{path ? <Link to={path}>{label}</Link> : label}</strong>
+            <time dateTime={node.date!}>{timeLabel(node.date!, en)}</time></div></li>
+        })}</ul> : <p className="qn-empty">{t('Aucune activité datée visible.','No dated activity is visible.')}</p>}
+      </section>
+      <section className="qn-card cc-priority"><div className="cc-section"><h2>{t('Actions prioritaires','Priority actions')}</h2>
         {pages.includes('actions') && <Link to={navigation.actions.path}>{t('Toutes les actions','All actions')} <ArrowUpRight size={13} /></Link>}</div>
-        {summary.actions.length === 0 ? <p className="qn-empty">{t('Aucune action visible.','No visible action.')}</p> :
+        {!summary?.actions.length ? <p className="qn-empty">{t('Aucune action visible.','No visible action.')}</p> :
           <ul className="cc-actions">{summary.actions.slice(0, 6).map((item, index) => {
             const path = sourceRoute(item.source, pages)
             return <li key={item.code + item.source.id + index}><div>
-              <small>{names[item.module]} · {actionLabels[item.code]?.[en ? 1 : 0] ?? item.code}</small>
-              <strong>{path ? <Link to={path}>{item.source.label}</Link> : item.source.label}</strong>
-              {item.due && <time dateTime={item.due}>{item.due.slice(0, 10)}</time>}</div>
+              <small>{names[item.module]} · {actionLabels[item.code]?.[en ? 1 : 0] ?? t('Contrôle qualité','Quality check')}</small>
+              <strong>{path ? <Link to={path}>{readableLabel(item.source, en)}</Link> : readableLabel(item.source, en)}</strong>
+              {item.due && <time dateTime={item.due}>{timeLabel(item.due, en)}</time>}</div>
               <span className="qn-badge" data-tone={item.priority}>{item.priority === 'critical' ? t('Critique','Critical') : t('Élevée','High')}</span>
             </li>
           })}</ul>}
       </section>
-    </div>}
+    </div></div>
   </>
 }
 
 function timeLabel(timestamp: string, en: boolean) {
-  return new Intl.DateTimeFormat(en ? 'en-GB' : 'fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
+  const date = new Date(timestamp)
+  return Number.isFinite(date.valueOf())
+    ? new Intl.DateTimeFormat(en ? 'en-GB' : 'fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : '—'
 }
 
 function ObjectCard({ object, en, pages }: { object: ThreadNode; en: boolean; pages: WorkspacePage[] }) {
   const path = sourceRoute(object, pages)
-  return <section className="qn-card cc-object"><small>{object.module.toUpperCase()} · {object.kind}</small>
-    <h2>{object.label}</h2><p>{object.key}{object.version ? ' · V' + object.version : ''}{object.status ? ' · ' + object.status : ''}</p>
+  return <section className="qn-card cc-object"><small>{object.module.toUpperCase()} · {activityKinds[object.kind]?.[en ? 1 : 0] ?? (en ? 'Quality record' : 'Élément qualité')}</small>
+    <h2>{readableLabel(object, en)}</h2><p>{en ? 'Reference' : 'Référence'} · {object.key}{object.version ? ' · V' + object.version : ''}{object.status ? ' · ' + statusLabel(object.status, en) : ''}</p>
     {path && <Link to={path}>{en ? 'Open module' : 'Ouvrir le module'} <ArrowUpRight size={14} /></Link>}
   </section>
 }
@@ -133,7 +206,7 @@ export function ProjectDirectory({ contexts, select, en, statuses }: { contexts:
     <thead><tr><th>{en ? 'Project' : 'Projet'}</th><th>{en ? 'Company' : 'Entreprise'}</th><th>Site</th><th>{en ? 'Status' : 'État'}</th></tr></thead>
     <tbody>{contexts.filter(item => item.projet_id).map(item => <tr key={contextKey(item)}>
       <td><Link to={navigation.home.path} onClick={() => select(contextKey(item))}>{item.projet}</Link></td>
-      <td>{item.entreprise}</td><td>{item.site}</td><td>{statuses?.states.get(contextKey(item)) ?? '—'}</td></tr>)}</tbody>
+      <td>{item.entreprise}</td><td>{item.site}</td><td>{statusLabel(statuses?.states.get(contextKey(item)) ?? '—', en)}</td></tr>)}</tbody>
   </table></div></section>
 }
 
