@@ -74,3 +74,5 @@ Livré : SPC provisoire, QR instrument, coffre durable et reprise de file. Resta
 ## Candidat de livraison 017
 
 Restant avant livraison finale : précontrôle et recette Cloud PPAP, cas Atlas résiduels et recette Android sur appareil. [Rapport](docs/mission-017-livraison.md)
+
+12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)

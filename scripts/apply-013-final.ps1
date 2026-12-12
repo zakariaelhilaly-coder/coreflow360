@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory)][string]$Supabase,
   [Parameter(Mandatory)][string]$RootCertificate,
   [switch]$ExclusiveWindowConfirmed,
-  [switch]$FinalAuthorizationConfirmed
+  [switch]$FinalAuthorizationConfirmed, [switch]$PpapDelivery, [securestring]$DatabasePassword
 )
 $ErrorActionPreference = 'Stop'
 if (!$ExclusiveWindowConfirmed -or !$FinalAuthorizationConfirmed) {
@@ -15,12 +15,12 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $cli = (Resolve-Path -LiteralPath $Supabase).Path
 $target = 'vhctztszenvqumicitxm'
 if ((Get-Content (Join-Path $root 'supabase/.temp/project-ref') -Raw).Trim() -cne $target) { throw 'Unexpected target.' }
-$password = Read-Host 'q-nexus-test PostgreSQL password' -AsSecureString
+$password = if ($DatabasePassword) { $DatabasePassword } else { Read-Host 'q-nexus-test PostgreSQL password' -AsSecureString }
 $previous = [Environment]::GetEnvironmentVariable('SUPABASE_DB_PASSWORD','Process')
 try {
   $check = Join-Path $PSScriptRoot 'precontrole-013-candidat.ps1'
   $options = @{PgBin=$PgBin;BackupDirectory=$BackupDirectory;RootCertificate=$RootCertificate
-    PoolerHost='aws-0-eu-west-1.pooler.supabase.com';DatabasePassword=$password;ExclusiveWindowConfirmed=$true}
+    PoolerHost='aws-0-eu-west-1.pooler.supabase.com';DatabasePassword=$password;ExclusiveWindowConfirmed=$true;PpapDelivery=$PpapDelivery}
   & $check -Phase VerifyBaseline @options
   if ((Get-Content (Join-Path $root 'supabase/.temp/project-ref') -Raw).Trim() -cne $target) { throw 'Unexpected target.' }
   $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
@@ -29,7 +29,7 @@ try {
   Push-Location $root
   try {
     $ErrorActionPreference = 'Continue'
-    & $cli db push "--remote=$target"
+    if ($PpapDelivery) { & $cli db push "--remote=$target" --yes } else { & $cli db push "--remote=$target" }
     $code = $LASTEXITCODE
   } finally {
     $ErrorActionPreference = 'Stop'
@@ -39,5 +39,5 @@ try {
   & $check -Phase VerifyApplied @options
 } finally {
   [Environment]::SetEnvironmentVariable('SUPABASE_DB_PASSWORD',$previous,'Process')
-  $password.Dispose()
+  if (!$DatabasePassword) { $password.Dispose() }
 }

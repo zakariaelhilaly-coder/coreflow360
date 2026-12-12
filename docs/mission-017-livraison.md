@@ -40,3 +40,17 @@ Le précontrôle précède toute application. Après application contrôlée, v�
 - Preview Vercel READY pour 994dc78. Les routes /connexion, /espace/ppap et /health répondent HTTP 200 via la session Vercel autorisée. [Preview protégé](https://q-nexus-recette-d2claec98-zakariaelhilaly-coders-projects.vercel.app)
 - R03 rejoué en lecture sur q-nexus-test. Sept sessions distinctes ouvertes, qualification avant échéance et expiration exacte confirmées. La preuve renvoyée ne contient aucune étude MSA applicable.
 - APK Android debug issu du build du candidat, construit hors ligne. Fichier local android/app/build/outputs/apk/debug/app-debug.apk, 5 419 582 octets, SHA-256 7459cfeacdbfe14cebf8bfbd15a6e579336318ce2cb670ff8750b1cf1f6ce009. Signature v2 vérifiée, package com.coreflow360.app, minSdk 24 et targetSdk 36. La preuve porte sur le binaire local de démonstration et son manifeste. R07 à R10 connectés sur appareil restent à réaliser.
+
+## Recette Cloud du 12 décembre 2026
+
+Cible q-nexus-test (vhctztszenvqumicitxm), candidat 81a2efc. Le premier pg_dump a subi une coupure SSL du pooler et son archive vide a été écartée. La reprise a sauvegardé la base et les rôles, vérifié les neuf objets Storage et restauré les 41 migrations dans un conteneur jetable. Le dry-run a confirmé les trois seuls fichiers PPAP. Le dernier ALTER TABLE a attendu le verrou d’une transaction de lecture orpheline du premier export. Cette session précise a été identifiée puis fermée. La CLI a déclaré les trois migrations appliquées et VerifyApplied a confirmé les 44 identifiants attendus.
+
+| Parcours | Résultat vérifié |
+| --- | --- |
+| PPAP Auth | Sept sessions réelles ouvertes. Lecture PSW HTTP 200 pour Qualité sur le brouillon Atlas. Accès hors périmètre, catalogue de mandats sans droit administrateur, lecture et décision client sans mandat refusés. Le parcours positif attend une habilitation chef, un représentant externe et un PSW signé sur une version approuvée. Inventaire Atlas avant recette : un dossier brouillon, aucun PSW, aucun chef de projet ni auditeur affecté. |
+| R01 | Deux générations concurrentes sur le même eTag donnent un succès et un conflit 40001. Le plan conserve une ligne de provenance unique. PFMEA inconnue rejetée. |
+| R04 | Périmètres des acteurs conformes, lecture anonyme et hors projet refusées, projection opérateur sans preuves privées. Le compte de fixture nommé suspendu est encore actif au niveau profil et appartenance. Son HTTP 200 ne valide pas le cas de suspension. |
+| R05 | Deux configurations actives comparables au Plan applicable et aucun domaine incompatible disponible. Le scénario résiduel de confirmation incompatible reste ouvert. La preuve antérieure du refus à l’activation est conservée. |
+| AX-01 | Lecture Qualité : deux versions Plan, deux postes, deux études MSA et quatre configurations SPC. Aucun lien d’élément 7 figé sur le dossier Atlas. Le parcours connecté bout en bout reste ouvert. |
+
+Les reçus et archives restent hors dépôt. Aucune promotion Production.

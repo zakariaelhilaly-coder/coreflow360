@@ -87,3 +87,5 @@ Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstratio
 ## Candidat de livraison 017
 
 Candidat isolé test/mission-017-livraison. MSA Cloud validé, PPAP officiel vérifié localement. Les 41 migrations Cloud restent en place. [Rapport](docs/mission-017-livraison.md)
+
+12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
