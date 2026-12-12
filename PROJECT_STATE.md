@@ -84,14 +84,14 @@ Atelier mobile, PWA et file protégée sur feature/mobile-offline. Démonstratio
 
 - Synchronisation APQP sur develop 54e935b. Migration Plan 20261210000500 avant APQP 20261211000100. [Rapport et recette à poursuivre](docs/mission-009-6-preparation-apqp.md).
 
-## Candidat de livraison 017
+## Historique du candidat de livraison 017
 
 Candidat isolé test/mission-017-livraison. MSA Cloud validé, PPAP officiel vérifié localement. Les 41 migrations Cloud restent en place. [Rapport](docs/mission-017-livraison.md)
 
-12 décembre 2026 · q-nexus-test vérifié à 44 migrations après le delta PPAP. R01 concurrent validé. Recette PPAP positive, suspension R04, confirmation R05 incompatible et preuve AX-01 figée à compléter. [Rapport](docs/mission-017-livraison.md)
+Après le delta PPAP, q-nexus-test comptait 44 migrations concordantes et R01 concurrent était validé. Les résultats des campagnes suivantes figurent ci-dessous. [Rapport](docs/mission-017-livraison.md)
 
-## Livraison V1.0
+## Livraison V1.0 et soutenance
 
-Le candidat Web et l’APK de recette sont compilés. AX-01 et R04 sont acquis, Edge MSA v16 prend en charge deux études autorisées, 44 migrations de recette concordent. Le statut de promotion est NO GO. [Preuves et blocages](docs/mission-017-livraison.md).
+q-nexus-test compte 44 migrations concordantes. PPAP client est validé avec Auth réelle, du partage à la révocation. AX-01 est validé de bout en bout en Cloud jusqu’à l’élément 7 figé. R04 est acquis. Edge MSA v16 couvre deux études fictives autorisées.
 
-Le candidat Android a ete recu sur AOSP 33 avec Auth reelle. Le correctif reseau est publie. R07 et R09 restent partiels, R08 prive a froid reste bloque et R10 FR/EN avec retour au premier plan est valide sur emulateur. [Recette Android](docs/mission-017-livraison.md).
+L’APK est signé v2 et opérationnel sur émulateur AOSP 33. Le rapport détaille les cas Android résiduels et les limites matérielles. Le correctif Auth par courriel reste à valider avec un lien réel. **Candidat de soutenance prêt. Promotion Production NO GO.** [Rapport](docs/mission-017-livraison.md) · [Soutenance](docs/soutenance-v1.md).

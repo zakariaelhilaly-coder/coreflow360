@@ -1,5 +1,23 @@
 ﻿# Candidat de livraison — missions 015 à 017
 
+## Décision de soutenance
+
+**Candidat prêt pour la soutenance. Promotion Production NO GO.** PPAP client et AX-01 sont validés en Cloud sur q-nexus-test. Le parcours PPAP a couvert le partage, le mandat, les décisions intérimaire et finale et la révocation avec le même JWT. AX-01 relie les six Core Tools jusqu’à l’élément 7 PPAP figé. Le PDF historique et les versions publiées sont préservés.
+
+Le [guide de soutenance](soutenance-v1.md) identifie le Preview, l’APK signé, l’ordre des écrans et le repli local. Les sections suivantes conservent la chronologie des campagnes. Le tableau de clôture ci-dessous donne les derniers statuts Android.
+
+| Cas | Résultat final réalisable sur émulateur |
+| --- | --- |
+| R07 | Cache daté et isolé entre les postes testés avec vraie session Opérateur et coupure Android réelle. Horloge du WebView avancée de 349 secondes durant l’essai du rappel. Une annonce et une échéance échue, puis zéro annonce après acquittement. L’échéance suivante a été relue après réouverture autorisée. Horloge rétablie. Isolation multi-projet et multi-compte du rappel non rejouée sur cet AVD. |
+| R08 | Démarrage natif hors réseau vérifié. Après arrêt forcé et avec session existante, pas de consignes privées sans revalidation. Après déconnexion, écran public accessible et aucune consigne. La consultation privée à froid reste une exigence incomplète. |
+| R09 | Après reconnexion interrompue, maintien du relevé local signalé obsolète. Au retour réseau final, nouvelle date de lecture et qualification serveur. Révocation de la session dédiée vérifiée, 200 puis 403 avec le même JWT et retrait des consignes de la vue. V2 publiée pendant la coupure et retrait des droits de poste ou d’appartenance non rejoués dans ce scénario. |
+
+Fonctions implémentées et preuves de recette restent distinctes. L’émulateur couvre le démarrage, la navigation FR/EN, le cache à chaud, les changements de réseau et le retour au premier plan. Le scanner sur QR imprimé, le BLE/USB, les gestes et notifications en conditions d’atelier demandent du matériel. La [matrice CDC/V0.5](matrice-cdc-v05-livraison.md) recense les exigences incomplètes.
+
+Les preuves Auth existantes couvrent les vraies connexions par mot de passe, les refus d’accès, le correctif PKCE testé, et l’autorisation de redirection sur q-nexus-test. Le changement de mot de passe via un nouveau courriel reçu dans le navigateur corrigé reste ouvert. Aucun courriel supplémentaire envoyé.
+
+## Historique des campagnes
+
 Composition isolée a4a5e10 sur 10dcc8c, intégrant MSA 66f37cd et PPAP 02ae8d7. Les travaux intégrés de Malak sont des ancêtres de ce candidat.
 
 | Périmètre | Preuve disponible | Reste à valider |
