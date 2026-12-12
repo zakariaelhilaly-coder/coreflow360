@@ -68,3 +68,14 @@ Les identités disponibles ne comprennent aucun administrateur de site et aucun 
 Une évolution légitime peut changer le domaine exigé pour les mesures futures. Une ligne de la nouvelle version ne peut pas reprendre une configuration SPC rattachée à l’ancienne. Le serveur contrôle à la confirmation la version de la ligne, la version du Plan portée par la configuration et la version applicable à la date de mesure. La configuration active et son domaine sont immuables.
 
 Une confirmation utilisant l’ancienne configuration après la prise d’effet de la nouvelle version peut donc être refusée pour incompatibilité de contexte. Ce cas ne démontre pas un refus de domaine à contexte inchangé. La nouvelle configuration doit être activée avec le nouveau domaine. Le refus d’un domaine incompatible à l’activation est acquis. Le refus spécifique à la confirmation reste non validé en Cloud, faute de fixture compatible avec les autres préconditions de la confirmation.
+
+### Recette authentifiée des habilitations, du PSW et de R04
+
+- La session Auth de l’administrateur Atlas a été vérifiée par le catalogue de mandats. Le RPC d’administration a affecté puis habilité le chef fictif sur le dossier de recette. Le chef a désigné le responsable Qualité via le RPC métier.
+- Le responsable a sélectionné Safe Launch V1, applicable au moment fictif de production du 11 décembre à 01:30 (+01:00). La relecture après soumission a renvoyé cette version exacte avec l’état figé, après prise d’effet de V2. Le contrat Safe Launch est explicite et réservé au profil fictif.
+- Le rédacteur Qualité a soumis le PSW, un second acteur Qualité l’a vérifié et un troisième acteur habilité l’a approuvé. Le PDF est dérivé du PSW approuvé et contient une signature visuelle explicitement fictive, sans portée contractuelle. Dépôt et vérification par deux sessions distinctes. Comparaison octet pour octet après relecture et SHA-256 identique : 2295404791df5f8c4a78d8cf05e86a47fc11ddcd00f770617c608cbf36123ebc. Le fichier reste privé.
+- R04 : 200 avant la suspension, 403 pendant et 200 après restauration, avec le même JWT. Seule l’appartenance de la fixture fictive a changé, puis a été rétablie.
+- AX-01 : la ligne V1 figée lie une révision APQP et un contrôle PFMEA. Le rapprochement des lignes V1 et V2 ne trouve aucun sous-groupe SPC doté d’une preuve MSA. L’instrument du Plan est paramétré en étalonnage seul. La preuve complète avec étude MSA consommée par la mesure reste ouverte.
+- Le seul membre externe Atlas existant a une adresse de fixture non distribuable et une identité Auth non confirmée. Le mandat et la décision client positifs nécessitent un représentant externe fictif utilisable via Auth.
+
+Aucune migration et aucune promotion Production.

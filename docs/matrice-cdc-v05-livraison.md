@@ -25,3 +25,5 @@ Sources : [Audit CDC/V0.5](AUDIT_INITIAL_V05.md), [Rapport APQP](mission-009-3-a
 | 10–12 min | Montrer le parcours Mobile et la frontière hors ligne. | Référence de l’APK, résultats locaux et contrôles sur appareil réellement réalisés. |
 
 Le repli de soutenance est la démonstration locale avec la fixture AX-01 M06.7. Afficher le mode et le SHA du candidat au début de la démonstration. Distinguer l’audit SQL local, l’inventaire web connecté et la preuve PPAP figée quand elle existe. Le PDF de recette doit provenir de la version approuvée, comporter la mention visible « SIGNATURE FICTIVE — RECETTE » et être conservé dans le canal privé PPAP.
+
+La campagne suivante valide R04 sur le même JWT, l’approbation interne du PSW, le PDF vérifié par un acteur distinct et la preuve Plan V1 figée sur l’élément 7. Voir la section de recette authentifiée dans le rapport de livraison. La décision du client externe et la mesure SPC avec preuve MSA restent ouvertes.
