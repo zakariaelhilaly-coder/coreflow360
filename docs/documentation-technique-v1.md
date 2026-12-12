@@ -16,4 +16,4 @@ Le retour arrière Web s’effectue par restauration du déploiement Production 
 
 ## Décision de livraison
 
-La fusion et la promotion attendent une validation finale unique, après recette Auth réelle, décision client complète, validation physique R07–R10 et arbitrage sur les exigences M encore ouvertes dans la matrice. Conserver l’URL et l’identifiant Production précédents avant promotion, puis vérifier immédiatement Auth, AX-01, PPAP et SPC sur le SHA promu. En cas de régression critique, restaurer le déploiement Web précédent et conserver les journaux et les données.
+La fusion et la promotion attendent une validation finale unique, après recette Auth par courriel, clôture des cas Android résiduels et arbitrage sur les exigences M encore ouvertes dans la matrice. Conserver l’URL et l’identifiant Production précédents avant promotion, puis vérifier immédiatement Auth, AX-01, PPAP et SPC sur le SHA promu. En cas de régression critique, restaurer le déploiement Web précédent et conserver les journaux et les données.

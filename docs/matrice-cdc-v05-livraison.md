@@ -10,7 +10,7 @@ Référence produit d556f4a. Base q-nexus-test à 44 migrations vérifiées. Les
 | SPC | SPC-01 à 06, S03–S04 | Sept cartes et règles testées. Contrat de domaine à l’activation, confirmation Edge et projection opérateur précédemment recettés. | R05 confirmation avec configuration réellement incompatible. Routage et instruments physiques restent hors validation finale tant que non testés. |
 | PPAP | PPAP-02/03/05, S06 | Recette SQL des trois circuits et 44 migrations Cloud. Avec Auth réel, lecture PSW et refus d’accès hors périmètre, de gestion sans droit et de décision sans mandat. | Chef et représentant habilités, PSW approuvé avec PDF portant une signature fictive, vérification distincte, décision d’intérim bornée et preuve historique élément 7. |
 | Transverse | TRA-01/02/03/04/05/07, S01/S05 | Les six modules répondent avec Qualité. Command Center et Digital Thread intégrés. AX-01 SQL M06.7 relie les six Core Tools. | Comparer les identifiants exacts de la preuve Cloud AX-01 jusqu’à la version figée, au lieu de juxtaposer les inventaires. |
-| Mobile | MOB-04/08/09/10, S07 | APK debug identifié et signé v2. Tests de cache, file durable, isolation et revalidation locale. | R07–R10 connectés sur appareil physique, dont reconnexion V2, retrait d’accès, FR/EN et arrière-plan. |
+| Mobile | MOB-04/08/09/10, S07 | APK debug identifié et signé v2. Tests de cache, file durable, isolation et revalidation locale. | R07 et R09 partiels sur émulateur avec Auth réelle. R08 bloqué à froid. R10 FR/EN et retour au premier plan vérifiés sur AOSP 33. |
 
 Sources : [Audit CDC/V0.5](AUDIT_INITIAL_V05.md), [Rapport APQP](mission-009-3-apqp.md), [MSA](mission-014-msa-vercel.md), [SPC](mission-008-spc.md), [Intelligence](mission-010-quality-intelligence.md), [Mobile](mission-012-mobile-offline.md), [Recette Cloud](mission-017-livraison.md).
 
@@ -81,19 +81,19 @@ Chaque ligne reprend un identifiant des six pages du CDC. M est obligatoire, S s
 | TRA-06 | S | Liens entre écarts et éléments du référentiel partiels. Import de réclamations complet ouvert. |
 | TRA-07 | M | Command Center connecté, projection qualité et tableaux de bord testés. |
 | TRA-08 | M | Modèles APQP et AMDEC, grilles et profils client versionnés. Validation des gabarits de chaque donneur d’ordres ouverte. |
-| TRA-09 | M | FR/EN disponible, tests web. Parcours complet Android sur appareil en attente. Arabe prévu en V2. |
+| TRA-09 | M | FR/EN et maintien de la langue au retour au premier plan vérifiés sur AOSP 33. Appareil physique non couvert. Arabe prévu en V2. |
 | TRA-10 | V2 | Assistant IA différé. |
 | TRA-11 | V2 | Module formation différé. |
 | MOB-01 | M | Sélection poste et OF disponible. Scanner le QR poste/OF sur l’appareil cible reste à valider. |
-| MOB-02 | M | Consignes Plan au poste et cache de rappel. Recette physique R07 attendue. |
+| MOB-02 | M | R07 partiel sur AOSP 33 avec vraie session. Relevé daté et qualification à revérifier hors ligne. Un poste différent sans cache ne réaffiche pas les consignes. Échéance et acquittement non rejoués sur Android. |
 | MOB-03 | M | Mesure provisoire puis confirmation SPC Cloud. Validation du parcours et de la carte sur Android en attente. |
 | MOB-04 | S | Contrat d’acquisition instrument. BLE/USB et capteurs non qualifiés. |
 | MOB-05 | M | Signal et consigne SPC disponibles. Parcours de réaction natif complet à vérifier. |
 | MOB-06 | M | Contrat de médias annotation et note vocale hors ligne incomplet. Parcours appareil complet non validé. |
 | MOB-07 | S | Consultation de détail et consignes partielle. Ensemble des instructions et étalons visuels à qualifier. |
-| MOB-08 | M | File chiffrée et rejeu idempotent testés. Démarrage privé à froid hors ligne, reconnexion réelle et retrait d’accès restent à recetter. |
+| MOB-08 | M | AOSP 33 confirme le signal hors ligne, le cache Plan dans une session ouverte et la relecture serveur au retour réseau. Lecture privée à froid bloquée par la revalidation. Publication croisée V2 et retrait d’accès en attente. |
 | MOB-09 | M | Alertes et outbox côté serveur. Push natif non validé. |
-| MOB-10 | M | Interface tactile responsive et APK compilé. Essai physique avec les conditions d’atelier en attente. |
+| MOB-10 | M | Installation, lancement à froid, FR/EN et retour depuis l’arrière-plan vérifiés sur émulateur. Gestes, capteurs et conditions d’atelier restent à qualifier sur appareil. |
 
 ### Correspondance V0.5
 
@@ -105,6 +105,6 @@ Chaque ligne reprend un identifiant des six pages du CDC. M est obligatoire, S s
 | S04 | Moteur, cartes, réaction et outbox. Notifications e-mail et push non attestées. |
 | S05 | Digital Thread et impacts versionnés, chaîne Cloud AX-01 vérifiée. |
 | S06 | PSW et élément 7 vérifiés. La décision positive du représentant externe reste à recetter sur une session réelle. |
-| S07 | File, rejeu, cache et règles de revalidation testés. R07–R10 sur appareil physique ouverts. |
+| S07 | R07 et R09 partiels sur émulateur, R08 privé à froid bloqué, parcours R10 de base vérifié. Voir la recette Android intégrée. |
 
 Sources : [CDC](CDC-%20Application%20web%20et%20mobile%20de%20digitalisation%20des%20Core%20Tools.pdf), [V0.5](CoreFlow360_Dossier_conception_V05.pdf), [AMDEC](mission-005-amdec.md), [APQP](mission-009-3-apqp.md), [SPC](mission-008-spc.md), [Android](mission-012-mobile-offline.md), [preuves intégrées](mission-017-livraison.md).

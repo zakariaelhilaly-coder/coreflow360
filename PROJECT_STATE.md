@@ -93,3 +93,5 @@ Candidat isolé test/mission-017-livraison. MSA Cloud validé, PPAP officiel vé
 ## Livraison V1.0
 
 Le candidat Web et l’APK de recette sont compilés. AX-01 et R04 sont acquis, Edge MSA v16 prend en charge deux études autorisées, 44 migrations de recette concordent. Le statut de promotion est NO GO. [Preuves et blocages](docs/mission-017-livraison.md).
+
+Le candidat Android a ete recu sur AOSP 33 avec Auth reelle. Le correctif reseau est publie. R07 et R09 restent partiels, R08 prive a froid reste bloque et R10 FR/EN avec retour au premier plan est valide sur emulateur. [Recette Android](docs/mission-017-livraison.md).

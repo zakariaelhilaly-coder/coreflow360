@@ -70,4 +70,4 @@ Missions 015 à 017, candidat de livraison et recette résiduelle. [Rapport](doc
 
 ## Livraison V1.0
 
-Candidat de recette publié, en attente des preuves de session externe et de l’appareil Android. Reprendre le parcours client et la recette physique sans relancer les migrations ni rejouer AX-01 ou R04. [Rapport](docs/mission-017-livraison.md).
+Candidat de recette publié. PPAP côté client vérifié avec Auth réelle. R07 et R09 partiels sur AOSP 33, R08 privé à froid bloqué, R10 FR/EN et reprise vérifiés sur émulateur. La validation Auth par courriel et les essais dépendant du matériel restent ouverts. [Rapport](docs/mission-017-livraison.md).

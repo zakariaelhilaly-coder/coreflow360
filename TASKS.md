@@ -82,5 +82,6 @@ Restant avant livraison finale : précontrôle et recette Cloud PPAP, cas Atlas 
 - [x] Vérifier le candidat, la signature APK, le routage MSA et les 44 migrations.
 - [x] Terminer le parcours client PPAP en session externe.
 - [ ] Valider les courriels Auth sur le Preview corrige.
-- [ ] Installer sur un téléphone autorisé et exécuter R07–R10.
+- [x] Compiler, signer et installer le candidat sur AOSP 33. Rejouer les cas Android possibles.
+- [ ] Clore R07–R09 et les essais Android physiques applicables.
 - [ ] Arbitrer les exigences obligatoires ouvertes et soumettre la promotion à validation finale. [Matrice](docs/matrice-cdc-v05-livraison.md).

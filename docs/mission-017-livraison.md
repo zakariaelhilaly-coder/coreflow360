@@ -133,3 +133,22 @@ Le déploiement Production de retour arrière est `dpl_BmKBUwWDGjdh4oMAXTtpT37xH
 - Auth par courriel et Android restent ouverts. Aucune promotion Production.
 
 [Flux PKCE Supabase](https://supabase.com/docs/guides/auth/sessions/pkce-flow) et [Auth Admin](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid).
+
+## Recette Android du candidat V1.0
+
+Binaire construit depuis le correctif `a94ccb4`, sur la base `82a1754`. JDK 21, Capacitor, Gradle hors ligne, ADB 37.0.3. Android Studio absent des emplacements d’installation et du registre contrôlés. Le SDK, l’émulateur et l’image AOSP étaient disponibles. Un AVD vierge `QNexusV1Recette` a été installé sur D: à partir de l’image existante après un conflit de signature avec l’APK historique de l’ancien AVD. L’ancien AVD et son application ont été conservés.
+
+- Android 13 / API 33 x86_64, WebView 101.0.4951.61, WHPX. Installation et lancement de l’APK debug signés v2 réussis. SHA-256 `434020c537f96ec4b5ee1a49578434798fc4f40c16acee312cc0d8f40ddc2687`. Artefact local `D:/Q-NEXUS-runtime-013/release-v1/Q-NEXUS-v1.0-recette-android.apk`.
+- Anomalie reproduite avant correction. Android ne disposait plus de réseau par défaut et la sonde HTTP échouait, mais le WebView affichait `navigator.onLine=true`. Le pont natif transmet maintenant l’état du réseau par défaut. Le hook Auth relance les contrôles serveur lors du retour en ligne. Les contrôles d’accès et le verrouillage à froid restent en place.
+- Contrôles automatisés 151/151 Vitest. Lint réussi avec deux avertissements historiques. Build Web de recette, Capacitor sync et Gradle réussis.
+
+| Scénario | Résultat sur émulateur Android et q-nexus-test |
+| --- | --- |
+| R07 · Cache et rappel | **Partiel.** V1 lue au poste Atlas avec une vraie session Opérateur. Mise en mode avion et coupure Wi-Fi/données. Le relevé reste daté, signalé potentiellement obsolète et la qualification exige une revalidation. Le deuxième poste sans cache affiche zéro consigne. Le retour au poste initial retrouve le relevé exact. Échéance et acquittement du rappel, autre projet et autre compte à couvrir séparément. |
+| R08 · Redémarrage à froid | **Bloqué pour la lecture privée.** Arrêt forcé, réseau par défaut absent, redémarrage réussi. La vérification d’accès est affichée et aucune consigne privée n’est révélée. La lecture privée à froid prévue par le scénario attend une conception de l’autorisation hors ligne spécifiquement bornée au Plan. |
+| R09 · Reconnexion | **Partiel.** Le même Plan a été relu du serveur à la reconnexion, avec nouvelle date de synchronisation et qualification fraîche. Après la coupure à froid, l’espace connecté est revenu par revalidation et la consigne a été relue en ligne. Le remplacement V1→V2 par publication concurrente, le retrait du poste et le retrait d’appartenance dans l’application restent ouverts. |
+| R10 · Android FR/EN et cycle de vie | **Base validée sur émulateur.** APK installé, activité lancée à froid, texte et format de date vérifiés en anglais et français. Passage en arrière-plan confirmé, retour à chaud et relecture en français et anglais. Rejeu complet des cas R07–R09 et notifications en application fermée non attestés. |
+
+Qualité d’image de la caméra et comportement du scanner avec un QR imprimé, connexion BLE/USB, gestes sur écran et contraintes d’atelier, notifications et restrictions d’arrière-plan de l’appareil cible demandent un test matériel. L’émulateur apporte une preuve fonctionnelle pour démarrage, navigation, Auth/PostgREST, changement de réseau et reprise de l’activité. Les preuves historiques AX-01, R04 et décision client PPAP restent acquises. Le test Auth par courriel reste ouvert. **NO GO Production.**
+
+[État réseau Android et cycle de vie](https://developer.android.com/develop/connectivity/network-ops/reading-network-state).
