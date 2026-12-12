@@ -79,3 +79,10 @@ Une confirmation utilisant l’ancienne configuration après la prise d’effet 
 - Le seul membre externe Atlas existant a une adresse de fixture non distribuable et une identité Auth non confirmée. Le mandat et la décision client positifs nécessitent un représentant externe fictif utilisable via Auth.
 
 Aucune migration et aucune promotion Production.
+
+### Représentant externe et fixture AX-01 dédiée
+
+- Invitation du représentant fictif acceptée par la fonction Edge inviter-utilisateur avec la vraie session administrateur Atlas. L’annuaire retourne une appartenance externe à l’état invite. La confirmation Auth doit être terminée via le courriel de la boîte de recette. Aucune clé d’administration n’a été utilisée pour cette invitation.
+- AX-01 dispose maintenant d’un instrument fictif distinct qui exige à la fois étude MSA et étalonnage. Le certificat fictif a été déposé dans Storage privé et l’étalonnage enregistré. Les habilitations temporaires de métrologie ont été retirées. Une étude de biais contient trois observations fictives et un nouveau brouillon Plan conserve la provenance de la PFMEA approuvée. Aucune version historique n’a été modifiée.
+- La session Qualité a pu lire la demande de calcul de la nouvelle étude. La fonction analyser-msa a renvoyé HTTP 503 engine_unavailable. Le périmètre du pilote et les protections existantes ont été conservés. La qualification effective, la publication de ce Plan et la mesure SPC consommant la preuve MSA restent à réaliser.
+- R05, preuve locale relue : mission_009_4_msa_plan.sql vérifie le domaine figé, le maintien du contrat des Plans historiques, le refus d’une version future et le refus d’un domaine incompatible à l’activation. La confirmation générale est testée séparément dans mission_008_spc.sql. Ces preuves ne constituent pas une confirmation Cloud d’une configuration active incompatible.

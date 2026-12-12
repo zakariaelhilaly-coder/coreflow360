@@ -27,3 +27,5 @@ Sources : [Audit CDC/V0.5](AUDIT_INITIAL_V05.md), [Rapport APQP](mission-009-3-a
 Le repli de soutenance est la démonstration locale avec la fixture AX-01 M06.7. Afficher le mode et le SHA du candidat au début de la démonstration. Distinguer l’audit SQL local, l’inventaire web connecté et la preuve PPAP figée quand elle existe. Le PDF de recette doit provenir de la version approuvée, comporter la mention visible « SIGNATURE FICTIVE — RECETTE » et être conservé dans le canal privé PPAP.
 
 La campagne suivante valide R04 sur le même JWT, l’approbation interne du PSW, le PDF vérifié par un acteur distinct et la preuve Plan V1 figée sur l’élément 7. Voir la section de recette authentifiée dans le rapport de livraison. La décision du client externe et la mesure SPC avec preuve MSA restent ouvertes.
+
+La fixture AX-01 dédiée possède un instrument soumis à MSA, un étalonnage fictif enregistré, une étude avec trois mesures et un brouillon Plan généré depuis la PFMEA. La chaîne Cloud reste incomplète car le moteur officiel renvoie HTTP 503 sur cette nouvelle étude. Le représentant client a été invité par le circuit Edge et attend la confirmation Auth.
