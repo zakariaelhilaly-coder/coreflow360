@@ -62,3 +62,9 @@ Sur q-nexus-test, une vraie session Qualité a créé le dossier séparé RECETT
 Les identités disponibles ne comprennent aucun administrateur de site et aucun représentant client mandaté. L’habilitation, la suspension R04 et la désignation du responsable attendent une session administrateur. L’approbation puis le PDF signé supposent que la preuve Plan soit réellement associée. Pour R05, le garde d’activation refuse de créer la configuration incompatible recherchée et les deux configurations actuelles comparables sont compatibles. Aucune configuration n’a été altérée pour forcer ce cas.
 
 [Matrice CDC/V0.5 et scénario de soutenance](matrice-cdc-v05-livraison.md).
+
+### R05 — Effet d’une nouvelle révision du Plan
+
+Une évolution légitime peut changer le domaine exigé pour les mesures futures. Une ligne de la nouvelle version ne peut pas reprendre une configuration SPC rattachée à l’ancienne. Le serveur contrôle à la confirmation la version de la ligne, la version du Plan portée par la configuration et la version applicable à la date de mesure. La configuration active et son domaine sont immuables.
+
+Une confirmation utilisant l’ancienne configuration après la prise d’effet de la nouvelle version peut donc être refusée pour incompatibilité de contexte. Ce cas ne démontre pas un refus de domaine à contexte inchangé. La nouvelle configuration doit être activée avec le nouveau domaine. Le refus d’un domaine incompatible à l’activation est acquis. Le refus spécifique à la confirmation reste non validé en Cloud, faute de fixture compatible avec les autres préconditions de la confirmation.
