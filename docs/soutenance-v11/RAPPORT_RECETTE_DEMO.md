@@ -10,6 +10,9 @@ Candidat applicatif contrôlé **fcf10be**. Preview immuable contrôlé par navi
 - PPAP. ADMIN a habilité PILOTE. Le serveur a rejeté son auto-désignement. PILOTE a ensuite désigné VERIFICATEUR, qui a rattaché l’élément 7 à la version exacte du Plan publiée, avec relecture confirmée. Les éléments 6 (PFMEA) et 8 (étude MSA) ont ensuite reçu leurs versions approuvées. La relecture serveur compte trois preuves valides, aux éléments 6, 7 et 8. PSW, dossier complet et décision du client restent ouverts pour ce périmètre.
 - Non-régression. Build et Vitest réussis, 153 tests sur 23 fichiers. Lint réussi avec deux avertissements React dans le Plan. Build Vite avec avertissements de taille de bundle et de directive React.
 - Captures. Les images sont des écrans du Preview. Elles attestent l’affichage au moment de la capture. Les résultats V1.0 restent des preuves séparées.
-- Android. La présence d’une interface Atelier web ne valide aucune synchronisation ni manipulation de matériel.
+- Android. APK debug fcf10be compilé, signature v2 vérifiée, installé dans un AVD Android 33 isolé sur D:. Démarrage à froid confirmé, connexion réelle DEMO-OPERATEUR et ouverture d’Atelier dans le bon périmètre. Le poste, la ligne et OF-SOUT-AX01 sont affichés avec les consignes après vérification de la qualification. La recette instrument, file chiffrée, reconnexion et FR/EN reste incomplète, la commande de pilotage WebView ayant expiré. BLE/USB, QR physique, notifications natives et redémarrage privé hors ligne restent sans preuve.
 
 Les résultats historiques Atlas, les comptes personnels, le code applicatif, les politiques et la Production sont hors des opérations de cette recette.
+
+- Historique. Création d’une révision brouillon PFMEA et d’une révision brouillon Plan pour rejouer les manipulations. Le PPAP continue à référencer la première publication.
+- Réaction SPC. Le signal N1 a été accusé et une réaction a été enregistrée. La validation par DEMO-APPROBATEUR a été refusée (HTTP 403), le droit de validation d’une réaction relevant du rôle Atelier. WE1 reste ouvert pour l’exercice. Les captures Web montrent l’état antérieur à la saisie de la réaction.

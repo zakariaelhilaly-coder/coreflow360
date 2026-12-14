@@ -13,8 +13,8 @@ A = observé sur le périmètre de soutenance. B = présent et soumis à un pré
 | MSA et certificats | A | Biais Python persisté, étude publiée et certificat PDF enregistré. Autres méthodes et échéances à recetter. |
 | X̄-R | A | 25 sous-groupes référence, 15 confirmations, signaux WE1 et N1 au sous-groupe 10. |
 | X̄-S, I-MR, p, np, c, u | B | Chaque carte exige une ligne applicable et un échantillonnage compatible. |
-| Smart Detection, Root Cause et Process Replay | B | Exigent mesures, événements et contexte réellement persistés. |
+| Smart Detection et réactions | C | Alertes visibles. N1 accusée et réaction saisie. Clôture non attestée pour les comptes fournis. Root Cause et Process Replay à recetter. |
 | PPAP | C | Dossier et profil 18 éléments, habilitation, responsable distinct et trois preuves valides aux éléments 6 (PFMEA), 7 (Plan) et 8 (MSA). PSW et décision client du scénario à recetter. |
 | Digital Thread et actions | C | Consultation possible selon le rôle. Parcours complet et clôture d’action non attestés. |
 | FR/EN et responsive | B | Vérification exhaustive sur ce jeu non réalisée. |
-| Android | B | Recette du candidat et de la chaîne opérateur à effectuer sur émulateur. BLE/USB, QR physique et notifications natives nécessitent des preuves distinctes. |
+| Android | C | APK v2 installé, démarrage, session OPÉRATEUR et qualification affichée sur Android 33. Hors ligne, resynchronisation, FR/EN et matériel sans preuve finale sur le candidat. |

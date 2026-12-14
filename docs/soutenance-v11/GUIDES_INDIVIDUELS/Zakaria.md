@@ -13,8 +13,8 @@ $sdk = "$env:USERPROFILE/OneDrive/Bureau/Q-NEXUS-tooling/mobile-sdk/android-sdk"
 $apk = 'D:/Q-NEXUS-runtime-013/ui-v11/Q-NEXUS-v1.1-soutenance-fcf10be.apk'
 Get-FileHash -LiteralPath $apk -Algorithm SHA256
 & "$sdk/platform-tools/adb.exe" devices -l
-& "$sdk/platform-tools/adb.exe" -s emulator-5560 install -r $apk
-& "$sdk/platform-tools/adb.exe" -s emulator-5560 shell am start -W -n com.coreflow360.app/.MainActivity
+& "$sdk/platform-tools/adb.exe" -s emulator-5562 install -r $apk
+& "$sdk/platform-tools/adb.exe" -s emulator-5562 shell am start -W -n com.coreflow360.app/.MainActivity
 ~~~
 
 Empreinte attendue : C81E244B0C44379CDBD618B60F9BF0E36F00DB3A89D602BD6A1B480A5199CA8E.
