@@ -5,14 +5,13 @@
 Q-NEXUS est une application web et mobile de digitalisation des six Core Tools développée par une équipe de cinq étudiants en Génie Industriel à l’ENSA Kénitra. Les identifiants techniques du dépôt, du projet Supabase et de Capacitor conservent leur nom d’origine.
 
 
-## Candidat V1.0 et soutenance
+## Livraison universitaire V1.1
 
-La branche de livraison est test/mission-017-livraison. Le candidat utilise q-nexus-test pour la recette Web et Android. Le parcours PPAP client et la chaîne AX-01 des six Core Tools sont validés en Cloud. Le candidat est prêt pour la soutenance. La promotion Production reste NO GO. Les instructions de la branche commune restent ci-dessous pour le développement.
+[Ouvrir Q-NEXUS](https://q-nexus-recette-git-feat-3cd3fc-zakariaelhilaly-coders-projects.vercel.app/connexion) · [Consulter les sources du rapport](docs/LIVRAISON_QNEXUS/00_INDEX.md)
 
-- [Guide utilisateur](docs/guide-utilisateur-v1.md) et [rôles de démonstration](docs/comptes-demonstration-v1.md)
-- [Architecture, exploitation et retour arrière](docs/documentation-technique-v1.md)
-- [Matrice CDC / V0.5](docs/matrice-cdc-v05-livraison.md) et [scénario reproductible](docs/soutenance-v1.md)
-- [Rapport de recette et décision de livraison](docs/mission-017-livraison.md)
+Avec le profil **Responsable qualité**, sélectionner **Atlas Precision Industries**, **Usine de Kénitra**, puis **AX-01 — Axe de guidage**. Suivre les caractéristiques du projet APQP jusqu’aux risques AMDEC, au plan de surveillance, à la qualification MSA et aux cartes SPC. Le dossier PPAP réunit les preuves disponibles aux éléments 6, 7 et 8. La décision client reste ouverte.
+
+Les données industrielles sont fictives. Cette version universitaire Web et Android utilise Supabase et Capacitor. Les accès sont transmis séparément. Les rapports antérieurs conservent les appellations historiques.
 
 ## Démarrer sur chaque poste
 
