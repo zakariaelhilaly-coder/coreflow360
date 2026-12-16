@@ -13,7 +13,7 @@ export const gridSchema = z.object({
 })
 export const structureSchema = z.object({
   id, title: label, parent: id.nullable(), operation: id.nullable(),
-  category: z.enum(['', ...labels]),
+  category: z.enum(['', ...labels, 'Produit', 'Methode']),
 })
 export const functionSchema = z.object({
   id, structure: id, title: label, requirement: body, characteristic: id.nullable(),
@@ -21,7 +21,7 @@ export const functionSchema = z.object({
 export const riskSchema = z.object({
   id, fn: id, mode: label, effect: label, cause: label,
   prevention: body, detection: body, ratings: ratingsSchema,
-  grid: id.nullable(), source: id.nullable(),
+  grid: id.nullable(), source: id.nullable().default(null),
   articles: z.partialRecord(z.enum(['mode','effect','cause','prevention','detection']), id).optional(),
 })
 export const actionSchema = z.object({

@@ -7,6 +7,16 @@ describe('AMDEC study', () => {
   const study = demoStudies[0]
   const draft = study.versions[0]
 
+  it('reads legacy PFMEA categories and an omitted risk source without changing identifiers', () => {
+    const input = structuredClone(draft.content)
+    Object.assign(input.structure[0], { category: 'Produit' })
+    Object.assign(input.structure[1], { category: 'Methode' })
+    Reflect.deleteProperty(input.risks[0], 'source')
+    const parsed = contentSchema.parse(input)
+    expect(parsed.structure).toEqual(input.structure)
+    expect(parsed.risks[0]).toEqual({ ...input.risks[0], source: null })
+  })
+
   it('rejects cycles and foreign function links', () => {
     const cycle = structuredClone(draft.content)
     cycle.structure[0].parent = cycle.structure[1].id

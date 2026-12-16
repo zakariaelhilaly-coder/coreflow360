@@ -66,6 +66,12 @@ function upsert<T extends { id: string }>(rows: T[], value: T): T[] {
     : [...rows, value]
 }
 
+function categoryLabel(value: string, en: boolean) {
+  if (value === 'Produit') return en ? 'Product' : value
+  if (value === 'Methode') return en ? 'Method' : 'Méthode'
+  return en ? ['Equipment','Method','Material','People'][labels.indexOf(value as typeof labels[number])] : value
+}
+
 export function AmdecEditor(props: Props) {
   const { study, references, grids, library, actor } = props
   const { i18n } = useTranslation()
@@ -125,7 +131,7 @@ export function AmdecEditor(props: Props) {
   function tree(parent: string | null): ReactNode {
     return <ul>{c.structure.filter(row => row.parent === parent).map(row => <li key={row.id}>
       <button type="button" disabled={!edit} onClick={() => selectRow(row.id)}>{row.title}</button>
-      {row.category && <span> · {en ? ['Equipment','Method','Material','People'][labels.indexOf(row.category)] : row.category}</span>}
+      {row.category && <span> · {categoryLabel(row.category, en)}</span>}
       {tree(row.id)}
     </li>)}</ul>
   }
@@ -210,7 +216,7 @@ export function AmdecEditor(props: Props) {
           {references.operations.length > 0 && <div><h3>{t('Logigramme des opérations', 'Operation flowchart')}</h3>
             <Suspense fallback={<p role="status">{t('Chargement du logigramme…', 'Loading flowchart…')}</p>}><OperationFlow references={references} onSelect={setOperationId}
               categories={Object.fromEntries(references.operations.map(operation=>[operation.id,[...new Set(c.structure
-                .filter(row=>row.operation===operation.id&&row.category).map(row=>en?['Equipment','Method','Material','People'][labels.indexOf(row.category as typeof labels[number])]:row.category))]]))} /></Suspense></div>}</div>
+                .filter(row=>row.operation===operation.id&&row.category).map(row=>categoryLabel(row.category, en)))]]))} /></Suspense></div>}</div>
         {operationId&&<aside className="am-selection"><strong>{references.operations.find(operation=>operation.id===operationId)?.label}</strong>
           <p>{c.structure.filter(row=>row.operation===operationId).length} {t('élément(s) de structure lié(s)','linked structure item(s)')}</p></aside>}
         {edit && <form data-am-draft className="am-rule" key={rowId || operationId} onSubmit={event => save(event, data => ({
@@ -222,7 +228,9 @@ export function AmdecEditor(props: Props) {
           <Field label={t('Parent', 'Parent')}><select name="parent" defaultValue={selectedStructure?.parent ?? ''}>
             <option value="">—</option>{c.structure.filter(row => row.id !== rowId).map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
           <Field label="4M"><select name="category" defaultValue={selectedStructure?.category ?? ''}>
-            <option value="">—</option>{labels.map((label, index) => <option key={label} value={label}>{en ? ['Equipment','Method','Material','People'][index] : label}</option>)}</select></Field>
+            <option value="">—</option>
+            {selectedStructure?.category === 'Produit' && <option value="Produit">{categoryLabel('Produit', en)}</option>}
+            {labels.map(label => <option key={label} value={label === 'Méthode' && selectedStructure?.category === 'Methode' ? 'Methode' : label}>{categoryLabel(label, en)}</option>)}</select></Field>
           <Field label={t('Opération', 'Operation')}><select name="operation" defaultValue={operationId || selectedStructure?.operation || ''}>
             <option value="">—</option>{references.operations.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></Field>
         </div><div className="am-actions"><button className="am-primary">{rowId ? t('Enregistrer', 'Save') : t('Ajouter l’élément', 'Add item')}</button>
